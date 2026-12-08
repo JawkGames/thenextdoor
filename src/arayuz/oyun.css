@@ -493,3 +493,29 @@ button.defter-satir.secili{background:rgba(226,194,122,.35)}
 .masa-kart .ozet p{margin:.15cqw 0 0}
 .masa-kart.ozet-asagi .ozet{bottom:auto;top:calc(100% + .6cqw)}
 .masa-kart:not(.olu):not(.tutuldu):hover .ozet{opacity:1;visibility:visible}
+
+/* ---- kâğıt görselleri (varliklar/gorsel/kagit) ----
+   Resimlerin kenarı saydam ve düzensiz: kutu gölgesi yerine resmin şeklini izleyen drop-shadow kullanılır. */
+:root{
+  --k-rapor:url('../../varliklar/gorsel/kagit/rapor.webp');
+  --k-not:url('../../varliklar/gorsel/kagit/defter-notu.webp');
+  --k-mektup:url('../../varliklar/gorsel/kagit/mektup.webp');
+  --k-hukum:url('../../varliklar/gorsel/kagit/hukum.webp');
+  --k-kart:url('../../varliklar/gorsel/kagit/zorluk-karti.webp');
+  --k-sayfa:url('../../varliklar/gorsel/kagit/defter-sayfa.webp');
+  --k-muhur:url('../../varliklar/gorsel/arayuz/muhur-mumu.webp');
+  --k-golge:drop-shadow(0 16px 26px rgba(0,0,0,.72));
+}
+.kagit{background:var(--k-rapor) center/100% 100% no-repeat;box-shadow:none;border-radius:0;filter:var(--k-golge);padding:40px 46px 34px}
+.kagit.gece{background:var(--k-rapor) center/100% 100% no-repeat;filter:brightness(.74) var(--k-golge)}
+.giris-kagit{background:var(--k-not) center/100% 100% no-repeat;box-shadow:none;filter:var(--k-golge);padding:58px 64px 48px}
+.giris-kagit.mektup{background:var(--k-mektup) center/100% 100% no-repeat;padding:64px 64px 56px}
+.giris-kagit.son-kagit{background:var(--k-hukum) center/100% 100% no-repeat;position:relative;padding:64px 66px 120px}
+.giris-kagit.son-kagit::after{content:'';position:absolute;right:9%;bottom:4.5%;width:92px;aspect-ratio:512/483;background:var(--k-muhur) center/contain no-repeat;transform:rotate(-8deg);pointer-events:none}
+.telgraf,.giris-kagit.telgraf{background-color:transparent;box-shadow:none;filter:var(--k-golge);padding:78px 72px 66px}
+.zorluk-kart{background:var(--k-kart) center/100% 100% no-repeat;box-shadow:none;filter:var(--k-golge);padding:30px 30px 28px}
+.zorluk-kart:hover,.zorluk-kart:focus-visible{box-shadow:none;filter:drop-shadow(0 22px 30px rgba(0,0,0,.82))}
+.defter{background:
+    linear-gradient(to right,transparent 0 38px,rgba(150,40,30,.45) 38px 39.5px,transparent 39.5px),
+    repeating-linear-gradient(to bottom,transparent 0 27px,rgba(40,60,90,.18) 27px 28px),
+    var(--k-sayfa) center/100% 100% no-repeat}
