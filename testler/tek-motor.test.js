@@ -186,7 +186,7 @@ describe('taşlar',()=>{
     for(const t of TASLAR) for(let g=1;g<=7;g++) expect(tasAcikMi(gunYap(d,g),t)).toBe(g>=TEK_AYAR.taslar[t]&&g<7);
   });
   it('kelepçe yalnız bugün çağrılana; kelepçe ile şapka aynı kişiye olmaz; ölüye ve korunana taş konmaz',()=>{
-    let d=gunYap(bas(2),3);
+    let d=gunYap(bas(2),4);
     const a=masum(d), b=masum(d,[a]), h=masum(d,[a,b]);
     expect(hamleOlur(d,'kelepce',a,koy)).toBe(false);
     d=tekCagir(d,a,koy);
@@ -246,7 +246,7 @@ describe('gece',()=>{
   });
   it('hedefin kapısında jandarma varsa kapı çalınır, gelenin cinsiyeti görülür, karşı cins temizlenir',()=>{
     for(let s=1;s<=20;s++){
-      let d=gunYap(bas(s),2), {katil,sira}=tekGercek(d,koy), t=sira[1];
+      let d=gunYap(bas(s),4), {katil,sira}=tekGercek(d,koy), t=sira[1];
       d=tekHamle(d,'sapka',t,koy);
       const y=tekGece(d,koy), c=koy.kisiler[katil].cinsiyet;
       expect(y.olenler).toHaveLength(1);
@@ -258,7 +258,7 @@ describe('gece',()=>{
   });
   it('katil gözaltındaysa ya da kapısında jandarma varsa gece kıpırdayamaz: sıra değişmez, şüphe ona iner',()=>{
     for(const tas of ['kelepce','sapka']){
-      let d=gunYap(bas(8),2), {katil,sira}=tekGercek(d,koy);
+      let d=gunYap(bas(8),4), {katil,sira}=tekGercek(d,koy);
       d=tekHamle({...tekCagir(d,katil,koy),hedef:sira[1]},tas,katil,koy);
       const y=tekGece(d,koy);
       expect(y.olenler).toHaveLength(1);

@@ -25,8 +25,8 @@ import {ESYA} from './esyalar.js';
 export const TEK_SURUM=2;
 export const TEK_AYAR=Object.freeze({
   gunSayisi:7,          // son gün gece yok: hüküm verilir
-  // Taşların geldiği gün. Tebeşir (5) ve büyüteç (6) kesin; öbürleri dengeyle ayarlandı (araclar/denge.js).
-  taslar:{kelepce:1,sapka:2,'arama-izni':3,tebesir:5,buyutec:6},
+  // Taşların geldiği gün. Büyüteç (2), nöbetçi (4) ve tebeşir (5) istendi; öbürleri dengeyle ayarlandı (araclar/denge.js).
+  taslar:{kelepce:1,buyutec:2,'arama-izni':3,sapka:4,tebesir:5},
   zorluk:{
     // cagri: günde kaç köylü çağrılır · sasirtma: olay yerinde imzadan başka kaç eşya olur
     // belirginImza: imzanın tek kişide bulunan bir eşya olma olasılığı · bilgi: köylülerin birbirinin malını tanıma çarpanı
@@ -36,8 +36,8 @@ export const TEK_AYAR=Object.freeze({
     dedektif:{cagri:3,sasirtma:2,belirginImza:.25,bilgi:.7,olumSiniri:3},
   },
   katilSasirtma:.25,    // şaşırtmaca eşyalardan biri katilin olabilir (o da oradan geçmiştir)
-  // Kullanılınca dinlenen taşlar: kaç gün sonra yeniden kullanılır (nöbetçi 2 gece dinlenir; arama ve parmak izi 1 gün)
-  dinlenme:{sapka:2,'arama-izni':1,buyutec:1},
+  // Kullanılınca dinlenen taşlar: kaç gün sonra yeniden kullanılır (nöbetçi, arama ve parmak izi 1 gün)
+  dinlenme:{sapka:1,'arama-izni':1,buyutec:1},
 });
 export const TASLAR=Object.freeze(['kelepce','sapka','arama-izni','buyutec','tebesir']);
 export const ZORLUKLAR=Object.freeze(Object.keys(TEK_AYAR.zorluk));

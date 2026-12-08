@@ -55,7 +55,7 @@ export default {
 
   tas:{
     kelepce:{ad:'Kelepçe',bilgi:'Bugün ifadesini aldığın birini gece karakolda tutar. Katilse o gece kimse ölmez. Önce sıradaki kurbanı bulmalısın; sıradakine takılmaz.'},
-    sapka:{ad:'Jandarma şapkası',bilgi:'Bir kapıya nöbetçi diker. Katil o evdeyse çıkamaz. Sıradaki kurban o evdeyse kapı çalınır; nöbetçi gelenin kadın mı erkek mi olduğunu görür. Nöbetten sonra iki gece dinlenir.'},
+    sapka:{ad:'Jandarma şapkası',bilgi:'Bir kapıya nöbetçi diker. Katil o evdeyse çıkamaz. Sıradaki kurban o evdeyse kapı çalınır; nöbetçi gelenin kadın mı erkek mi olduğunu görür. Nöbetten sonra bir gece dinlenir.'},
     'arama-izni':{ad:'Arama izni',bilgi:'Bir ev aranır. Katilin evinden ölülerden kalanlar çıkar. Kullanınca bir gün beklenir.'},
     tebesir:{ad:'Tebeşir',bilgi:'Köyü ikiye böler. Gece kimse karşıya geçemez: katil ancak kendi yakasındakine gidebilir.'},
     buyutec:{ad:'Büyüteç',bilgi:'Bir kişinin parmak izi olay yerindekilerle karşılaştırılır. Tutarsa iş biter. Kullanınca bir gün beklenir.'},
