@@ -54,12 +54,14 @@ export default {
   },
 
   tas:{
-    kelepce:{ad:'Kelepçe',bilgi:'Bugün ifadesini aldığın birini gece karakolda tutar. Katilse o gece kimse ölmez. Sıradaki kurbansa kurtulur: katil boş eve dayanır.'},
-    sapka:{ad:'Jandarma şapkası',bilgi:'Bir kapıya nöbetçi diker. Katil o evdeyse çıkamaz. Sıradaki kurban o evdeyse kapı çalınır; nöbetçi gelenin kadın mı erkek mi olduğunu görür.'},
-    'arama-izni':{ad:'Arama izni',bilgi:'Bir ev aranır. Katilin evinden ölülerden kalanlar çıkar.'},
+    kelepce:{ad:'Kelepçe',bilgi:'Bugün ifadesini aldığın birini gece karakolda tutar. Katilse o gece kimse ölmez. Önce sıradaki kurbanı bulmalısın; sıradakine takılmaz.'},
+    sapka:{ad:'Jandarma şapkası',bilgi:'Bir kapıya nöbetçi diker. Katil o evdeyse çıkamaz. Sıradaki kurban o evdeyse kapı çalınır; nöbetçi gelenin kadın mı erkek mi olduğunu görür. Nöbetten sonra iki gece dinlenir.'},
+    'arama-izni':{ad:'Arama izni',bilgi:'Bir ev aranır. Katilin evinden ölülerden kalanlar çıkar. Kullanınca bir gün beklenir.'},
     tebesir:{ad:'Tebeşir',bilgi:'Köyü ikiye böler. Gece kimse karşıya geçemez: katil ancak kendi yakasındakine gidebilir.'},
-    buyutec:{ad:'Büyüteç',bilgi:'Bir kişinin parmak izi olay yerindekilerle karşılaştırılır. Tutarsa iş biter.'},
+    buyutec:{ad:'Büyüteç',bilgi:'Bir kişinin parmak izi olay yerindekilerle karşılaştırılır. Tutarsa iş biter. Kullanınca bir gün beklenir.'},
     kilitli:'{gun}. gün gelecek.', sonGun:'Son gün: gece yok.',
+    dinleniyor:{sapka:'Nöbetçi dinleniyor',diger:'Bekleniyor'}, dinlenmeBilgi:'{tas}: {gun}. gün yeniden kullanılır.',
+    kelepceHedef:'Kelepçe: önce sıradaki kurbanı bul (olay yerinde eşyası çıkan, "oraya hiç gitmedim" diyen).',
     yeni:{
       sapka:'Karakoldan bir nöbetçi emrinize verildi. Şapka tepsinizde.',
       'arama-izni':'Savcılık günde bir ev için arama izni gönderdi.',
@@ -124,7 +126,7 @@ export default {
     ifadeler:'Bugünkü ifadeler', ifadeYok:'Bugün kimsenin ifadesi alınmadı.',
     nerede:{ev:'O gece evindeymiş.',is:'O gece işinin başındaymış.',gecti:'O gece olay yerinin oradan geçmiş.'},
     kimin:{korku:'{nesne}: kendisinin. Oraya gitmemiş.',gecti:'{nesne}: kendisinin, oradan geçerken düşürmüş.',yaninda:'{nesne}: onda da var, kendisininki yanında.',
-      sahip:'{nesne}: sahibini söyledi ({liste}).',bilmiyor:'{nesne}: tanımadı.'},
+      sahip:'{nesne}: sahibini söyledi ({liste}).',bilmiyor:'{nesne}: tanımadı.',yonlendir:'{nesne}: bilmiyor; {liste} bilir dedi.'},
     supheliler:'Şüpheliler', temizler:'Temize çıkanlar',
     neden:{imza:'sıradaki kurbandı',gece:'gece yaşananlar onu aklıyor',kurtuldu:'katil ona gelmişti',oldu:'öldü'},
     olenler:'Ölenler', kurtulanlar:'Kurtulanlar',

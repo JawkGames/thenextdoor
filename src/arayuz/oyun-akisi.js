@@ -1,7 +1,7 @@
 // Oyunun akışı: giriş kâğıtları → sabah telgrafı → olay yeri fotoğrafı → masa (çağırma, taşlar, hüküm) → sorgu odası
 // → gece → ... → son. Kural bilmez; her şeyi src/tek/motor.js'e sorar, köylü sözlerini src/diyalog/sozler.js kurar.
 import {tekBul,bulunanlar,tekBaslat,tekGercek,tekCagir,tekSor,tekHamle,tekTebesir,tekGece,tekHukum,tekBitir,supheliler,sonSahne,
-  canlilar,hamleOlur,tasAcikMi,sonGunMu,oluMu,kurtulduMu,olumSiniri,cagrilabilir,sorulduMu,TEK_AYAR,TASLAR} from '../tek/motor.js';
+  canlilar,hamleOlur,tasAcikMi,dinleniyorMu,sonGunMu,oluMu,kurtulduMu,olumSiniri,cagrilabilir,sorulduMu,TEK_AYAR,TASLAR} from '../tek/motor.js';
 import {masaKur,masaOzeti} from './masa-ekrani.js';
 import {sorguEkraniKur} from './sorgu-ekrani.js';
 import {defterKur,ifadeCumlesi} from './defter.js';
@@ -222,6 +222,7 @@ export function oyunAkisiKur({kokEl,katman,yonetici,sahneKur,karart,ses,ortam,on
   }
   function ipucu(){
     if(ui.ipucu) return ui.ipucu;
+    if(ui.tas==='kelepce'&&(!d.hedef||oluMu(d,d.hedef))) return T.tas.kelepceHedef;
     if(ui.tas) return ui.tas==='tebesir'?T.tas.tebesir.bilgi:doldur(T.masa.ipucu.tas,{tas:T.tas[ui.tas].ad});
     if(ui.mod==='hukum') return T.masa.ipucu.hukum;
     if(sonGunMu(d)) return T.masa.ipucu.sonGun;
@@ -239,9 +240,10 @@ export function oyunAkisiKur({kokEl,katman,yonetici,sahneKur,karart,ses,ortam,on
     yonetici.gec('masa',sahneKur('masa',{karart:.5}));
     const h=d.hamleler, son=sonGunMu(d);
     const taslar=TASLAR.map(tas=>{
-      const etkin=!son&&tasAcikMi(d,tas);
+      const etkin=!son&&tasAcikMi(d,tas), dinlen=!son&&dinleniyorMu(d,tas);
       return {ad:tas,etkin,secili:ui.tas===tas,
-        ipucu:son?T.tas.sonGun:etkin?T.tas[tas].ad+': '+T.tas[tas].bilgi:doldur(T.tas.kilitli,{gun:TEK_AYAR.taslar[tas]}),
+        etiket:dinlen?T.tas.dinleniyor[tas]||T.tas.dinleniyor.diger:null,
+        ipucu:son?T.tas.sonGun:etkin?T.tas[tas].ad+': '+T.tas[tas].bilgi:dinlen?doldur(T.tas.dinlenmeBilgi,{tas:T.tas[tas].ad,gun:d.dinlenme[tas]}):doldur(T.tas.kilitli,{gun:TEK_AYAR.taslar[tas]}),
         kabul:k=>tas==='tebesir'?k.canli:hamleOlur(d,tas,k.id,koy)};
     });
     const ustP=[el('p',{sinif:'masa-ipucu',yazi:ipucu()})];
@@ -259,7 +261,7 @@ export function oyunAkisiKur({kokEl,katman,yonetici,sahneKur,karart,ses,ortam,on
       cizgi:!!h.tebesir,belir:ilk,
       tarafBildir:m=>{ if(h.tebesir) ui.taraflar=m; },
       tikla:id=>kartTikla(id),
-      tasTikla:tas=>{ ses('tas-al'); ui.tas=ui.tas===tas?null:tas; ui.ipucu=null; masaEkrani(); },
+      tasTikla:tas=>{ ses('tas-al'); ui.tas=ui.tas===tas?null:tas; ui.ipucu=null; masaEkrani(); },      // tebeşir tıklanınca masa-ekrani kendisi çizer
       tasBirak:(tas,id)=>tasKoy(tas,id),
       rozetTikla:tas=>{ ses('tas-al'); degistir(tekHamle(d,tas,null,koy)); masaEkrani(); },
     }));
@@ -267,12 +269,14 @@ export function oyunAkisiKur({kokEl,katman,yonetici,sahneKur,karart,ses,ortam,on
     if(ilk) setTimeout(()=>{ if(d&&!d.bitti) for(const id of canlilar(d,koy)) gorselleriYukle('kukla-parca/'+id+'/'); },1200);
   }
   function tasKoy(tas,id){
-    if(tas==='tebesir'){ ses('tebesir'); ui.taraflar=null; ui.tas=null; degistir(tekTebesir(d,Object.fromEntries(canlilar(d,koy).map(k=>[k,'sol'])),koy)); }
+    if(tas==='tebesir'){ ui.taraflar=null;      // ses çizim sırasında çaldı
+      ui.tas=null; degistir(tekTebesir(d,Object.fromEntries(canlilar(d,koy).map(k=>[k,'sol'])),koy)); }
     else{ if(!hamleOlur(d,tas,id,koy)) return; ses(tas==='kelepce'?'kelepce':'tas-birak'); ui.tas=null; degistir(tekHamle(d,tas,id,koy)); }
     const g=ui.gece; ui.gece=null; ui.ipucu=null;
     if(g&&tas!=='tebesir') g.devam(); else masaEkrani();
   }
   function kartTikla(id){
+    if(ui.tas==='tebesir') ses('tebesir');
     if(ui.tas) return tasKoy(ui.tas,id);
     if(ui.mod==='hukum') return hukum(id);
     if(!cagrilabilir(d,id,koy)){ ses('dugme'); return; }

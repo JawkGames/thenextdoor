@@ -33,7 +33,7 @@ export function kabukKur(){
   sesUygula();
   // Arayüz olayı → hazır ses dosyası (src/ses/ornek.js) ya da yoksa üretilen ses (src/ses/tarif.js)
   const ORNEKLER={dugme:['click',.5],'kart-al':['page',.55],sayfa:['page',.6],bulundu:['clue',.7],hukum:['verdict',.8],damga:['verdict',.55],'kapi-ac':['door',.6],adim:['step',.4],
-    ortu:['cloth',.6],ampul:['buzz',.5],'olum-bicak':['stab',.8],'olum-darbe':['blow',.85],'olum-bogma':['choke',.75],
+    ortu:['cloth',.6],ampul:['buzz',.5],tebesir:['chalk',.9],'olum-bicak':['stab',.8],'olum-darbe':['blow',.85],'olum-bogma':['choke',.75],
     'kapi-cal':['knock',.9],'kapi-dov':['pound',.8],yangin:['fire',.55],ufle:['puff',.5],circir:['cricket',.3],kopek:['bark',.45],ruzgar:['wind',.45],
     surgu:['bolt',.7],anahtar:['key',.7],'kelepce-tak':['cuffs',.75],gicirti:['creak',.6],araba:['cart',.5],ayak:['walk',.55],kedi:['meow',.45]};
   const SESLER={dugme:['tik',.55],'dugme-ustu':['tik',.18],'kart-ustu':['sayfa',.18],'kart-al':['sayfa',.55],'kart-birak':['tahta',.45],

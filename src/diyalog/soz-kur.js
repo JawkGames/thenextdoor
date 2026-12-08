@@ -3,7 +3,7 @@
 // (varliklar/ses/soz/<kişi>/<kimlik>.ogg). Aynı kişi aynı durumda hep aynı sözü söyler.
 // Saf: veri dışarıdan verilir (oyunda src/diyalog/sozler.js, araçta araclar/soz-listesi.js).
 
-export function sozleriKur({kisiler:SOZ,iyelik,rahmetli='rahmetli',baglac=' ya da '}){
+export function sozleriKur({kisiler:SOZ,iyelik,rahmetli='rahmetli',baglac=' ya da ',yonlendir=['{kimin} haberi olur, ona sorun.']}){
   const karma=s=>{let h=2166136261; for(const c of String(s)){h^=c.charCodeAt(0); h=Math.imul(h,16777619);} return h>>>0;};
   const sira=(l,...a)=>karma(a.join('|'))%l.length;
   const buyut=s=>s.charAt(0).toLocaleUpperCase('tr')+s.slice(1);
@@ -38,6 +38,10 @@ export function sozleriKur({kisiler:SOZ,iyelik,rahmetli='rahmetli',baglac=' ya d
     if(ifade.cevap==='korku') return [soz('benimKorku',s.benimKorku)];
     if(ifade.cevap==='gecti') return [soz('benimGecti',s.benimGecti)];
     if(ifade.cevap==='yaninda') return [soz('yanimda',s.yanimda),ikinci(kimler)].filter(Boolean);
+    if(ifade.cevap==='yonlendir'&&kimler.length){      // bilmiyor ama kimin bileceğini söylüyor
+      const i=sira(s.bilmem,tohum,gun,kisi,ifade.nesne??''), y=s.yonlendir||yonlendir, o=kimler[0];
+      return [soz(`bilmem-${i}`,s.bilmem[i]),soz(`yonlendir-${o}`,doldur(y[sira(y,kisi,o)],tamlama(kisi,o,false)))];
+    }
     if(ifade.cevap==='sahip'&&kimler.length){
       const [ilk,...gerisi]=kimler, oldu=!!olu?.(ilk);
       const ilkSoz=soz(`sahip-${ilk}${oldu?'-r':''}`,doldur(s.sahipKalip[sira(s.sahipKalip,kisi,ilk)],tamlama(kisi,ilk,oldu)));
@@ -63,6 +67,7 @@ export function sozleriKur({kisiler:SOZ,iyelik,rahmetli='rahmetli',baglac=' ya d
       if(o===kisi) continue;
       l.push(...kiminSozu(kisi,{cevap:'sahip',kimler:[o]}));
       l.push(...kiminSozu(kisi,{cevap:'sahip',kimler:[o]},{olu:()=>true}));
+      l.push(kiminSozu(kisi,{cevap:'yonlendir',kimler:[o]})[1]);
     }
     for(const kimler of ikinciler) for(let m=0;m<1<<kimler.length;m++){
       const olu=x=>!!(m>>kimler.indexOf(x)&1);

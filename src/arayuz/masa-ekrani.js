@@ -158,12 +158,37 @@ export function masaKur({kisiler,tikla,tasBirak,tasTikla=null,taslar=[],anahtar=
     oge.addEventListener('pointerup',bitir); oge.addEventListener('pointercancel',bitir);
   }
 
+  // Tebeşir: tepsiden kendisi masanın orta üstüne gider, ses boyunca yukarıdan aşağı çizgiyi çeker (tebeşir izin sağında,
+  // dikeyde aynalı durur); çizgi bitince oyun tebeşiri işler.
+  const CIZIM_SURE=890;      // tebeşir sesinin uzunluğu (ms)
+  function tebesirCek(oge,bitti){
+    if(kok.classList.contains('ciziliyor')) return;
+    kok.classList.add('ciziliyor');
+    const x=MASA.alan.x+MASA.alan.w/2, y0=MASA.h*.16, y1=MASA.h*.96, w=parseFloat(oge.style.width)/100*MASA.w;
+    kok.style.setProperty('--cizgi-x',yuzde(x,MASA.w));
+    const iz=el('div',{sinif:'masa-cizgi cizim',ozellik:{'aria-hidden':'true'}}); iz.style.setProperty('--k','100%'); kok.append(iz);
+    oge.classList.add('cizer'); oge.style.zIndex=16;
+    const yerle=y=>konumla(oge,x+w*.44,y+w*.33);
+    yerle(y0);
+    setTimeout(()=>{
+      ses('tebesir'); oge.style.transition='none';
+      const bas=performance.now();
+      const adim=()=>{
+        const f=Math.min(1,(performance.now()-bas)/CIZIM_SURE), y=y0+(y1-y0)*f;
+        yerle(y); iz.style.setProperty('--k',((1-f)*100).toFixed(2)+'%');
+        if(f<1) requestAnimationFrame(adim); else setTimeout(bitti,160);
+      };
+      requestAnimationFrame(adim);
+    },320);
+  }
+
   // Tepsideki taşlar: etkin olan sürüklenip bir karta bırakılır
   const tepsi=MASA.tepsi, pay=tepsi.h/Math.max(taslar.length,1);
   taslar.forEach((t,i)=>{
     const ev={x:tepsi.x+tepsi.w/2,y:tepsi.y+pay*(i+.5)};
     const oge=el('img',{sinif:'masa-tas'+(t.etkin?' etkin':' kilitli')+(t.secili?' secili':''),ozellik:{src:gorselYolu('masa/'+t.ad),alt:t.ipucu||'',title:t.ipucu||null,draggable:'false'}});
     konumla(oge,ev.x,ev.y,Math.min(tepsi.w*.96,pay*.86)); kok.append(oge);
+    if(t.etiket){ const e=el('span',{sinif:'masa-tas-etiket',yazi:t.etiket}); konumla(e,ev.x,ev.y+pay*.3); kok.append(e); }
     if(!t.etkin) return;
     let tut=false, oynadi=false, ilk=null;
     const hedefKart=e=>{ // imlecin altındaki, bu taşı kabul eden kart
@@ -176,7 +201,10 @@ export function masaKur({kisiler,tikla,tasBirak,tasTikla=null,taslar=[],anahtar=
         for(const {k,oge:ko} of kartlar.values()) ko.classList.toggle('tas-hedefi',!!t.kabul(k)); }
       konumla(oge,n.x,n.y);
       const h=hedefKart(e); for(const {oge:ko} of kartlar.values()) ko.classList.toggle('tas-ustunde',h?.ko===ko); });
-    const birak=e=>{ if(!tut) return; tut=false; if(!oynadi){ if(e.type==='pointerup') tasTikla?.(t.ad); return; }
+    const birak=e=>{ if(!tut) return; tut=false;
+      if(t.ad==='tebesir'){ oge.classList.remove('tutuldu'); kok.classList.remove('tas-tasiniyor'); for(const {oge:ko} of kartlar.values()) ko.classList.remove('tas-hedefi','tas-ustunde');
+        if(e.type==='pointerup') tebesirCek(oge,()=>tasBirak?.('tebesir',null)); else konumla(oge,ev.x,ev.y); return; }
+      if(!oynadi){ if(e.type==='pointerup') tasTikla?.(t.ad); return; }
       oge.classList.remove('tutuldu'); kok.classList.remove('tas-tasiniyor');
       const h=e.type==='pointerup'?hedefKart(e):null;
       for(const {oge:ko} of kartlar.values()) ko.classList.remove('tas-hedefi','tas-ustunde');

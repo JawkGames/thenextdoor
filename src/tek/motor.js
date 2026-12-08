@@ -31,10 +31,13 @@ export const TEK_AYAR=Object.freeze({
     // cagri: günde kaç köylü çağrılır · sasirtma: olay yerinde imzadan başka kaç eşya olur
     // belirginImza: imzanın tek kişide bulunan bir eşya olma olasılığı · bilgi: köylülerin birbirinin malını tanıma çarpanı
     // olumSiniri: köyde bu kadar kişi ölünce (ilk kurban dahil) köy dağılır, oyun kaybedilir
-    acemi:{cagri:4,sasirtma:1,belirginImza:.85,bilgi:.85,olumSiniri:5},
+    // bilen / yonlendiren: (varsa) köylünün bir eşyanın sahibini bilme ve "onu şu bilir" diye yönlendirme olasılığı
+    acemi:{cagri:4,sasirtma:1,belirginImza:.85,bilgi:.85,olumSiniri:5,bilen:.15,yonlendiren:.25},
     dedektif:{cagri:3,sasirtma:2,belirginImza:.25,bilgi:.7,olumSiniri:3},
   },
   katilSasirtma:.25,    // şaşırtmaca eşyalardan biri katilin olabilir (o da oradan geçmiştir)
+  // Kullanılınca dinlenen taşlar: kaç gün sonra yeniden kullanılır (nöbetçi 2 gece dinlenir; arama ve parmak izi 1 gün)
+  dinlenme:{sapka:2,'arama-izni':1,buyutec:1},
 });
 export const TASLAR=Object.freeze(['kelepce','sapka','arama-izni','buyutec','tebesir']);
 export const ZORLUKLAR=Object.freeze(Object.keys(TEK_AYAR.zorluk));
@@ -151,7 +154,8 @@ export function tekBaslat({tohum,zorluk='acemi'},koy){
 /* ---------------- yardımcılar ---------------- */
 export const supheliler=(d,koy)=>canlilar(d,koy).filter(id=>!d.elenen[id]);
 export const sonSahne=d=>d.sahneler[d.sahneler.length-1]??null;
-export const tasAcikMi=(d,tas)=>d.gun>=TEK_AYAR.taslar[tas]&&d.gun<TEK_AYAR.gunSayisi;
+export const dinleniyorMu=(d,tas)=>(d.dinlenme?.[tas]??0)>d.gun;
+export const tasAcikMi=(d,tas)=>d.gun>=TEK_AYAR.taslar[tas]&&d.gun<TEK_AYAR.gunSayisi&&!dinleniyorMu(d,tas);
 export const sonGunMu=d=>d.gun>=TEK_AYAR.gunSayisi;
 export const gunlukCagri=d=>zorlukAyari(d.zorluk).cagri;
 export const olumSiniri=d=>zorlukAyari(d.zorluk).olumSiniri;
@@ -206,6 +210,15 @@ export function tekSor(d,kisi,soru,koy){
     let cevap, kimler=[];
     if(n.dusuren===kisi) cevap=n.tur==='imza'?'korku':'gecti';
     else if(n.sahipler.includes(kisi)){cevap='yaninda'; kimler=n.sahipler.filter(o=>o!==kisi);}
+    else if(yonlendirilen(d,kisi,n.id)){kimler=n.sahipler; cevap='sahip';}      // "o bilir" denen kişi gerçekten bilir
+    else if(zorlukAyari(d.zorluk).bilen!=null){
+      // Az bilen köy: sahibi nadiren bilinir; bazen kimin bileceği söylenir
+      const A=zorlukAyari(d.zorluk), r=zar(d.tohum,'tek','kimin',d.gun,kisi,n.id)();
+      const bilir=r<A.bilen?null:r<A.bilen+A.yonlendiren?bilenBul(d,kisi,n,koy):undefined;
+      if(bilir===null){kimler=n.sahipler; cevap='sahip';}
+      else if(bilir){kimler=[bilir]; cevap='yonlendir';}
+      else cevap='bilmiyor';
+    }
     else{kimler=n.sahipler.filter(o=>tanir(kisi,o,koy,d.zorluk)); cevap=kimler.length?'sahip':'bilmiyor';}
     ifade={gun:d.gun,kisi,tur:'kimin',nesne:n.id,anahtar:n.anahtar,cevap,kimler};
   }else hata('Bilinmeyen soru: '+soru.tur);
@@ -231,6 +244,14 @@ export function nesneBilgisi(d){
   });
 }
 
+const yonlendirilen=(d,kisi,nesne)=>d.ifadeler.some(i=>i.tur==='kimin'&&i.nesne===nesne&&i.cevap==='yonlendir'&&i.kimler.includes(kisi));
+// Eşyanın sahibini bilebilecek, yaşayan biri: sahibin yakını (aynı ev, iş, ilişki); yoksa onu tanıyan biri
+function bilenBul(d,kisi,n,koy){
+  const aday=canlilar(d,koy).filter(b=>b!==kisi&&!n.sahipler.includes(b));
+  const yakin=aday.filter(b=>n.sahipler.some(o=>yakinMi(b,o,koy))), l=yakin.length?yakin:aday.filter(b=>n.sahipler.some(o=>tanir(b,o,koy,d.zorluk)));
+  return l.length?l[Math.floor(zar(d.tohum,'tek','bilen',kisi,n.id)()*l.length)]:undefined;
+}
+
 /* ---------------- gündüz: taşlar ---------------- */
 // Taşı bırakma kuralları: bir taş günde bir kişiye; kelepçe yalnız bugün çağrılana; kelepçe ile şapka aynı kişiye olmaz;
 // korumaya alınmış (kapısından dönülmüş) kişiye taş konmaz.
@@ -238,6 +259,7 @@ export function hamleOlur(d,tas,kisi,koy){
   if(d.bitti||!TASLAR.includes(tas)||tas==='tebesir'||!tasAcikMi(d,tas)) return false;
   if(!koy.kisiler[kisi]||olu(d,kisi)||kurtuldu(d,kisi)) return false;
   if(tas==='kelepce'&&!d.cagrilan.includes(kisi)) return false;
+  if(tas==='kelepce'&&(!d.hedef||olu(d,d.hedef)||kisi===d.hedef)) return false;      // önce sıradaki bulunmalı; sıradakine takılmaz
   if(tas==='kelepce'&&d.hamleler.sapka===kisi) return false;
   if(tas==='sapka'&&d.hamleler.kelepce===kisi) return false;
   return true;
@@ -284,7 +306,9 @@ export function tekGece(d,koy){
   const g=geceSonucu(katil,t,h,koy);
   const gun=d.gun+1;
   const satirlar=[];
-  let yeni={...d,gun,cagrilan:[],cagriKalan:gunlukCagri(d),hamleler:bosHamle()};
+  const dinlenme={...(d.dinlenme||{})};
+  for(const [tas,g] of Object.entries(TEK_AYAR.dinlenme)) if(h[tas]) dinlenme[tas]=gun+g;      // kullanılan taş dinlenir
+  let yeni={...d,gun,cagrilan:[],cagriKalan:gunlukCagri(d),hamleler:bosHamle(),dinlenme};
   if(h.kelepce) satirlar.push({tur:'kelepce',kisi:h.kelepce});
   const saldiri=g.olum||g.zorlanan||(g.kapi?h.sapka:null); // katilin gittiği kapı (gitmediyse null)
   if(g.olum){

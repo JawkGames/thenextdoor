@@ -187,9 +187,12 @@ describe('taşlar',()=>{
   });
   it('kelepçe yalnız bugün çağrılana; kelepçe ile şapka aynı kişiye olmaz; ölüye ve korunana taş konmaz',()=>{
     let d=gunYap(bas(2),3);
-    const a=masum(d), b=masum(d,[a]);
+    const a=masum(d), b=masum(d,[a]), h=masum(d,[a,b]);
     expect(hamleOlur(d,'kelepce',a,koy)).toBe(false);
     d=tekCagir(d,a,koy);
+    expect(hamleOlur(d,'kelepce',a,koy)).toBe(false);      // sıradaki bulunmadan kelepçe yok
+    d={...tekCagir(d,h,koy),hedef:h};
+    expect(hamleOlur(d,'kelepce',h,koy)).toBe(false);      // sıradakine kelepçe takılmaz
     expect(hamleOlur(d,'kelepce',a,koy)).toBe(true);
     d=tekHamle(d,'kelepce',a,koy);
     expect(hamleOlur(d,'sapka',a,koy)).toBe(false);
@@ -229,7 +232,9 @@ describe('gece',()=>{
   });
   it('hedef karakoldaysa boş evinin kapısı zorlanır: kurtulur, temizlenir, katil sıradakine geçer',()=>{
     let d=bas(6), {sira}=tekGercek(d,koy), t=sira[1];
-    d=tekHamle(tekCagir(d,t,koy),'kelepce',t,koy);
+    d=tekCagir(d,t,koy);
+    expect(hamleOlur({...d,hedef:t},'kelepce',t,koy)).toBe(false);      // oyuncu artık sıradakini kelepçeleyemez; gece kuralı yine çalışır
+    d={...d,hamleler:{...d.hamleler,kelepce:t}};
     const y=tekGece(d,koy);
     expect(y.olenler).toHaveLength(1);
     expect(y.kurtulanlar).toEqual([{kisi:t,gece:1,nasil:'kelepce'}]);
@@ -254,7 +259,7 @@ describe('gece',()=>{
   it('katil gözaltındaysa ya da kapısında jandarma varsa gece kıpırdayamaz: sıra değişmez, şüphe ona iner',()=>{
     for(const tas of ['kelepce','sapka']){
       let d=gunYap(bas(8),2), {katil,sira}=tekGercek(d,koy);
-      d=tekHamle(tekCagir(d,katil,koy),tas,katil,koy);
+      d=tekHamle({...tekCagir(d,katil,koy),hedef:sira[1]},tas,katil,koy);
       const y=tekGece(d,koy);
       expect(y.olenler).toHaveLength(1);
       expect(y.kurtulanlar).toHaveLength(0);
