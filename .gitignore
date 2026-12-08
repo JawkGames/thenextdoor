@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.bundle
+
+# deneme ve taslak dosyaları (oyuna girmez)
+/kiyafetler.png
+/ayakta.jpg
+/logo-deneme/
+/okuyucu-demo/
+/web-hazirla.*

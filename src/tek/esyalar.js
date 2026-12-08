@@ -1,0 +1,55 @@
+// Köylülerin eşyaları ve olay yerinde bıraktıkları iz. Anahtar: eşya kimliği (src/icerik/kisiler/*.js içindeki
+// `esyalar`). `iz`: fotoğrafta görünen şeyin kimliği (adı src/dil/tr/tek.js içinde `nesne` tablosunda).
+// İki kişinin eşyası aynı izi bırakıyorsa o iz "ortak"tır: kırmızı yün ipi hem Elif'in hırkasından hem
+// Gülsüm'ün yumağından kopmuş olabilir.
+export const ESYA={
+  'kiraz-baston':{iz:'baston-izi',tur:'ayak-izi'},
+  'muska-kesesi':{iz:'muska',tur:'nesne'},
+  'veresiye-defteri':{iz:'defter-yapragi',tur:'nesne'},
+  'kopya-kalemi':{iz:'mor-kalem-lekesi',tur:'leke'},
+  'demirci-cekici':{iz:'cekic',tur:'nesne'},
+  'deri-onluk':{iz:'kurum-lekesi',tur:'leke'},
+  'boyun-cingiragi':{iz:'cingirak',tur:'nesne'},
+  'teneke-masrapa':{iz:'masrapa',tur:'nesne'},
+  'sedef-cakmak':{iz:'cakmak',tur:'nesne'},
+  'koruklu-cizme':{iz:'cizme-izi',tur:'ayak-izi'}, // çamurda çizmeyle postal ayırt edilmez
+  'muhtar-muhru':{iz:'muhur',tur:'nesne'},
+  'kasket':{iz:'kasket',tur:'nesne'},
+  'kirmizi-hirka':{iz:'kirmizi-yun-ipi',tur:'lif'},
+  'mektup-destesi':{iz:'mektup',tur:'nesne'},
+  'bakir-sini':{iz:'sini',tur:'nesne'},
+  'sari-yazma':{iz:'sari-yazma-parcasi',tur:'lif'},
+  'mavi-boncuk':{iz:'mavi-boncuk',tur:'nesne'},
+  'bakir-gugum':{iz:'gugum',tur:'nesne'},
+  'terzi-makasi':{iz:'makas',tur:'nesne'},
+  'kirmizi-yun':{iz:'kirmizi-yun-ipi',tur:'lif'},
+  'boynuz-kama':{iz:'kama',tur:'nesne'},
+  'tutun-tabakasi':{iz:'tutun-kirintisi',tur:'kirinti'},
+  'kepenek':{iz:'kece-tuyu',tur:'lif'},
+  'kaval':{iz:'kaval',tur:'nesne'},
+  'ot-torbasi':{iz:'kuru-ot',tur:'kirinti'},
+  'gobek-makasi':{iz:'gobek-makasi',tur:'nesne'},
+  'orak':{iz:'orak',tur:'nesne'},
+  'yamali-carik':{iz:'carik-izi',tur:'ayak-izi'},
+  'kirbac':{iz:'kirbac',tur:'nesne'},
+  'el-feneri':{iz:'gaz-yagi-lekesi',tur:'leke'}, // feneri de lambayı da gaz yağı lekesi gösterir
+  'unlu-carik':{iz:'carik-izi',tur:'ayak-izi'}, // gece çamurunda unu seçilmez: çarık izi
+  'raki-sisesi':{iz:'raki-sisesi',tur:'nesne'},
+  'gumus-saat':{iz:'cep-saati',tur:'nesne'},
+  'kehribar-tespih':{iz:'tespih-tanesi',tur:'nesne'},
+  'mor-yemeni':{iz:'mor-oya',tur:'lif'},
+  'cevizli-sandik-anahtari':{iz:'anahtar',tur:'nesne'},
+  'dolma-kalem':{iz:'yesil-murekkep',tur:'leke'},
+  'tel-gozluk':{iz:'gozluk-cami',tur:'nesne'},
+  'jandarma-tufegi':{iz:'bos-kovan',tur:'nesne'},
+  'pirinc-duduk':{iz:'duduk',tur:'nesne'},
+  'cerci-sandigi':{iz:'boya-kirintisi',tur:'kirinti'},
+  'esek-cani':{iz:'esek-izi',tur:'ayak-izi'},
+  'yun-sal':{iz:'boz-yun',tur:'lif'},
+  'gaz-lambasi':{iz:'gaz-yagi-lekesi',tur:'leke'},
+  'asker-kaputu':{iz:'asker-dugmesi',tur:'nesne'},
+  'asker-postali':{iz:'cizme-izi',tur:'ayak-izi'},
+  'burma-bilezik':{iz:'bilezik',tur:'nesne'},
+  'anahtar-destesi':{iz:'anahtar',tur:'nesne'},
+};
+export const esyaIzi=e=>ESYA[e]||{iz:e,tur:'nesne'};

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070808">
+<title>The Next Door: Who's the Killer?</title>
+<style>html,body{margin:0;height:100%;background:#070808}</style>
+</head>
+<body>
+<!-- Tek tam ekran canvas (bütün sahneler bunu paylaşır) ve üstünde arayüz katmanı. Arayüzü src/arayuz/kabuk.js kurar. -->
+<div class="oyun" id="oyun">
+  <canvas id="sahne"></canvas>
+  <div class="katman" id="katman"></div>
+  <header class="ust" id="ust" hidden>
+    <span class="ust-durum" id="ustDurum"></span>
+    <button class="dugme defter-dugme" id="defterDugme" type="button" aria-controls="defter" aria-expanded="false"></button>
+  </header>
+  <aside class="defter" id="defter" aria-label="Defter"></aside>
+  <div class="karartma" id="karartma" aria-hidden="true"></div>
+</div>
+<script type="module" src="/src/ana.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bash araclar/canva-indir.sh *)",
+      "mcp__Canva"
+    ]
+  }
+}

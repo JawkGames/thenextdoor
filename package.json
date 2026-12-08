@@ -1,0 +1,26 @@
+{
+  "name": "the-next-door",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "masaustu/ana.js",
+  "scripts": {
+    "dev": "vite",
+    "masaustu": "node araclar/masaustu.js",
+    "masaustu:derle": "vite build && electron .",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "eslint src testler araclar masaustu",
+    "denge": "node araclar/denge.js",
+    "sozler": "node araclar/soz-listesi.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "electron": "45.3.2",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
