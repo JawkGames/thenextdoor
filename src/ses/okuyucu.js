@@ -3,7 +3,7 @@
 //   okut([satır, satır, ...])  satır: kalıptan çıkmış parça dizisi (okuyucu-metin.js parcala) ya da düz metin
 // Yeni okuma eskisini keser. okuyucuSus() susturur. Promise okuma bitince (ya da kesilince) çözülür.
 import {anahtar,adAnahtari,parcala} from './okuyucu-metin.js';
-import {okumaSesleri} from './okuma-sesleri.js';
+import {okumaSesleri,kelimeSesleri} from './okuma-sesleri.js';
 
 const DOSYALAR=import.meta.glob('../../varliklar/ses/okuyucu/*.ogg',{eager:true,query:'?url',import:'default'});
 const ADRES={};
@@ -31,11 +31,23 @@ async function sesler(metin,an,benim){
   }
 }
 
-function cal(url,benim){
+const sesVer=ad=>{ try{ sesCal?.(ad); }catch{/* ses yoksa sessiz */} };
+
+// kelimeler: [{ses, oran}] okuma o yere gelince çalınır. Kayıt çalınamazsa hemen sırayla çalınır.
+function cal(url,benim,kelimeler=[]){
   return new Promise(coz=>{
-    if(benim!==nesil||kapali) return coz();
+    const zaman=[];
+    const hemen=()=>{ for(const k of kelimeler) sesVer(k.ses); };
+    if(benim!==nesil) return coz();
+    if(kapali||!url){ hemen(); return coz(); }
     const a=new Audio(url); a.volume=duzey; calan=a;
-    const bit=()=>{ if(calan===a) calan=null; coz(); };
+    let basladi=false;
+    const bit=()=>{ zaman.forEach(clearTimeout); if(!basladi) hemen(); if(calan===a) calan=null; coz(); };
+    a.onplaying=()=>{
+      if(basladi) return; basladi=true;
+      const sure=(a.duration||0)*1000;
+      for(const k of kelimeler) zaman.push(setTimeout(()=>{ if(benim===nesil) sesVer(k.ses); },Math.max(0,sure*k.oran-120)));
+    };
     a.onended=bit; a.onerror=bit;
     a.play().catch(bit);
   });
@@ -52,9 +64,10 @@ export async function okut(satirlar,{gecikme=0}={}){
     let caldi=false;
     for(const p of parcalar){
       if(benim!==nesil) return;
-      const url=dosyasi(p); if(!url) continue;
-      if(caldi) await bekle(PARCA_ARASI);
-      await cal(url,benim); caldi=true;
+      const url=dosyasi(p), kelimeler=typeof p==='string'?kelimeSesleri(p):[];
+      if(!url&&!kelimeler.length) continue;
+      if(caldi&&url) await bekle(PARCA_ARASI);
+      await cal(url,benim,kelimeler); if(url) caldi=true;
     }
     if(benim!==nesil) return;
     await sesler(metin,'sonra',benim);

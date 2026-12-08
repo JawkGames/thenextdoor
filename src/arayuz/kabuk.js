@@ -1,3 +1,4 @@
+/* global __SURUM__ */
 // Oyunun kabuğu: ortak canvas'ı, arayüz katmanını, üst çubuğu, ana menüyü, zorluk seçimini ve ayarları kurar;
 // oyunun kendisini oyun-akisi.js yürütür.
 import {cv} from '../cizim/teknik/tuval.js';
@@ -130,7 +131,7 @@ export function kabukKur(){
     const kayit=kayitOku();
     const baslik=el('h1',{},el('img',{sinif:'baslik-resmi',ozellik:{src:gorselYolu('arayuz/baslik'),alt:T.sayfa}}));
     const kutu=el('div',{sinif:'acilis belir'},baslik,
-      el('p',{sinif:'alt-baslik',yazi:T.koy}),
+      el('p',{sinif:'alt-baslik'},T.koy,el('span',{sinif:'surum',yazi:typeof __SURUM__==='string'?__SURUM__:''})),
       kayit?dugme(T.menu.devam,()=>oyun.devam(kayit),'ana tahta'):null,
       kayit?el('p',{sinif:'kucuk',yazi:doldur(T.menu.devamBilgi,{gun:kayit.gun,zorluk:T.zorluk[kayit.zorluk]?.ad??''})}):null,
       dugme(T.menu.yeni,async()=>{ if(kayit&&!await onaySor(T.menu.yeniSoru)) return; karart(()=>zorlukEkrani()); },kayit?'tahta':'ana tahta'),
