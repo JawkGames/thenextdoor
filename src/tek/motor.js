@@ -39,7 +39,8 @@ export const TEK_AYAR=Object.freeze({
   // Kullanılınca dinlenen taşlar: kaç gün sonra yeniden kullanılır (nöbetçi, arama ve parmak izi 1 gün)
   dinlenme:{sapka:1,'arama-izni':1,buyutec:1},
 });
-export const TASLAR=Object.freeze(['kelepce','sapka','arama-izni','buyutec','tebesir']);
+// Taşlar geliş gününe göre sıralı: masadaki tepside de bu sırayla dururlar (gün değişince yerleri de değişir)
+export const TASLAR=Object.freeze(Object.keys(TEK_AYAR.taslar).sort((a,b)=>TEK_AYAR.taslar[a]-TEK_AYAR.taslar[b]));
 export const ZORLUKLAR=Object.freeze(Object.keys(TEK_AYAR.zorluk));
 
 /* ---------------- tohumlu yardımcılar ---------------- */
