@@ -1,118 +1,398 @@
-import * as T from 'three'
-import {village} from './koy.js'
-import {lantern} from './lamba.js'
-import './koy.css'
+import * as T from 'three';
+import {village} from './koy.js';
+import {lantern} from './lamba.js';
+import {dokuKutuphanesi,ortamHaritasiUret} from './dokular.js';
+import {PRESETLER,ayarlariOku,ayarlariYaz,presetUygula} from './ayarlar.js';
+import {atmosferKur} from './atmosfer.js';
+import {renderSistemiKur} from './render.js';
+import {etkilesimKur} from './etkilesim.js';
+import './koy.css';
 
 export function koySahnesi({ses,cikis,ortam=()=>{}}){
- const root=document.createElement('section')
- root.className='gece3d'
- root.innerHTML=`<div class="pus"></div><div class="kapi" hidden>E &ensp; Kapıyı aç</div><div class="rehber">W A S D&ensp; Yürü&ensp; ·&ensp; Fare&ensp; Bak&ensp; ·&ensp; Shift&ensp; Koş&ensp; ·&ensp; F&ensp; Gaz lambası&ensp; ·&ensp; Esc&ensp; Duraklat</div>
- <div class="dur"><small>SARIKUYU&ensp; /&ensp; 1943</small><h2>Gece yürüyüşü</h2><button>Devam et</button><button>Ana menü</button></div>
- <div class="yukle">Sarıkuyu’ya giriliyor…</div>`
- const hint=root.querySelector('.kapi')
- const pause=root.querySelector('.dur'),help=root.querySelector('.rehber'),loading=root.querySelector('.yukle')
- const [resume,exit]=root.querySelectorAll('button')
- const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
- const canvas=renderer.domElement
- root.prepend(canvas)
- renderer.autoClear=false;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
- renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(68,1,.045,130)
- camera.position.set(0,1.64,20.2);camera.rotation.order='YXZ';camera.rotation.x=-.095
- const manager=new T.LoadingManager(),world=village(scene,new T.TextureLoader(manager)),lamp=lantern()
- scene.add(lamp.light)
- const events=new AbortController(),keys=new Set()
- const listen=(target,type,fn)=>target.addEventListener(type,fn,{signal:events.signal})
- let opening=false,inside=true
- let active=true,ready=false,locked=false,on=true,t=0,last=0,distance=0,nextStep=0,motion=0
- function resize(){
-  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.35,1720/innerWidth))
-  renderer.setSize(innerWidth,innerHeight)
- }
- function lock(){
-  active=true;pause.hidden=true
-  canvas.requestPointerLock?.()?.catch(()=>{})
- }
- function stop(){
-  if(!active)return
-  active=false;keys.clear();pause.hidden=false;resume.focus()
-  if(document.pointerLockElement===canvas)document.exitPointerLock()
- }
- manager.onLoad=()=>{ready=true;loading.remove()}
- function frame(ms){
-  const dt=Math.min(.06,(ms-last)*.001);last=ms
-  if(!active||!ready)return
-  t+=dt
-  const down=k=>Number(keys.has(k))
-  camera.rotation.y+=(down('ArrowLeft')-down('ArrowRight'))*dt*1.8
-  const dir=new T.Vector3(down('KeyD')-down('KeyA'),0,down('KeyS')-down('KeyW')).normalize()
-  dir.applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(dt*(keys.has('ShiftLeft')?4.6:2.4))
-  const p=camera.position,x=p.x,z=p.z
-  if(world.free(x+dir.x,z))p.x+=dir.x
-  if(world.free(p.x,z+dir.z))p.z+=dir.z
-  const indoors=p.z>15&&p.z<22&&Math.abs(p.x)<3
-  if(inside!==indoors){inside=indoors;ortam(inside?'sorgu-odasi':'gece-koy',{gecis:1})}
-  hint.hidden=opening||Math.abs(p.x)>.94||Math.abs(p.z-15)>1.85
-  if(opening&&world.door.rotation.y<Math.PI/2){
-   world.door.rotation.y=Math.min(Math.PI/2,world.door.rotation.y+dt*2.4)
-   if(world.door.rotation.y===Math.PI/2)renderer.shadowMap.needsUpdate=true
-  }
-  const moved=Math.hypot(x-p.x,z-p.z)
-  distance+=moved
-  if(distance>nextStep){ses('adim');nextStep=distance+.84}
-  motion=T.MathUtils.damp(motion,moved>0?1:0,8,dt)
-  const step=Math.sin(distance*3.74)*motion,bob=Math.cos(distance*7.48)*motion
-  p.y=1.64+(inside?.06:0)+.026*bob+.005*Math.sin(t*2)
-  world.sky.position.copy(p)
-  lamp.update(t,bob,step,on,camera.aspect)
-  lamp.light.position.set(.26+.06*step,-.38,-.35).applyQuaternion(camera.quaternion).add(p)
-  help.style.opacity=t<6?1:0
-  renderer.clear();renderer.render(scene,camera);renderer.clearDepth();renderer.render(lamp.scene,lamp.camera)
- }
- return {
-  baslat(){
-   document.body.append(root);resize();lock();ortam('sorgu-odasi',{gecis:1})
-   listen(window,'resize',resize)
-   listen(document,'pointerlockchange',()=>{
-    const was=locked;locked=document.pointerLockElement===canvas
-    if(was&&!locked)stop()
-   })
-   listen(canvas,'click',lock)
-   listen(resume,'click',lock);listen(exit,'click',cikis)
-   listen(window,'blur',stop)
-   listen(window,'keydown',e=>{
-    if(e.code==='Escape'){stop();return}
-    if(!active)return
-    keys.add(e.code)
-    if(e.code==='KeyE'&&!e.repeat&&!hint.hidden&&!opening){
-     opening=true;ses('kapi-ac')
+  let cfg=ayarlariOku();
+
+  const root=document.createElement('section');
+  root.className='gece3d';
+  root.innerHTML=`
+    <div class="nisan" aria-hidden="true"></div>
+    <div class="kapi" hidden>E &ensp; Kapıyı aç</div>
+    <div class="rehber">W A S D&ensp; Yürü&ensp; ·&ensp; Fare&ensp; Bak&ensp; ·&ensp; Shift&ensp; Koş&ensp; ·&ensp; E&ensp; Etkileşim&ensp; ·&ensp; F&ensp; Gaz lambası&ensp; ·&ensp; Esc&ensp; Duraklat / Grafik</div>
+    <div class="dur" hidden>
+      <div class="dur-kart">
+        <small>SARIKUYU&ensp; /&ensp; 1943</small>
+        <h2>Gece yürüyüşü</h2>
+        <div class="dur-eylemler">
+          <button type="button" data-eylem="devam">Devam et</button>
+          <button type="button" data-eylem="menu">Ana menü</button>
+        </div>
+        <div class="grafik-kutu">
+          <div class="grafik-baslik">GÖRÜNTÜ KALİTESİ</div>
+          <div class="preset-satir">
+            ${Object.values(PRESETLER).map(p=>`<button type="button" class="preset-btn" data-preset="${p.kalite}">${p.ad}</button>`).join('')}
+          </div>
+          <div class="ayar-izgara">
+            <label class="ayar-satir">
+              <span>Dinamik Fener Gölgesi</span>
+              <input type="checkbox" data-ayar="fenerGolge">
+            </label>
+            <label class="ayar-satir">
+              <span>HDR Bloom &amp; Tonlama</span>
+              <input type="checkbox" data-ayar="post">
+            </label>
+            <label class="ayar-satir">
+              <span>Gece Yağmuru</span>
+              <input type="checkbox" data-ayar="yagmur">
+            </label>
+            <label class="ayar-satir">
+              <span>Çözünürlük Ölçeği</span>
+              <select data-ayar="olcek">
+                <option value="1">1.0x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2">2.0x</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="yukle">Sarıkuyu’ya giriliyor…</div>
+  `;
+
+  const reticle=root.querySelector('.nisan');
+  const hint=root.querySelector('.kapi');
+  const pause=root.querySelector('.dur');
+  const help=root.querySelector('.rehber');
+  const loading=root.querySelector('.yukle');
+  const resume=root.querySelector('[data-eylem="devam"]');
+  const exit=root.querySelector('[data-eylem="menu"]');
+  const presetBtns=[...root.querySelectorAll('[data-preset]')];
+  const chkShadow=root.querySelector('[data-ayar="fenerGolge"]');
+  const chkPost=root.querySelector('[data-ayar="post"]');
+  const chkRain=root.querySelector('[data-ayar="yagmur"]');
+  const selScale=root.querySelector('[data-ayar="olcek"]');
+
+  const scene=new T.Scene();
+  const camera=new T.PerspectiveCamera(68,1,0.045,140);
+  // Referans 1 açılışı: sol önde masa & bankacı lambası, ortada kapı & yağmurlu pencereler, sağda pano & el feneri
+  camera.position.set(0.76,1.67,21.08);
+  camera.rotation.order='YXZ';
+  camera.rotation.y=0.14;
+  camera.rotation.x=-0.088;
+
+  const uniforms={
+    uTime:{value:0},
+    uRain:{value:cfg.yagmur?1:0},
+    uMoonDir:{value:new T.Vector3(-0.32,0.36,-0.87).normalize()},
+    uLampPos:{value:new T.Vector3()},
+    uLampOn:{value:1},
+    uFlicker:{value:1},
+    uWellLightPos:{value:new T.Vector3(0.05,1.98,-0.86)}
+  };
+
+  const manager=new T.LoadingManager();
+  const loader=new T.TextureLoader(manager);
+  const dokuLib=dokuKutuphanesi(loader,cfg.anisotropy);
+
+  const world=village(scene,loader,{
+    mats:dokuLib.mats,
+    uniforms,
+    tabelaUret:dokuLib.tabelaUret,
+    registerMat:dokuLib.registerMat,
+    registerTex:dokuLib.registerTex
+  });
+
+  let worldEnv=null;
+  let lampEnv=null;
+  const events=new AbortController(),keys=new Set();
+  const listen=(target,type,fn)=>target.addEventListener(type,fn,{signal:events.signal});
+
+  let doorTarget=0,inside=true;
+  let active=true,ready=false,locked=false,on=true,t=0,last=0,distance=0,nextStep=0,motion=0,yawDeltaAccum=0;
+
+  const lamp=lantern({
+    mats:dokuLib.mats,
+    uniforms,
+    registerMat:dokuLib.registerMat,
+    registerTex:dokuLib.registerTex
+  });
+  scene.add(lamp.light);
+
+  const pipeline=renderSistemiKur({
+    scene,
+    camera,
+    lamp,
+    moon:world.moon,
+    dokuLib,
+    baslangicAyar:cfg
+  });
+  root.prepend(pipeline.canvas);
+
+  worldEnv=ortamHaritasiUret(pipeline.renderer,0.0);
+  lampEnv=ortamHaritasiUret(pipeline.renderer,0.85);
+  scene.environment=worldEnv;
+  scene.environmentIntensity=0.68;
+  lamp.scene.environment=lampEnv;
+  lamp.scene.environmentIntensity=0.72;
+
+  const atmos=atmosferKur(scene,{
+    moon:world.moon,
+    hemi:world.hemi,
+    lamp,
+    uniforms,
+    registerMat:dokuLib.registerMat,
+    registerTex:dokuLib.registerTex
+  });
+
+  const interact=etkilesimKur({
+    camera,
+    world,
+    ses,
+    hintEl:hint,
+    reticleEl:reticle,
+    onDoorToggle:open=>{
+      doorTarget=open?Math.PI/2:0;
     }
-    if(e.code==='KeyF'&&!e.repeat){on=!on;ses(on?'dugme':'ufle')}
-   })
-   listen(window,'keyup',e=>keys.delete(e.code))
-   listen(document,'mousemove',e=>{
-    if(!active||(!locked&&!(e.buttons&1)))return
-    camera.rotation.y-=e.movementX*.0022
-    camera.rotation.x=T.MathUtils.clamp(camera.rotation.x-e.movementY*.0022,-1.35,1.35)
-   })
-   renderer.setAnimationLoop(frame)
-  },
-  durdur(){
-   events.abort();renderer.setAnimationLoop(null)
-   if(document.pointerLockElement===canvas)document.exitPointerLock()
-   root.remove()
-   const resources=new Set()
-   for(const s of [scene,lamp.scene])s.traverse(o=>{
-    if(o.geometry)resources.add(o.geometry)
-    if(o.material){
-     resources.add(o.material)
-     for(const v of Object.values(o.material))if(v?.isTexture)resources.add(v)
+  });
+
+  function syncSettingsUI(){
+    for(const b of presetBtns){
+      b.classList.toggle('secili',b.dataset.preset===cfg.kalite);
     }
-    o.shadow?.dispose()
-   })
-   for(const r of resources)r.dispose()
-   renderer.dispose()
+    chkShadow.checked=Boolean(cfg.fenerGolge);
+    chkPost.checked=Boolean(cfg.post);
+    chkRain.checked=Boolean(cfg.yagmur);
+    selScale.value=String(cfg.olcek);
   }
- }
+
+  function applyConfig(nextCfg){
+    cfg=ayarlariYaz(nextCfg);
+    pipeline.kaliteUygula(cfg);
+    atmos.setLampLightUpdate(on,cfg);
+    syncSettingsUI();
+  }
+
+  syncSettingsUI();
+
+  function resize(){
+    pipeline.boyutlandir(window.innerWidth,window.innerHeight);
+  }
+
+  function lock(){
+    active=true;
+    pause.hidden=true;
+    pipeline.canvas.requestPointerLock?.()?.catch(()=>{});
+  }
+
+  function stop(){
+    if(!active)return;
+    active=false;
+    keys.clear();
+    pause.hidden=false;
+    syncSettingsUI();
+    resume.focus();
+    if(document.pointerLockElement===pipeline.canvas)document.exitPointerLock();
+  }
+
+  manager.onLoad=()=>{
+    ready=true;
+    loading.remove();
+    world.moon.shadow.needsUpdate=true;
+    atmos.setLampLightUpdate(on,cfg);
+  };
+
+  function stepSimulation(dt){
+    t+=dt;
+    uniforms.uTime.value=t;
+
+    const down=k=>Number(keys.has(k));
+    const keyYaw=(down('ArrowLeft')-down('ArrowRight'))*dt*1.8;
+    camera.rotation.y+=keyYaw;
+    yawDeltaAccum+=keyYaw;
+
+    const dir=new T.Vector3(down('KeyD')-down('KeyA'),0,down('KeyS')-down('KeyW'));
+    if(dir.lengthSq()>0)dir.normalize();
+    dir.applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(dt*(keys.has('ShiftLeft')?4.5:2.35));
+
+    const p=camera.position,x=p.x,z=p.z;
+    if(world.free(x+dir.x,z))p.x+=dir.x;
+    if(world.free(p.x,z+dir.z))p.z+=dir.z;
+
+    const indoors=p.z>15&&p.z<22&&Math.abs(p.x)<3;
+    if(inside!==indoors){
+      inside=indoors;
+      ortam(inside?'sorgu-odasi':'gece-koy',{gecis:1});
+    }
+
+    // Kapı açılma / kapanma animasyonu
+    const prevDoor=world.door.rotation.y;
+    if(Math.abs(prevDoor-doorTarget)>0.001){
+      const stepD=dt*2.4;
+      if(prevDoor<doorTarget)world.door.rotation.y=Math.min(doorTarget,prevDoor+stepD);
+      else world.door.rotation.y=Math.max(doorTarget,prevDoor-stepD);
+      if(Math.abs(world.door.rotation.y-doorTarget)<0.002){
+        world.door.rotation.y=doorTarget;
+        world.moon.shadow.needsUpdate=true;
+      }
+    }
+
+    const moved=Math.hypot(x-p.x,z-p.z);
+    distance+=moved;
+    if(distance>nextStep){
+      ses('adim');
+      nextStep=distance+0.84;
+    }
+    motion=T.MathUtils.damp(motion,moved>0?1:0,8,dt);
+    const step=Math.sin(distance*3.74)*motion,bob=Math.cos(distance*7.48)*motion;
+    p.y=1.64+(inside?0.05:0)+0.025*bob+0.004*Math.sin(t*2);
+
+    world.sky.position.copy(p);
+
+    const indoorFactor=atmos.guncelle(t,dt,p,inside,world.door.rotation.y,cfg);
+    const yawRate=yawDeltaAccum/Math.max(0.004,dt);
+    yawDeltaAccum=0;
+
+    lamp.update(t,dt,bob,step,yawRate*0.02,on,camera.aspect,indoorFactor);
+    lamp.light.position.set(0.28+0.06*step,-0.34,-0.38).applyQuaternion(camera.quaternion).add(p);
+    uniforms.uLampPos.value.copy(lamp.light.position);
+
+    interact.guncelle();
+    help.style.opacity=t<6?1:0;
+  }
+
+  function frame(ms){
+    const dt=last?Math.min(0.05,(ms-last)*0.001):0.016;
+    last=ms;
+    if(!active||!ready)return;
+    stepSimulation(dt);
+    pipeline.renderFrame(t);
+  }
+
+  return {
+    baslat(){
+      document.body.append(root);
+      resize();
+      lock();
+      ortam('sorgu-odasi',{gecis:1});
+
+      listen(window,'resize',resize);
+      listen(document,'pointerlockchange',()=>{
+        const was=locked;
+        locked=document.pointerLockElement===pipeline.canvas;
+        if(was&&!locked)stop();
+      });
+      listen(pipeline.canvas,'click',lock);
+      listen(resume,'click',lock);
+      listen(exit,'click',cikis);
+      listen(window,'blur',stop);
+
+      for(const b of presetBtns){
+        listen(b,'click',()=>applyConfig(presetUygula(b.dataset.preset)));
+      }
+      listen(chkShadow,'change',()=>applyConfig({...cfg,kalite:'ozel',fenerGolge:chkShadow.checked}));
+      listen(chkPost,'change',()=>applyConfig({...cfg,kalite:'ozel',post:chkPost.checked}));
+      listen(chkRain,'change',()=>applyConfig({...cfg,kalite:'ozel',yagmur:chkRain.checked}));
+      listen(selScale,'change',()=>applyConfig({...cfg,kalite:'ozel',olcek:Number(selScale.value)}));
+
+      listen(window,'keydown',e=>{
+        if(e.code==='Escape'){
+          if(active)stop();
+          else lock();
+          return;
+        }
+        if(!active)return;
+        keys.add(e.code);
+        if(e.code==='KeyE'&&!e.repeat)interact.tetikle();
+        if(e.code==='KeyF'&&!e.repeat){
+          on=!on;
+          ses(on?'dugme':'ufle');
+          atmos.setLampLightUpdate(on,cfg);
+        }
+      });
+      listen(window,'keyup',e=>keys.delete(e.code));
+      listen(document,'mousemove',e=>{
+        if(!active||(!locked&&!(e.buttons&1)))return;
+        const dy=-e.movementX*0.0022;
+        camera.rotation.y+=dy;
+        yawDeltaAccum+=dy;
+        camera.rotation.x=T.MathUtils.clamp(camera.rotation.x-e.movementY*0.0022,-1.35,1.35);
+      });
+
+      globalThis.__koy3dDebug={
+        setView(pos,yaw=0,pitch=0){
+          camera.position.set(pos[0],pos[1],pos[2]);
+          camera.rotation.y=yaw;
+          camera.rotation.x=pitch;
+        },
+        openDoor(open=true){
+          doorTarget=open?Math.PI/2:0;
+          world.door.rotation.y=doorTarget;
+          interact.setDoorOpen(open);
+          world.moon.shadow.needsUpdate=true;
+        },
+        setLantern(state=true){
+          on=Boolean(state);
+          atmos.setLampLightUpdate(on,cfg);
+        },
+        setQuality(ad){
+          if(typeof ad==='string')applyConfig(presetUygula(ad));
+          else applyConfig({...cfg,...ad});
+        },
+        pause(show=true){
+          active=!show;
+          pause.hidden=!show;
+          if(show){
+            syncSettingsUI();
+            if(document.pointerLockElement===pipeline.canvas)document.exitPointerLock();
+          }
+        },
+        freeze(state=true){
+          active=!state;
+          if(state&&document.pointerLockElement===pipeline.canvas){
+            document.exitPointerLock();
+          }
+        },
+        renderOnce(){
+          stepSimulation(0.016);
+          pipeline.renderFrame(t);
+        },
+        getMetrics(){
+          return {
+            ready,
+            active,
+            pos:[camera.position.x,camera.position.y,camera.position.z],
+            yaw:camera.rotation.y,
+            pitch:camera.rotation.x,
+            doorAngle:world.door.rotation.y,
+            indoorFactor:atmos.getIndoorFactor(),
+            ...pipeline.getStats()
+          };
+        }
+      };
+
+      pipeline.renderer.setAnimationLoop(frame);
+    },
+
+    durdur(){
+      delete globalThis.__koy3dDebug;
+      events.abort();
+      pipeline.renderer.setAnimationLoop(null);
+      if(document.pointerLockElement===pipeline.canvas)document.exitPointerLock();
+      root.remove();
+
+      const geometries=new Set();
+      for(const s of [scene,lamp.scene]){
+        s.traverse(o=>{
+          if(o.geometry)geometries.add(o.geometry);
+          o.shadow?.dispose?.();
+        });
+      }
+      for(const g of geometries)g.dispose();
+
+      worldEnv?.dispose?.();
+      lampEnv?.dispose?.();
+      dokuLib.temizle();
+      pipeline.temizle();
+    }
+  };
 }

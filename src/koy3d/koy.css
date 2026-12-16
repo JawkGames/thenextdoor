@@ -1,9 +1,24 @@
 .gece3d{position:fixed;inset:0;background:#07090b;z-index:9999;color:#efdfc3;font:16px Georgia,serif}
-.gece3d .pus,.gece3d .dur,.gece3d .yukle{position:absolute;inset:0}
-.gece3d .pus{pointer-events:none;background:radial-gradient(ellipse at center,transparent 44%,#02030740 79%,#010205ac)}
+.gece3d .dur,.gece3d .yukle{position:absolute;inset:0}
+.gece3d .nisan{position:fixed;top:50%;left:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#efdfc366;border:1px solid #00000088;pointer-events:none;transition:transform .16s ease,background .16s ease}
+.gece3d .nisan.aktif{transform:scale(1.85);background:#ffe6bd}
 .gece3d .rehber{position:absolute;pointer-events:none;bottom:4%;width:100%;text-align:center;font-size:14px;letter-spacing:.05em;background:linear-gradient(90deg,transparent,#080a0bc9 34% 66%,transparent);padding:10px 0;text-shadow:0 1px 5px black;transition:opacity 1s}
-.gece3d .dur:not([hidden]),.gece3d .yukle{background:#040809b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;letter-spacing:.18em;backdrop-filter:blur(6px)}
-.gece3d .dur h2{font:normal 42px Georgia;margin:0 0 22px;letter-spacing:.02em}
-.gece3d .dur button{background:#211a14cc;color:inherit;border:1px solid #b89362;width:210px;padding:14px;font:18px Georgia;cursor:pointer}
-.gece3d .dur button:hover{background:#563f29}
-.gece3d .kapi{position:absolute;top:60%;left:50%;transform:translateX(-50%);color:#ffeaca;letter-spacing:.09em;background:#100d0ad9;border:1px solid #be976b99;padding:10px 18px;pointer-events:none}
+.gece3d .dur:not([hidden]),.gece3d .yukle{background:#050709c4;display:flex;flex-direction:column;align-items:center;justify-content:center;backdrop-filter:blur(7px)}
+.gece3d .yukle{letter-spacing:.18em}
+.gece3d .dur-kart{width:min(460px,90vw);padding:26px 28px;background:#14100ce8;border:1px solid #8a6c45;box-shadow:0 18px 48px #000000c8;display:flex;flex-direction:column;align-items:center;gap:14px}
+.gece3d .dur-kart small{letter-spacing:.22em;color:#bca27d;font-size:12px}
+.gece3d .dur-kart h2{font:normal 36px Georgia,serif;margin:0 0 6px;letter-spacing:.02em;color:#f5e7cc}
+.gece3d .dur-eylemler{display:flex;gap:12px;width:100%}
+.gece3d .dur-eylemler button{flex:1;background:#241c15;color:#efdfc3;border:1px solid #b89362;padding:12px 14px;font:16px Georgia,serif;cursor:pointer;transition:background .15s}
+.gece3d .dur-eylemler button:hover{background:#4b3724}
+.gece3d .grafik-kutu{width:100%;margin-top:8px;padding-top:16px;border-top:1px solid #58432b;display:flex;flex-direction:column;gap:12px}
+.gece3d .grafik-baslik{font-size:12px;letter-spacing:.2em;color:#c2a67d;text-align:center}
+.gece3d .preset-satir{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gece3d .preset-btn{background:#1b1510;color:#d6c2a1;border:1px solid #634d34;padding:8px 6px;font:14px Georgia,serif;cursor:pointer;transition:background .15s,border-color .15s}
+.gece3d .preset-btn:hover{background:#34271b}
+.gece3d .preset-btn.secili{background:#523c24;border-color:#d8ae74;color:#fff2d8}
+.gece3d .ayar-izgara{display:flex;flex-direction:column;gap:8px}
+.gece3d .ayar-satir{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#dfd0b4;padding:4px 2px;cursor:pointer}
+.gece3d .ayar-satir input[type="checkbox"]{width:17px;height:17px;accent-color:#c69a5c;cursor:pointer}
+.gece3d .ayar-satir select{background:#1d1611;color:#efdfc3;border:1px solid #7d6240;padding:4px 8px;font:14px Georgia,serif;cursor:pointer}
+.gece3d .kapi{position:absolute;top:58%;left:50%;transform:translateX(-50%);color:#ffeaca;letter-spacing:.09em;font-size:15px;background:#100d0ade;border:1px solid #be976b99;padding:9px 18px;pointer-events:none;box-shadow:0 6px 20px #00000099}
