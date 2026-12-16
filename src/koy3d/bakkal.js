@@ -173,12 +173,28 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
     cyl(mats.keten,sx,sy,sz,0.22,0.25,0.56,12);
   }
 
+  // Kuzey duvarda "VERESİYE YOKTUR" tebeşir tahtası
+  box(mats.masaMese,7.85,2.02,4.73,0.96,0.44,0.04,0,0,0,{tile:1.4,yatay:true});
+  const chalkMat=tabelaUret('VERESİYE\nYOKTUR',{stil:'tebesir',genislik:768,yukseklik:320});
+  mesh(new T.PlaneGeometry(0.86,0.36),chalkMat,7.85,2.02,4.755);
+
+  // Doğu rafları dibinde iki teneke gazyağı bidonu
+  for(const [kx,kz,kry] of [[9.10,5.84,0.18],[8.76,6.18,-0.25]]){
+    box(mats.pasliDemir,kx,0.22,kz,0.24,0.38,0.24,0,kry,0);
+    cyl(mats.pirinc,kx,0.43,kz,0.028,0.032,0.04,10);
+    box(mats.koyuDemir,kx,0.44,kz+0.05,0.12,0.025,0.02,0,kry,0);
+  }
+
   // --- KÖY ODASI KÖŞESİ: DÖKÜM SOBA & ÇAY MASASI (z ≈ 9.4) ---
   const sx=9.35,sz=9.55;
   block(sx,sz,0.75,0.75);
   cyl(mats.koyuDemir,sx,0.46,sz,0.26,0.29,0.82,16);
   cyl(mats.koyuDemir,sx,0.88,sz,0.29,0.24,0.08,16);
   cyl(mats.koyuDemir,sx,2.02,sz,0.07,0.07,2.24,12); // soba bacası
+  // Soba yanında istiflenmiş odun kütükleri
+  for(const [ox,oy,oz] of [[8.52,0.07,9.72],[8.66,0.07,9.74],[8.80,0.07,9.72],[8.59,0.19,9.73],[8.73,0.19,9.73],[8.66,0.31,9.73]]){
+    cyl(disKiris,ox,oy,oz,0.06,0.065,0.44,10,Math.PI/2,0.14);
+  }
   // Parlayan köz penceresi
   const emberMesh=mesh(new T.BoxGeometry(0.06,0.16,0.20),mats.kozMat,sx-0.25,0.38,sz);
   emberMesh.rotation.y=0.2;
@@ -186,11 +202,16 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   stoveLight.position.set(sx-0.42,0.48,sz);
   scene.add(stoveLight);
 
-  // Yuvarlak çay masası, bakır sini ve 3 ahşap tabure
+  // Yuvarlak çay masası, bakır sini, iki ince belli çay bardağı ve 3 ahşap tabure
   cyl(mats.masaMese,7.1,0.56,9.35,0.52,0.52,0.06,20);
   cyl(mats.masaMese,7.1,0.28,9.35,0.09,0.14,0.52,12);
   cyl(mats.pirinc,7.1,0.60,9.35,0.34,0.32,0.02,20); // bakır sini
   cyl(mats.pirinc,7.12,0.68,9.32,0.055,0.08,0.16,12); // demlik
+  const teaGlassMat=registerMat(new T.MeshPhysicalMaterial({color:0x6d220a,roughness:0.12,metalness:0.05,transparent:true,opacity:0.86,clearcoat:1,envMapIntensity:1.1}));
+  for(const [gx,gz] of [[7.26,9.48],[6.94,9.20]]){
+    cyl(mats.kagit,gx,0.616,gz,0.042,0.032,0.012,14);
+    mesh(new T.CylinderGeometry(0.026,0.021,0.075,14),teaGlassMat,gx,0.658,gz);
+  }
   block(7.1,9.35,0.95,0.95);
   for(const [tx,tz] of [[6.2,9.35],[7.9,9.15],[7.15,10.05]]){
     cyl(mats.masaMese,tx,0.38,tz,0.19,0.19,0.06,12);

@@ -251,6 +251,65 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   box(brass,-0.74,0.916,18.34,0.16,0.006,0.012,0,0.42);
   box(brass,-0.74,0.916,18.34,0.16,0.006,0.012,0,0.72);
 
+  // Masada porselen fincan tabağı ve Türk kahvesi fincanı
+  const cupX=-0.56,cupZ=17.88;
+  cyl(paper,cupX,0.912,cupZ,0.056,0.036,0.012,16);
+  cyl(paper,cupX,0.946,cupZ,0.034,0.026,0.056,16);
+  cyl(brass,cupX,0.973,cupZ,0.035,0.035,0.005,16);
+  cyl(mats.koyuDemir,cupX,0.968,cupZ,0.029,0.029,0.006,14);
+
+  // Sol duvarda sarkaçlı antika duvar saati (02:15 yangın saati)
+  const clkX=-2.82,clkY=2.18,clkZ=17.65;
+  box(walnut,clkX,clkY,clkZ,0.14,0.92,0.40);
+  box(walnut,clkX+0.01,clkY+0.50,clkZ,0.16,0.10,0.46,0,0,0,{yatay:true});
+  box(walnut,clkX+0.01,clkY-0.50,clkZ,0.16,0.10,0.44,0,0,0,{yatay:true});
+  cyl(paper,clkX+0.072,clkY+0.20,clkZ,0.14,0.14,0.02,24,0,0,Math.PI/2);
+  cyl(brass,clkX+0.068,clkY+0.20,clkZ,0.152,0.152,0.015,24,0,0,Math.PI/2);
+  box(iron,clkX+0.084,clkY+0.24,clkZ+0.02,0.006,0.095,0.010,0.32,0,0);
+  box(iron,clkX+0.084,clkY+0.20,clkZ+0.055,0.006,0.012,0.11,0,0,0);
+  box(mats.sogukCam,clkX+0.062,clkY-0.14,clkZ,0.016,0.40,0.26);
+  const pendulumGroup=new T.Group();
+  pendulumGroup.position.set(clkX+0.045,clkY+0.04,clkZ);
+  scene.add(pendulumGroup);
+  const pRod=new T.Mesh(new T.CylinderGeometry(0.006,0.006,0.32,8),brass);
+  pRod.position.set(0,-0.16,0);
+  const pBob=new T.Mesh(new T.CylinderGeometry(0.046,0.046,0.018,16),brass);
+  pBob.rotation.z=Math.PI/2;
+  pBob.position.set(0,-0.33,0);
+  pendulumGroup.add(pRod,pBob);
+
+  // Pencere ay ışığı hüzmelerinde süzülen ince toz zerrecikleri
+  const moteC=document.createElement('canvas');
+  moteC.width=32;moteC.height=32;
+  const mctx=moteC.getContext('2d');
+  const mg=mctx.createRadialGradient(16,16,0,16,16,16);
+  mg.addColorStop(0,'rgba(220,235,255,0.85)');
+  mg.addColorStop(1,'rgba(220,235,255,0)');
+  mctx.fillStyle=mg;
+  mctx.fillRect(0,0,32,32);
+  const moteTex=registerTex(new T.CanvasTexture(moteC),true);
+  const moteMat=registerMat(new T.PointsMaterial({map:moteTex,size:0.036,transparent:true,opacity:0.26,blending:T.AdditiveBlending,depthWrite:false,color:0xa8c6e8}));
+  const moteCount=72;
+  const moteBase=new Float32Array(moteCount*3);
+  const motePos=new Float32Array(moteCount*3);
+  let ms=19437;
+  const mRnd=()=>(ms=(ms*16807)%2147483647)/2147483647;
+  for(let i=0;i<moteCount;i++){
+    const side=i%2===0?-1.85:1.85;
+    moteBase[i*3]=side+(mRnd()-0.5)*1.4;
+    moteBase[i*3+1]=0.85+mRnd()*1.85;
+    moteBase[i*3+2]=15.4+mRnd()*2.9;
+    motePos[i*3]=moteBase[i*3];
+    motePos[i*3+1]=moteBase[i*3+1];
+    motePos[i*3+2]=moteBase[i*3+2];
+  }
+  const moteGeo=new T.BufferGeometry();
+  const moteAttr=new T.BufferAttribute(motePos,3);
+  moteGeo.setAttribute('position',moteAttr);
+  const motePts=new T.Points(moteGeo,moteMat);
+  motePts.renderOrder=6;
+  scene.add(motePts);
+
   // --- YEŞİL CAMLI BANKACI MASA LAMBASI (E ile açılıp kapatılabilir) ---
   const lampX=-0.84,lampZ=17.98;
   const bankerProfile=[
@@ -388,9 +447,17 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   }
 
   let drawerOpen=false;
-  function update(dt){
+  function update(t,dt){
     const targetX=drawerOpen?-0.36:0;
     drawerGroup.position.x=T.MathUtils.damp(drawerGroup.position.x,targetX,9.5,dt);
+    pendulumGroup.rotation.x=Math.sin(t*2.9)*0.22;
+    for(let i=0;i<moteCount;i++){
+      const bx=moteBase[i*3],by=moteBase[i*3+1],bz=moteBase[i*3+2];
+      motePos[i*3]=bx+Math.sin(t*0.45+i*0.7)*0.08;
+      motePos[i*3+1]=by+Math.cos(t*0.32+i*1.1)*0.07;
+      motePos[i*3+2]=bz+Math.sin(t*0.38+i*0.5)*0.06;
+    }
+    moteAttr.needsUpdate=true;
   }
 
   const interactables=[
@@ -412,6 +479,14 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
         toggleLamp();
         ses('dugme');
       }
+    },
+    {
+      id:'ofis-saat',
+      pos:new T.Vector3(-2.78,2.15,17.65),
+      maxDist:2.7,
+      minDot:0.68,
+      getLabel:()=>'E &ensp; Duvar saatine bak',
+      onUse:({ui})=>ui.gozlemGoster('Sarkacı usulca işliyor ama akrep ile yelkovan 02:15’e kurulu gibi — 1936 yangınının koptuğu saat.')
     },
     {
       id:'ofis-pano',

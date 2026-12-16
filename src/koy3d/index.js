@@ -109,7 +109,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
   const events=new AbortController(),keys=new Set();
   const listen=(target,type,fn)=>target.addEventListener(type,fn,{signal:events.signal});
 
-  let inside=true,modalOpen=false;
+  let inside=true,modalOpen=false,currentZone='ofis';
   let active=true,ready=false,locked=false,on=true,t=0,last=0,distance=0,nextStep=0,motion=0,yawDeltaAccum=0;
 
   const lamp=lantern({
@@ -243,6 +243,19 @@ export function koySahnesi({cikis,ortam=()=>{}}){
     const inBakkal=p.x>=4.2&&p.x<=10.4&&p.z>=4.6&&p.z<=10.6;
     const inYanik=p.x>=-11.4&&p.x<=-4.4&&p.z>=-9.2&&p.z<=-3.2;
     const inMezarlik=p.x>=-12.6&&p.x<=-4.8&&p.z>=-20.0&&p.z<=-11.6;
+    const zone=inOffice
+      ?{id:'ofis',ad:'MÜFETTİŞLİK',alt:'Teftiş Odası · 1943'}
+      :inBakkal
+        ?{id:'bakkal',ad:'ARİF’İN BAKKALI',alt:'Köy Odası & Bakkal'}
+        :inYanik
+          ?{id:'yanik',ad:'1936 YANIK EV',alt:'Kül Kalıntısı'}
+          :inMezarlik
+            ?{id:'mezarlik',ad:'SARIKUYU MEZARLIĞI',alt:'1936 Aile Kabirleri'}
+            :{id:'meydan',ad:'SARIKUYU MEYDANI',alt:'Yağmurlu Gece'};
+    if(zone.id!==currentZone){
+      currentZone=zone.id;
+      ui.mekanGoster(zone.ad,zone.alt);
+    }
     const indoors=world.indoorBoxes.some(b=>p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ);
     inside=indoors;
 
@@ -448,6 +461,9 @@ export function koySahnesi({cikis,ortam=()=>{}}){
         },
         getAudioState(){
           return ses3d.getAudioState();
+        },
+        getCurrentZone(){
+          return currentZone;
         },
         renderStepOffline(yuzey,yavas=false){
           return ses3d.renderStepOffline?.(yuzey,yavas)??null;

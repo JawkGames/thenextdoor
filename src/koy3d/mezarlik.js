@@ -64,9 +64,9 @@ export function mezarlikKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMa
   // --- MEZAR TAŞLARI ---
   let s=19432;
   const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
-  function headstone(x,z,h,leanX=0,leanZ=0,turban=false){
+  function headstone(x,z,h,leanX=0,leanZ=0,turban=false,fixedYaw=false){
     box(stone,x,0.08,z,0.44,0.16,0.72,0,0,0);
-    box(stone,x,0.16+h*0.5,z,0.16,h,0.46,leanX,(rnd()-0.5)*0.15,leanZ);
+    box(stone,x,0.16+h*0.5,z,0.16,h,0.46,leanX,fixedYaw?0:(rnd()-0.5)*0.15,leanZ);
     if(turban){
       cyl(stone,x,0.16+h+0.07,z,0.09,0.12,0.14,10);
       cyl(stone,x,0.16+h+0.17,z,0.04,0.09,0.08,10);
@@ -87,10 +87,17 @@ export function mezarlikKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMa
   ];
   for(const [gx,gz,gh,lx,lz,tb] of oldGraves)headstone(gx,gz,gh,lx,lz,tb);
 
-  // 1936 Yangını kurbanlarının dört yan yana aile mezarı (x = -11.3, z = -16.6 .. -14.6)
+  // 1936 Yangını kurbanlarının dört yan yana aile mezarı + oyma taş kitabeler
+  const epitaphs=['HACER\n1936','ZEHRA\n1936','ALİ\n1936','SALİH\n1936'];
+  const graveHeights=[1.18,1.08,0.92,0.88];
   for(let i=0;i<4;i++){
     const gz=-16.65+i*0.68;
-    headstone(-11.3,gz,i===0?1.18:i===1?1.08:0.86,0,(rnd()-0.5)*0.04,i===0);
+    const gh=graveHeights[i];
+    headstone(-11.3,gz,gh,0,0,i===0,true);
+    const epMat=tabelaUret(epitaphs[i],{stil:'mezar',genislik:512,yukseklik:512});
+    const ep=mesh(new T.PlaneGeometry(0.36,0.36),epMat,-11.216,0.16+gh*0.62,gz);
+    ep.rotation.y=Math.PI/2;
+    ep.receiveShadow=true;
     // Toprak tümsek
     box(mats.toprak,-10.45,0.09,gz,1.35,0.18,0.52);
   }

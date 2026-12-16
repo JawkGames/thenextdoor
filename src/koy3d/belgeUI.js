@@ -114,6 +114,16 @@ export function belgeUIOlustur(root,{ses,onModalChange}){
   let activeDocId=null;
   let journalOpen=false;
   let toastTimer=null;
+  let bannerTimer=null;
+
+  // Üst orta 1943 mekan geçiş şeridi
+  const zoneBanner=document.createElement('div');
+  zoneBanner.className='mekan-serit';
+  zoneBanner.hidden=true;
+  zoneBanner.innerHTML='<strong class="ms-ad"></strong><span class="ms-alt"></span>';
+  root.appendChild(zoneBanner);
+  const zoneTitle=zoneBanner.querySelector('.ms-ad');
+  const zoneSub=zoneBanner.querySelector('.ms-alt');
 
   // Sağ üst ipucu sayacı
   const badge=document.createElement('button');
@@ -201,6 +211,21 @@ export function belgeUIOlustur(root,{ses,onModalChange}){
     },3800);
   }
 
+  function mekanGoster(ad,alt=''){
+    clearTimeout(bannerTimer);
+    zoneTitle.textContent=ad;
+    zoneSub.textContent=alt;
+    zoneSub.hidden=!alt;
+    zoneBanner.hidden=false;
+    zoneBanner.classList.remove('gorunur');
+    void zoneBanner.offsetWidth;
+    zoneBanner.classList.add('gorunur');
+    bannerTimer=setTimeout(()=>{
+      zoneBanner.classList.remove('gorunur');
+      setTimeout(()=>{if(!zoneBanner.classList.contains('gorunur'))zoneBanner.hidden=true;},360);
+    },2800);
+  }
+
   function renderJournal(){
     journalList.innerHTML='';
     for(const id of BELGE_SIRASI){
@@ -224,6 +249,17 @@ export function belgeUIOlustur(root,{ses,onModalChange}){
       }
       journalList.appendChild(item);
     }
+    if(discovered.size===BELGE_SIRASI.length){
+      const ozet=document.createElement('section');
+      ozet.className='dosya-ozeti';
+      ozet.innerHTML=`
+        <div class="do-ust">DOSYA ÖZETİ · 1936 YANGINI</div>
+        <h3>Sarıkuyu’nun Yedi Yıllık Sırrı Tamamlandı</h3>
+        <p>Bakkal Arif’in yangın gecesi 6 teneke gazyağı sattığı veresiye kayıtları, tezgâh altındaki mühürlü köy karar tutanağı ve 1936 kapatılmış yangın dosyası aynı gerçeği gösteriyor: Muhacir Salih’in ailesini hedef alan gece baskını kaza değil, köy ileri gelenlerinin göz yumduğu müşterek bir kundaktı.</p>
+        <p>Meydan kuyusuna kazınmış 7 çentik ve Hacer, Zehra, Ali ile Salih’in başucunda hâlâ tüten sıcak yer feneri, bu gece yedi kapıyı çalacak olan meçhul elin izini taşıyor.</p>
+      `;
+      journalList.appendChild(ozet);
+    }
   }
 
   function belgeAc(id){
@@ -236,6 +272,9 @@ export function belgeUIOlustur(root,{ses,onModalChange}){
     const isNew=!discovered.has(id);
     discovered.add(id);
     updateBadge(isNew);
+    if(isNew&&discovered.size===BELGE_SIRASI.length){
+      gozlemGoster('Tüm 8 ipucu toplandı — [J] Defterde 1936 Dosya Özeti açıldı.');
+    }
 
     turEl.textContent=doc.tur;
     mekanEl.textContent=doc.mekan;
@@ -304,12 +343,14 @@ export function belgeUIOlustur(root,{ses,onModalChange}){
     belgeAc,
     defterAcKapa,
     gozlemGoster,
+    mekanGoster,
     kapat,
     isOpen:()=>Boolean(activeDocId||journalOpen),
     isDocOpen:()=>Boolean(activeDocId),
     getFoundCount:()=>discovered.size,
     temizle(){
       clearTimeout(toastTimer);
+      clearTimeout(bannerTimer);
     }
   };
 }

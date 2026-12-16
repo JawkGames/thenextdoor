@@ -403,6 +403,42 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   cyl(roof,mx,15.8,mz,0.03,0.82,3.4,16);
   cyl(mats.pirinc,mx,17.85,mz,0.025,0.05,0.8,8);
 
+  // --- KAVŞAK YÖN TABELASI VE MEYDAN VARİL/EL ARABASI ---
+  const spX=2.55,spZ=2.75;
+  box(disTas,spX,0.14,spZ,0.38,0.28,0.38);
+  box(disKiris,spX,1.38,spZ,0.15,2.72,0.15);
+  box(dark,spX,2.76,spZ,0.20,0.06,0.20);
+  block(spX,spZ,0.36,0.36);
+  for(const [sy,sry,stext] of [
+    [2.34,0.24,'ARİF’İN BAKKALI →'],
+    [2.02,-0.24,'← 1936 YANIK EV'],
+    [1.70,0.04,'↑ MEZARLIK']
+  ]){
+    const bnx=Math.sin(sry)*0.098,bnz=Math.cos(sry)*0.098;
+    const lnx=Math.sin(sry)*0.124,lnz=Math.cos(sry)*0.124;
+    const rnx=Math.sin(sry)*0.072,rnz=Math.cos(sry)*0.072;
+    box(disCit,spX+bnx,sy,spZ+bnz,1.12,0.22,0.045,0,sry,0,{tile:1.4,yatay:true});
+    const sm=tabelaUret(stext,{stil:'tahta',genislik:768,yukseklik:192});
+    const f=mesh(new T.PlaneGeometry(1.06,0.19),sm,spX+lnx,sy,spZ+lnz);
+    f.rotation.y=sry;
+    const b=mesh(new T.PlaneGeometry(1.06,0.19),sm,spX+rnx,sy,spZ+rnz);
+    b.rotation.y=sry+pi;
+  }
+
+  // Meydan kenarı meşe variller ve ahşap el arabası
+  for(const [bx,br,bh,bz] of [[-3.68,0.26,0.84,5.45],[-4.02,0.22,0.72,5.02]]){
+    cyl(disCit,bx,bh*0.5,bz,br*0.92,br*0.88,bh,14);
+    for(const hy of [bh*0.2,bh*0.5,bh*0.82])cyl(dark,bx,hy,bz,br*0.94,br*0.94,0.032,14);
+  }
+  const cxH=-3.72,czH=6.28,cryH=0.22;
+  box(disKiris,cxH,0.34,czH,0.74,0.08,1.04,0,cryH,0,{yatay:true});
+  for(const s of [-1,1]){
+    box(disKiris,cxH+Math.cos(cryH)*s*0.34,0.44,czH-Math.sin(cryH)*s*0.34,0.05,0.18,1.04,0,cryH,0,{yatay:true});
+    box(disKiris,cxH+Math.cos(cryH)*s*0.24-Math.sin(cryH)*0.68,0.36,czH-Math.sin(cryH)*s*0.24-Math.cos(cryH)*0.68,0.05,0.05,0.52,0.12,cryH,0,{yatay:true});
+    cyl(dark,cxH+Math.cos(cryH)*s*0.42,0.24,czH-Math.sin(cryH)*s*0.42,0.24,0.24,0.045,14,0,cryH,pi/2);
+  }
+  block(-3.75,5.65,1.05,1.75);
+
   // --- ÇİTLER (yeni girilebilir kapıların önü açık, ayrı eskitilmiş çam çit dokusu) ---
   for(const [s,z] of [[-1,7.3],[-1,18],[1,18],[1,-7],[1,-16]]){
     const x=s*3.15;
@@ -559,6 +595,14 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
       onUse:({ui})=>ui.gozlemGoster('Yağmurdan şişmiş tahta levha: "SARIKUYU". Alt kenarına taze kireç ve çamur sıçramış.')
     },
     {
+      id:'kavsak-tabela',
+      pos:new T.Vector3(spX,2.02,spZ),
+      maxDist:2.8,
+      minDot:0.65,
+      getLabel:()=>'E &ensp; Yön tabelasını oku',
+      onUse:({ui})=>ui.gozlemGoster('Oklar gösteriyor: Doğu — Arif’in Bakkalı · Batı — 1936 Yanık Ev · Kuzey — Mezarlık.')
+    },
+    {
       id:'ev-kapi-sol',
       pos:new T.Vector3(-7.0,1.2,10.65),
       maxDist:2.6,
@@ -614,7 +658,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     const targetBucketY=wellRaised?0.42:0;
     bucketGroup.position.y=T.MathUtils.damp(bucketGroup.position.y,targetBucketY,4.5,dt);
 
-    officeCtrl.update(dt);
+    officeCtrl.update(t,dt);
     bakkal.update(t,dt);
     yanikEv.update(t,dt);
     mezarlik.update(t,dt);
