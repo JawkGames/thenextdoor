@@ -37,17 +37,17 @@ export function lantern(){
  ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128)
  const glow=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),blending:T.AdditiveBlending,depthWrite:false}))
  rig.add(glow);glow.position.set(0,-.232,.068);glow.scale.set(.34,.39,1)
- const fire=new T.PointLight(0xff9238,.15,.63);fire.position.set(0,-.225,.04);rig.add(fire)
+ const fire=new T.PointLight(0xff9d51,.15,.63);fire.position.set(0,-.225,.04);rig.add(fire)
  const rim=new T.DirectionalLight(0xb4dfff,2.3);rim.position.set(-1,2,-1)
  scene.add(rim,new T.HemisphereLight(0xadd7fe,0xffaa76,.85))
  const light=new T.PointLight(0xff963f,13,8)
  function update(t,bob,step,on,aspect){
   if(camera.aspect!==aspect){camera.aspect=aspect;camera.updateProjectionMatrix()}
   const flicker=1+.037*Math.sin(t*17)+.026*Math.cos(t*29)+.04*Math.sin(t*5)
-  grip.position.set(Math.min(.39,aspect*.227)+step*.016,-.014+bob*.018+Math.sin(t*1.9)*.004,-.706)
+  grip.position.set(Math.min(.339,aspect*.199)+step*.016,.018+bob*.018+Math.sin(t*1.9)*.004,-.665)
   rig.position.copy(grip.position);rig.rotation.z=-.067*step+.018*Math.sin(t*2);rig.rotation.y=-.32
   glow.visible=flame.visible=on;flame.scale.y=flicker
-  glow.material.opacity=1.08*flicker;fire.intensity=on?.146*flicker:0;light.intensity=on?17*flicker:0
+  glow.material.opacity=1.08*flicker;fire.intensity=on?.114*flicker:0;light.intensity=on?17*flicker:0
  }
  return {scene,camera,update,light}
 }
