@@ -135,6 +135,19 @@ export function kabukKur(){
       kayit?dugme(T.menu.devam,()=>oyun.devam(kayit),'ana tahta'):null,
       kayit?el('p',{sinif:'kucuk',yazi:doldur(T.menu.devamBilgi,{gun:kayit.gun,zorluk:T.zorluk[kayit.zorluk]?.ad??''})}):null,
       dugme(T.menu.yeni,async()=>{ if(kayit&&!await onaySor(T.menu.yeniSoru)) return; karart(()=>zorlukEkrani()); },kayit?'tahta':'ana tahta'),
+      dugme('3D Köy',async()=>{
+        kutu.inert=true;
+        try{
+          const {koySahnesi}=await import('../koy3d/index.js');
+          const sahne=koySahnesi({ses,ortam,cikis:menuEkrani});
+          katman.replaceChildren();
+          yonetici.gec('koy3d',sahne);
+        }catch(e){
+          kutu.inert=false;
+          console.error(e);
+          kutu.append(el('p',{yazi:'Köy açılamadı. WebGL 2 desteğini ve bağlantını kontrol et.'}));
+        }
+      },'tahta'),
       dugme(T.menu.ayar,()=>ayarAc(),'kucuk-dugme tahta'),
       globalThis.masaustu?.cik?dugme(T.menu.cik,async()=>{ if(await onaySor(T.menu.cikSoru)) globalThis.masaustu.cik(); },'kucuk-dugme tahta'):null);
     katman.replaceChildren(kutu);

@@ -1,0 +1,9 @@
+.gece3d{position:fixed;inset:0;background:#07090b;z-index:9999;color:#efdfc3;font:16px Georgia,serif}
+.gece3d .pus,.gece3d .dur,.gece3d .yukle{position:absolute;inset:0}
+.gece3d .pus{pointer-events:none;background:radial-gradient(ellipse at center,transparent 44%,#02030740 79%,#010205ac)}
+.gece3d .rehber{position:absolute;pointer-events:none;bottom:4%;width:100%;text-align:center;font-size:14px;letter-spacing:.05em;background:linear-gradient(90deg,transparent,#080a0bc9 34% 66%,transparent);padding:10px 0;text-shadow:0 1px 5px black;transition:opacity 1s}
+.gece3d .dur:not([hidden]),.gece3d .yukle{background:#040809b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;letter-spacing:.18em;backdrop-filter:blur(6px)}
+.gece3d .dur h2{font:normal 42px Georgia;margin:0 0 22px;letter-spacing:.02em}
+.gece3d .dur button{background:#211a14cc;color:inherit;border:1px solid #b89362;width:210px;padding:14px;font:18px Georgia;cursor:pointer}
+.gece3d .dur button:hover{background:#563f29}
+.gece3d .kapi{position:absolute;top:60%;left:50%;transform:translateX(-50%);color:#ffeaca;letter-spacing:.09em;background:#100d0ad9;border:1px solid #be976b99;padding:10px 18px;pointer-events:none}
