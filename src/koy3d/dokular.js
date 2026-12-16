@@ -158,27 +158,27 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
   // --- Prosedürel 512px yüksek detaylı yüzey dokuları ---
   function buildWalnutDesk(){
     const [c,ctx]=makeCanvas(512,512);
-    ctx.fillStyle='#3d2314';
+    ctx.fillStyle='#3b2315';
     ctx.fillRect(0,0,512,512);
-    for(let y=0;y<512;y++){
+    for(let y=0;y<512;y+=2){
       for(let x=0;x<512;x+=4){
-        const grain=Math.sin(y*0.18+Math.sin(x*0.035)*3.4)*0.5+0.5;
-        const streak=Math.sin(y*0.72+x*0.04)*0.5+0.5;
+        const fiber=Math.sin(y*0.65+Math.sin(x*0.025)*1.2)*0.5+0.5;
+        const micro=Math.sin(y*2.1+x*0.08)*0.5+0.5;
         const n=hash2(x,y);
-        const r=Math.round(52+grain*38+streak*12+n*8);
-        const g=Math.round(28+grain*21+streak*7+n*5);
-        const b=Math.round(14+grain*11+n*4);
+        const r=Math.round(52+fiber*14+micro*6+n*7);
+        const g=Math.round(30+fiber*8+micro*3+n*4);
+        const b=Math.round(16+fiber*4+micro*2+n*3);
         ctx.fillStyle=`rgb(${r},${g},${b})`;
-        ctx.fillRect(x,y,4,1);
+        ctx.fillRect(x,y,4,2);
       }
     }
-    // Eskitme lekeleri ve masa kenar aşınması
-    for(let i=0;i<160;i++){
-      const x=hash2(i,1)*512,y=hash2(i,2)*512,w=12+hash2(i,3)*70;
-      ctx.fillStyle=i%3===0?'rgba(20,10,5,0.18)':'rgba(130,82,42,0.10)';
-      ctx.fillRect(x,y,w,1+hash2(i,4)*2);
+    // Eskitme lekeleri ve ince ahşap gözenek çizgileri
+    for(let i=0;i<280;i++){
+      const x=hash2(i,1)*512,y=hash2(i,2)*512,w=16+hash2(i,3)*90;
+      ctx.fillStyle=i%3===0?'rgba(16,8,4,0.22)':'rgba(116,74,38,0.09)';
+      ctx.fillRect(x,y,w,1+hash2(i,4)*1.5);
     }
-    return pbrFromCanvas(c,{strength:1.6,roughBase:0.48,roughVar:0.16,envMapIntensity:0.32,normalScale:0.52});
+    return pbrFromCanvas(c,{strength:1.4,roughBase:0.50,roughVar:0.16,envMapIntensity:0.32,normalScale:0.45});
   }
 
   function buildWainscot(){
@@ -458,6 +458,45 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     }));
   }
 
+  function buildCharredWood(){
+    const [c,ctx]=makeCanvas(256,256);
+    ctx.fillStyle='#191412';
+    ctx.fillRect(0,0,256,256);
+    for(let y=0;y<256;y+=2){
+      for(let x=0;x<256;x+=4){
+        const crack=Math.sin(y*0.24+Math.sin(x*0.09)*2.5);
+        const n=hash2(x,y);
+        const v=Math.max(8,Math.round(24+crack*10+n*14));
+        ctx.fillStyle=`rgb(${v+3},${v},${Math.max(6,v-2)})`;
+        ctx.fillRect(x,y,4,2);
+      }
+    }
+    for(let i=0;i<36;i++){
+      const x=hash2(i,111)*256,y=hash2(i,112)*256;
+      ctx.fillStyle='rgba(7,5,4,0.85)';
+      ctx.fillRect(x,y,2,18+hash2(i,113)*34);
+    }
+    return pbrFromCanvas(c,{repeat:1.4,strength:2.8,roughBase:0.93,roughVar:0.10,envMapIntensity:0.22,normalScale:1.05});
+  }
+
+  function buildGravestone(){
+    const [c,ctx]=makeCanvas(256,256);
+    ctx.fillStyle='#8c8a7e';
+    ctx.fillRect(0,0,256,256);
+    for(let i=0;i<3600;i++){
+      const x=hash2(i,121)*256,y=hash2(i,122)*256,sz=1+hash2(i,123)*3;
+      const v=hash2(i,124);
+      ctx.fillStyle=v>0.78?'rgba(105,116,86,0.28)':v>0.4?'rgba(168,165,152,0.22)':'rgba(48,46,42,0.28)';
+      ctx.fillRect(x,y,sz,sz);
+    }
+    const g=ctx.createLinearGradient(0,0,0,256);
+    g.addColorStop(0,'rgba(220,218,208,0.06)');
+    g.addColorStop(1,'rgba(24,30,20,0.45)');
+    ctx.fillStyle=g;
+    ctx.fillRect(0,0,256,256);
+    return pbrFromCanvas(c,{repeat:1.2,strength:2.3,roughBase:0.88,roughVar:0.14,envMapIntensity:0.38,normalScale:0.9});
+  }
+
   function tabelaUret(text,{stil='pirinc',genislik=1024,yukseklik=256}={}){
     const [c,ctx]=makeCanvas(genislik,yukseklik);
     if(stil==='pirinc'){
@@ -478,6 +517,28 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
         ctx.beginPath();ctx.arc(rx,ry,8,0,Math.PI*2);ctx.fill();
       }
       ctx.fillStyle='#c9a362';
+    }else if(stil==='uyari'){
+      ctx.fillStyle='#191310';
+      ctx.fillRect(0,0,genislik,yukseklik);
+      for(let y=0;y<yukseklik;y+=2){
+        const wv=(hash2(y,19)-0.5)*10;
+        ctx.fillStyle=`rgb(${Math.round(28+wv)},${Math.round(21+wv)},${Math.round(18+wv)})`;
+        ctx.fillRect(0,y,genislik,2);
+      }
+      ctx.strokeStyle='#7a2b24';
+      ctx.lineWidth=6;
+      ctx.strokeRect(12,12,genislik-24,yukseklik-24);
+      ctx.fillStyle='#d2b49c';
+    }else if(stil==='tabela'){
+      ctx.fillStyle='#1f2622';
+      ctx.fillRect(0,0,genislik,yukseklik);
+      ctx.strokeStyle='#b99252';
+      ctx.lineWidth=6;
+      ctx.strokeRect(12,12,genislik-24,yukseklik-24);
+      ctx.strokeStyle='rgba(218,186,125,0.45)';
+      ctx.lineWidth=2;
+      ctx.strokeRect(22,22,genislik-44,yukseklik-44);
+      ctx.fillStyle='#e5d1a3';
     }else if(stil==='tahta'){
       ctx.fillStyle='#2b231b';
       ctx.fillRect(0,0,genislik,yukseklik);
@@ -500,12 +561,12 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     }
     ctx.textAlign='center';
     ctx.textBaseline='middle';
-    const fontSize=Math.round(Math.min(yukseklik*0.52,(genislik*1.32)/Math.max(4,text.length)));
+    const fontSize=Math.round(Math.min(yukseklik*0.48,(genislik*1.32)/Math.max(4,text.length)));
     ctx.font=`bold ${fontSize}px Georgia, serif`;
     ctx.shadowColor='rgba(0,0,0,0.75)';
     ctx.shadowBlur=4;
     ctx.shadowOffsetY=3;
-    ctx.fillText(text,genislik/2,yukseklik*0.53,genislik-90);
+    ctx.fillText(text,genislik/2,yukseklik*0.53,genislik-80);
     ctx.shadowColor='transparent';
 
     // Eskitme çizikleri ve kir
@@ -515,7 +576,7 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
       ctx.fillRect(x,y,2+hash2(i,83)*14,1+hash2(i,84)*2);
     }
     return pbrFromCanvas(c,{
-      strength:stil==='tahta'?2.1:1.6,
+      strength:stil==='tahta'||stil==='uyari'?2.1:1.6,
       roughBase:stil==='pirinc'?0.44:0.74,
       roughVar:0.22,
       metalness:stil==='pirinc'?0.72:0.06,
@@ -534,10 +595,15 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     ahsap:surface('old_planks_02',0x6c4f3d,1,0.86,{normalScale:0.85,envMapIntensity:0.45}),
     cati:surface('clay_roof_tiles',0x694a3f,1,0.88,{normalScale:1.0,envMapIntensity:0.45}),
     tas:surface('old_stone_wall',0x8d877a,1,1,{normalScale:1.1,envMapIntensity:0.5}),
+    komurTas:surface('old_stone_wall',0x423a35,1,1,{normalScale:1.25,envMapIntensity:0.25}),
     arnavut:surface('cobblestone_floor_08',0x969087,1,1,{physical:true,transparent:true,depthWrite:true,clearcoat:0.30,clearcoatRoughness:0.14,normalScale:1.2,envMapIntensity:0.92}),
     toprak:surface('forest_ground_04',0x625a4c,32,1,{normalScale:0.9,envMapIntensity:0.35}),
     pasliDemir:surface('pasli_metal',0xc4b8ad,1,1,{normalScale:0.9,envMapIntensity:1.1}),
     koyuDemir:registerMat(new T.MeshStandardMaterial({color:0x1b1918,metalness:0.78,roughness:0.56,envMapIntensity:0.9})),
+    demirParmaklik:registerMat(new T.MeshStandardMaterial({color:0x151618,metalness:0.82,roughness:0.48,envMapIntensity:0.85})),
+    yanikAhsap:buildCharredWood(),
+    mezarTasi:buildGravestone(),
+    kozMat:registerMat(new T.MeshStandardMaterial({color:0x2b0a04,emissive:0xff3b0a,emissiveIntensity:2.4,roughness:0.75})),
     masaMese:buildWalnutDesk(),
     lambri:buildWainscot(),
     pirinc:buildBrass(),

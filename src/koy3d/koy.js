@@ -1,6 +1,9 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {office} from './ofis.js';
+import {bakkalKur} from './bakkal.js';
+import {yanikEvKur} from './yanikEv.js';
+import {mezarlikKur} from './mezarlik.js';
 import {
   islakArnavutUygula,
   duvarEskitmeUygula,
@@ -60,7 +63,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     batch(new T.CylinderGeometry(a,b,h,n),m,x,y,z,rx,ry,rz);
   }
 
-  // Üçgen çatı alın duvarı (basamaklı kutu yerine gerçek üçgen)
+  // Üçgen çatı alın duvarı
   function triangleGable(m,x,y,z,w,h,d,rotY=0){
     const shape=new T.Shape();
     shape.moveTo(-w*0.5,0);
@@ -157,7 +160,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   lane(false);
   lane(true);
 
-  // Yol kenarına gömülü doğal seyrek taşlar (yapay dikdörtgen kaldırım yerine)
+  // Yol kenarına gömülü doğal seyrek taşlar
   for(const [z,s] of [[12.6,-1],[9.4,1],[6.1,-1],[3.4,1],[-4.5,-1],[-7.2,1]]){
     const rx=path(z)+s*(2.32+rand()*0.32);
     box(disTas,rx,-0.015,z,0.32+rand()*0.18,0.08,0.44+rand()*0.22,(rand()-0.5)*0.12,rand()*0.6,(rand()-0.5)*0.12);
@@ -170,17 +173,14 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     return l;
   }
 
-  // Üçgen alınlı, mertek uçlu ve kiremitli gerçek beşik çatı
   function ridge(x,y,z,w,d,wallMat=disAhsap){
     const angle=0.50,s=w*0.5+0.50,h=w*0.5*Math.tan(angle);
     for(const side of [-1,1]){
       box(roof,x+side*s*0.5,y+(s*0.5-0.50)*Math.tan(angle),z,s/Math.cos(angle),0.16,d+0.96,0,0,-side*angle);
       box(disAhsap,x+side*s,y-0.30,z,0.12,0.20,d+1.02);
     }
-    // Mahya kirişi ve ön-arka üçgen alınlar
     box(disAhsap,x,y+h+0.02,z,0.18,0.16,d+1.04);
-    triangleGable(wallMat,x,y,z,w,h,d,0);
-    // Çatı saçak altı mertek uçları
+    triangleGable(wallMat,x,y,z,w,h,d-0.04,0);
     for(let rz=z-d*0.45;rz<=z+d*0.45;rz+=0.75){
       for(const side of [-1,1]){
         box(disAhsap,x+side*(w*0.5+0.34),y-0.21,rz,0.34,0.08,0.08,0,0,-side*angle);
@@ -188,14 +188,12 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     }
   }
 
-  // Anadolu taş-ahşap köy evleri
   function house(x,z,levels,w=6,d=5){
     const h=levels*2.85,front=z+d*0.5;
     block(x,z,w+0.35,d+0.55);
     box(disTas,x,1.42,z,w,2.84,d);
     if(levels===2){
       box(disTuglaSiva,x,4.25,z,w+0.36,2.85,d+0.36);
-      // Cumba ahşap taşıyıcı dirsekleri
       for(const s of [-1,1]){
         box(disAhsap,x+s*(w*0.35),2.76,z+d*0.5+0.08,0.16,0.28,0.28,-0.45,0,0);
         box(disAhsap,x+s*(w*0.35),2.76,z-d*0.5-0.08,0.16,0.28,0.28,0.45,0,0);
@@ -221,7 +219,6 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
           panel(disAhsap,0,0,0.12,0.065,1.40,0.06);
           for(const t of [-1,1])panel(disAhsap,0,t*0.22,0.12,1.0,0.05,0.05);
           panel(disAhsap,0,-0.78,0.10,1.44,0.12,0.34);
-          // Yarı aralık ahşap pencere kepenkleri
           if(!side){
             const ajar=(rand()-0.5)*0.32;
             panel(disAhsap,0.82,0,0.03,0.44,1.52,0.07,ajar);
@@ -229,30 +226,28 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
         }
       }
     }
-    // Kapı, taş basamak ve saçak
     box(dark,x,1.14,front+0.05,1.50,2.32,0.18);
     box(disAhsap,x,1.06,front+0.16,1.20,2.12,0.09);
     for(let j=-2;j<=2;j++)box(dark,x+j*0.23,1.05,front+0.21,0.016,2.0,0.02);
     for(const y of [0.36,1.78])box(dark,x,y,front+0.23,1.17,0.08,0.03);
     box(disTas,x,0.09,front+0.32,1.82,0.18,0.80);
     box(roof,x,2.53,front+0.44,2.06,0.13,1.10,0.23);
-    // Baca ve külahı
     box(disTas,x+w*0.27,h+0.85,z-0.73,0.68,2.65,0.70);
     box(disAhsap,x+w*0.27,h+2.18,z-0.73,0.82,0.14,0.84);
     cyl(disTas,x+w*0.27,h+2.42,z-0.73,0.13,0.16,0.36,10);
     ridge(x,h,z,w+(levels-1)*0.36,d+(levels-1)*0.36,levels===2?disSiva:disAhsap);
   }
 
-  for(const s of [-1,1]){
-    house(s*7.0,8.0,s<0?2:1);
-    house(s*8.0,-6.0,s<0?1:2,7);
-    house(s*6.6,-16.0,2);
-    house(s*8.0,19.0,2,7);
-    for(const z of [-16,-6,7,17])house(16*s,z,rand()<0.55?2:1);
-  }
+  // Ön ve çevre köy evleri (Bakkal, Yanık Ev ve Mezarlık yerleri açık bırakılır)
+  house(-7.0,8.0,2);
+  house(8.0,-6.0,2,7);
+  house(6.6,-16.0,2);
+  house(-8.0,19.0,2,7);
+  house(8.0,19.0,2,7);
+  for(const s of [-1,1])for(const z of [-16,-6,7,17])house(16*s,z,rand()<0.55?2:1);
   house(0,-24,2,8);
 
-  // Müfettişlik iç mekânı
+  // --- GİRİLEBİLİR MEKÂNLAR ---
   const officeCtrl=office({
     scene,
     loader,
@@ -268,19 +263,58 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     registerTex
   });
 
-  // Müfettişlik çıkışı ön sol sundurma direği ve eşik (Referans 2 çerçeveleme)
+  const bakkal=bakkalKur({
+    scene,
+    mats,
+    uniforms,
+    box,
+    cyl,
+    mesh,
+    block,
+    ridge,
+    tabelaUret,
+    registerMat,
+    disTas,
+    disTuglaSiva,
+    disAhsap
+  });
+
+  const yanikEv=yanikEvKur({
+    scene,
+    mats,
+    box,
+    cyl,
+    mesh,
+    block,
+    tabelaUret,
+    registerMat,
+    registerTex
+  });
+
+  const mezarlik=mezarlikKur({
+    scene,
+    mats,
+    box,
+    cyl,
+    mesh,
+    block,
+    tabelaUret,
+    registerMat,
+    disTas
+  });
+
+  // Müfettişlik çıkışı ön sol sundurma direği ve eşik
   box(disAhsap,-2.35,1.52,14.22,0.22,3.04,0.22);
   box(disAhsap,-1.25,2.72,14.22,2.40,0.18,0.20);
   box(disAhsap,-2.05,2.44,14.22,0.12,0.68,0.12,0,0,0.78);
   box(disTas,0,0.03,14.78,1.72,0.06,0.52);
 
-  // Sıcak sokak pencere ışıkları (su birikintisi ve kaldırımlara altın yansıma)
+  // Sıcak sokak pencere ışıkları
   warm(-3.65,1.88,7.6,15,8.5);
-  warm(4.65,1.88,6.2,14,8.0);
   warm(4.25,1.90,-3.4,19,9.5);
-  warm(-5.25,1.90,-6.2,11,8.0);
+  warm(-5.25,1.90,-6.2,9,7.5);
 
-  // --- MEYDAN KUYUSU (SARIKUYU) ---
+  // --- MEYDAN KUYUSU (SARIKUYU) + HAREKETLİ ÇIKRIK VE KOVA ---
   const wx=1.15,wz=-1.55;
   block(wx,wz,2.25,2.25);
   for(let i=0;i<16;i++){
@@ -291,25 +325,48 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   }
   cyl(mats.kuyuSuyu,wx,0.72,wz,0.88,0.88,0.05,32);
 
-  // Kuyu direkleri, dirsekler, beşik çatı, çıkrık, halat ve kova
   for(const s of [-1,1]){
     box(disAhsap,wx+s*1.04,1.68,wz,0.16,2.45,0.16);
     box(disAhsap,wx+s*0.86,2.48,wz,0.10,0.52,0.10,0,0,s*0.72);
   }
   ridge(wx,2.80,wz,2.45,1.62,disAhsap);
-  cyl(disAhsap,wx,1.98,wz,0.085,0.085,2.24,14,0,0,pi/2); // çıkrık tamburu
-  box(dark,wx+1.20,1.98,wz,0.22,0.04,0.04); // demir çevirme kolu
-  box(dark,wx+1.30,1.88,wz,0.04,0.22,0.04);
-  box(dark,wx+1.38,1.78,wz,0.16,0.045,0.045);
-  cyl(mats.ip,wx,1.98,wz,0.105,0.105,0.36,14,0,0,pi/2); // sarılı halat
-  cyl(mats.ip,wx,1.52,wz,0.022,0.022,0.92,8); // sarkan halat
-  cyl(disAhsap,wx,1.06,wz,0.18,0.14,0.28,14); // ahşap kova
-  cyl(dark,wx,1.14,wz,0.185,0.185,0.03,14);
 
-  // Kuyu feneri (demir kafes + HDR sıcak cam + ışık + sis halesi)
+  // Dönen çıkrık tamburu ve demir kol
+  const crankGroup=new T.Group();
+  crankGroup.position.set(wx,1.98,wz);
+  scene.add(crankGroup);
+  function cMesh(g,m,x,y,z,rz=0){
+    const o=new T.Mesh(g,m);
+    o.position.set(x,y,z);
+    o.rotation.z=rz;
+    o.castShadow=true;
+    crankGroup.add(o);
+    return o;
+  }
+  cMesh(new T.CylinderGeometry(0.085,0.085,2.24,14),disAhsap,0,0,0,pi/2);
+  cMesh(new T.CylinderGeometry(0.105,0.105,0.36,14),mats.ip,0,0,0,pi/2);
+  cMesh(new T.BoxGeometry(0.22,0.04,0.04),dark,1.20,0,0);
+  cMesh(new T.BoxGeometry(0.04,0.22,0.04),dark,1.30,-0.10,0);
+  cMesh(new T.BoxGeometry(0.16,0.045,0.045),dark,1.38,-0.20,0);
+
+  // Kuyuya inen kova ve halat
+  const bucketGroup=new T.Group();
+  bucketGroup.position.set(wx,0,wz);
+  scene.add(bucketGroup);
+  const ropeDrop=new T.Mesh(new T.CylinderGeometry(0.022,0.022,0.92,8),mats.ip);
+  ropeDrop.position.set(0,1.52,0);
+  bucketGroup.add(ropeDrop);
+  const bucketBody=new T.Mesh(new T.CylinderGeometry(0.18,0.14,0.28,14),disAhsap);
+  bucketBody.position.set(0,1.06,0);
+  bucketBody.castShadow=true;
+  const bucketHoop=new T.Mesh(new T.CylinderGeometry(0.185,0.185,0.03,14),dark);
+  bucketHoop.position.set(0,1.14,0);
+  bucketGroup.add(bucketBody,bucketHoop);
+
+  // Kuyu feneri
   const lx=wx-1.08,ly=1.96,lz=wz+0.68;
   uniforms.uWellLightPos.value.set(lx,ly,lz);
-  box(dark,wx-0.96,2.26,wz+0.36,0.12,0.06,0.68); // demir askı kolu
+  box(dark,wx-0.96,2.26,wz+0.36,0.12,0.06,0.68);
   cyl(dark,lx,ly+0.16,lz,0.11,0.03,0.12,12);
   cyl(dark,lx,ly-0.14,lz,0.10,0.11,0.06,12);
   const wellFlameMat=registerMat(new T.MeshBasicMaterial({color:new T.Color(2.6,1.45,0.48)}));
@@ -319,7 +376,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   const wellHalo=mesh(new T.SphereGeometry(0.85,16,12),wellHaloMat,lx,ly,lz);
   wellHalo.renderOrder=5;
 
-  // --- CAMİ VE MİNARE (sisli arka plan silueti) ---
+  // --- CAMİ VE MİNARE ---
   const mx=5.3,mz=-22.5;
   block(mx,mz,2.2,2.2);
   box(disTas,mx-2.2,2.4,mz,4.6,4.8,4.6);
@@ -334,16 +391,14 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   cyl(roof,mx,15.8,mz,0.03,0.82,3.4,16);
   cyl(mats.pirinc,mx,17.85,mz,0.025,0.05,0.8,8);
 
-  // --- ÇİTLER ---
-  for(const s of [-1,1]){
-    for(const z of [7.3,-7,18,-16]){
-      const x=s*3.15;
-      block(x,z,0.18,5.0);
-      for(let i=0;i<12;i++){
-        box(disAhsap,x,0.48,z-2.4+i*0.43,0.10,0.88+rand()*0.44,0.30,(rand()-0.5)*0.12,(rand()-0.5)*0.08);
-      }
-      for(const y of [0.32,0.78])box(disAhsap,x-s*0.09,y,z,0.09,0.11,5.2);
+  // --- ÇİTLER (yeni girilebilir kapıların önü açık) ---
+  for(const [s,z] of [[-1,7.3],[-1,18],[1,18],[1,-7],[1,-16]]){
+    const x=s*3.15;
+    block(x,z,0.18,5.0);
+    for(let i=0;i<12;i++){
+      box(disAhsap,x,0.48,z-2.4+i*0.43,0.10,0.88+rand()*0.44,0.30,(rand()-0.5)*0.12,(rand()-0.5)*0.08);
     }
+    for(const y of [0.32,0.78])box(disAhsap,x-s*0.09,y,z,0.09,0.11,5.2);
   }
 
   // --- MEYDAN LEVHASI (SARIKUYU) ---
@@ -355,7 +410,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   signMesh.receiveShadow=true;
   block(-2.85,8.85,0.22,0.22);
 
-  // --- TELGRAF DİREKLERİ VE SARKAN TELLER (ayın önünden geçer) ---
+  // --- TELGRAF DİREKLERİ VE SARKAN TELLER ---
   for(let z=-22;z<=22;z+=11){
     const x=-3.36;
     cyl(disAhsap,x,3.7,z,0.085,0.16,7.4,10);
@@ -391,6 +446,8 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   for(let j=0;j<7200;j++){
     const x=rand()*46-23,z=rand()*54-27;
     if(Math.abs(x)<3.2&&z>14.8)continue;
+    if(x>4.0&&x<10.6&&z>4.4&&z<10.8)continue;
+    if(x>-11.6&&x<-4.2&&z>-9.4&&z<-3.0)continue;
     if(Math.abs(x-path(z))<1.85+rand()*0.55||Math.abs(z+path(x))<2.15)continue;
     tuft(blades,x,0,z,0.14,0.09+rand()*0.36,7);
   }
@@ -421,7 +478,6 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     block(tx,tz,0.44,0.44);
   }
 
-  // Uzak yumuşak çam ormanı siluetleri
   for(let j=0;j<145;j++){
     const a=j*2.4,r=25.5+rand()*19,x=Math.cos(a)*r,z=Math.sin(a)*r,h=5.2+rand()*8.5;
     cyl(barkMat,x,h*0.42,z,0.05,0.26,h*0.84,6);
@@ -436,7 +492,6 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     o.receiveShadow=true;
   }
 
-  // Birleştirilmiş statik ağlar (tek seferde gölge dökümü ve alımı)
   for(const [m,parts] of batches){
     const merged=mergeGeometries(parts);
     const obj=mesh(merged,m);
@@ -445,17 +500,137 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     for(const g of parts)g.dispose();
   }
 
+  // --- KUYU & KÖY DÜNYA ETKİLEŞİMLERİ ---
+  let wellCrankSpin=0;
+  let wellRaised=false;
+  let officeDoorOpen=false;
+
+  const worldInteractables=[
+    {
+      id:'ofis-kapi',
+      pos:new T.Vector3(0,1.35,15.0),
+      maxDist:2.65,
+      minDot:0.56,
+      getLabel:()=>officeDoorOpen?'E &ensp; Müfettişlik kapısını kapat':'E &ensp; Müfettişlik kapısını aç',
+      onUse:({ses})=>{
+        officeDoorOpen=!officeDoorOpen;
+        ses(officeDoorOpen?'kapi-ac':'kapi-kapa');
+      }
+    },
+    {
+      id:'kuyu-incele',
+      pos:new T.Vector3(wx,1.35,wz),
+      maxDist:2.8,
+      minDot:0.65,
+      getLabel:()=>'E &ensp; Kuyuyu incele ve çıkrığı çevir',
+      onUse:({ses,ui})=>{
+        wellRaised=!wellRaised;
+        wellCrankSpin=1.45;
+        ses('tahta');
+        ui.belgeAc('kuyu-centik');
+      }
+    },
+    {
+      id:'meydan-tabela',
+      pos:new T.Vector3(-2.83,1.55,8.90),
+      maxDist:2.65,
+      minDot:0.70,
+      getLabel:()=>'E &ensp; Köy tabelasını oku',
+      onUse:({ui})=>ui.gozlemGoster('Yağmurdan şişmiş tahta levha: "SARIKUYU". Alt kenarına taze kireç ve çamur sıçramış.')
+    },
+    {
+      id:'ev-kapi-sol',
+      pos:new T.Vector3(-7.0,1.2,10.65),
+      maxDist:2.6,
+      minDot:0.65,
+      getLabel:()=>'E &ensp; Kapıyı çal',
+      onUse:({ses,ui})=>{
+        ses('tik',{tok:true});
+        ui.gozlemGoster('İçerideki perde hafifçe kıpırdadı ama sürgülü kapıyı kimse açmadı.');
+      }
+    },
+    {
+      id:'ev-kapi-kuzey',
+      pos:new T.Vector3(0.0,1.2,-21.35),
+      maxDist:2.6,
+      minDot:0.65,
+      getLabel:()=>'E &ensp; Kapıyı çal',
+      onUse:({ses,ui})=>{
+        ses('tik',{tok:true});
+        ui.gozlemGoster('İçeriden boğuk bir öksürük ve kilit sesi geldi. "Gece kimseye kapı yok!"');
+      }
+    }
+  ];
+
+  const interactables=[
+    ...worldInteractables,
+    ...officeCtrl.interactables,
+    ...bakkal.interactables,
+    ...yanikEv.interactables,
+    ...mezarlik.interactables
+  ];
+
+  const indoorBoxes=[
+    {minX:-3.1,maxX:3.1,minZ:14.9,maxZ:22.1},
+    bakkal.indoorBox
+  ];
+
+  function update(t,dt){
+    const prevDoor=officeCtrl.hinge.rotation.y;
+    const doorTarget=officeDoorOpen?pi/2:0;
+    if(Math.abs(prevDoor-doorTarget)>0.001){
+      const stepD=dt*2.4;
+      if(prevDoor<doorTarget)officeCtrl.hinge.rotation.y=Math.min(doorTarget,prevDoor+stepD);
+      else officeCtrl.hinge.rotation.y=Math.max(doorTarget,prevDoor-stepD);
+      if(Math.abs(officeCtrl.hinge.rotation.y-doorTarget)<0.002){
+        officeCtrl.hinge.rotation.y=doorTarget;
+        moon.shadow.needsUpdate=true;
+      }
+    }
+    if(wellCrankSpin>0){
+      wellCrankSpin=Math.max(0,wellCrankSpin-dt);
+      crankGroup.rotation.x+=(wellRaised?1:-1)*dt*4.5;
+    }
+    const targetBucketY=wellRaised?0.42:0;
+    bucketGroup.position.y=T.MathUtils.damp(bucketGroup.position.y,targetBucketY,4.5,dt);
+
+    officeCtrl.update(dt);
+    bakkal.update(t,dt);
+    yanikEv.update(t,dt);
+    mezarlik.update(t,dt);
+  }
+
+  function setDoorOpen(id,open){
+    const v=Boolean(open);
+    if(id==='ofis'||!id){
+      officeDoorOpen=v;
+      officeCtrl.hinge.rotation.y=v?pi/2:0;
+      moon.shadow.needsUpdate=true;
+    }else if(id==='bakkal'){
+      bakkal.setDoorOpen(v);
+    }else if(id==='yanik'){
+      yanikEv.setDoorOpen(v);
+    }else if(id==='mezarlik'){
+      mezarlik.setDoorOpen(v);
+    }
+  }
+
   return {
     sky,
     moon,
     hemi,
     door:officeCtrl.hinge,
-    bankerPos:officeCtrl.bankerPos,
-    toggleBankerLamp:officeCtrl.toggleLamp,
-    isBankerLampOn:officeCtrl.isLampOn,
+    officeCtrl,
+    indoorBoxes,
+    interactables,
+    update,
+    setDoorOpen,
     free:(x,z)=>{
       if(Math.abs(z-15)<0.39&&Math.abs(x)<0.8&&officeCtrl.hinge.rotation.y<1.48)return false;
       if(officeCtrl.hinge.rotation.y>1.48&&x>-0.99&&x<-0.32&&z<15.28&&z>13.42)return false;
+      if(!bakkal.freeDoor(x,z))return false;
+      if(!yanikEv.freeDoor(x,z))return false;
+      if(!mezarlik.freeDoor(x,z))return false;
       return Math.abs(x)<21&&Math.abs(z)<23&&!walls.some(([a,b,w,d])=>Math.abs(x-a)<w&&Math.abs(z-b)<d);
     }
   };

@@ -21,4 +21,39 @@
 .gece3d .ayar-satir{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#dfd0b4;padding:4px 2px;cursor:pointer}
 .gece3d .ayar-satir input[type="checkbox"]{width:17px;height:17px;accent-color:#c69a5c;cursor:pointer}
 .gece3d .ayar-satir select{background:#1d1611;color:#efdfc3;border:1px solid #7d6240;padding:4px 8px;font:14px Georgia,serif;cursor:pointer}
-.gece3d .kapi{position:absolute;top:58%;left:50%;transform:translateX(-50%);color:#ffeaca;letter-spacing:.09em;font-size:15px;background:#100d0ade;border:1px solid #be976b99;padding:9px 18px;pointer-events:none;box-shadow:0 6px 20px #00000099}
+.gece3d .kapi{position:absolute;top:58%;left:50%;transform:translateX(-50%);color:#ffeaca;letter-spacing:.09em;font-size:15px;background:#100d0ade;border:1px solid #be976b99;padding:9px 18px;pointer-events:none;box-shadow:0 6px 20px #00000099;z-index:10}
+.gece3d .dur,.gece3d .yukle{z-index:40}
+.gece3d .ipucu-rozet{position:absolute;top:18px;right:20px;z-index:12;display:flex;align-items:baseline;gap:10px;padding:9px 14px;background:#130e0ae0;border:1px solid #967349b8;color:#efdfc3;font:14px Georgia,serif;cursor:pointer;box-shadow:0 8px 24px #000000aa;transition:transform .2s ease,border-color .2s ease,background .15s}
+.gece3d .ipucu-rozet:hover{background:#261b12eb;border-color:#d8ae74}
+.gece3d .ipucu-etiket{font-size:11px;letter-spacing:.18em;color:#bfa178}
+.gece3d .ipucu-sayi{font-size:16px;color:#ffe6bd}
+.gece3d .ipucu-rozet small{font-size:11px;color:#a88f6c;letter-spacing:.06em}
+@keyframes ipucuNabiz{0%{transform:scale(1);box-shadow:0 0 0 0 #e2b068aa}45%{transform:scale(1.08);box-shadow:0 0 22px 4px #e2b06888;border-color:#ffd899}100%{transform:scale(1);box-shadow:0 8px 24px #000000aa}}
+.gece3d .ipucu-rozet.yeni{animation:ipucuNabiz .75s ease}
+.gece3d .gozlem-bildirim{position:absolute;bottom:11%;left:50%;transform:translate(-50%,8px);z-index:15;max-width:min(580px,88vw);padding:11px 20px;background:#100c09eb;border:1px solid #9e7b4fb8;color:#f4e6ca;font:15px/1.5 Georgia,serif;text-align:center;box-shadow:0 10px 28px #000000c4;opacity:0;pointer-events:none;transition:opacity .26s ease,transform .26s ease}
+.gece3d .gozlem-bildirim.gorunur{opacity:1;transform:translate(-50%,0)}
+.gece3d .belge-modal,.gece3d .defter-modal{position:absolute;inset:0;z-index:30}
+.gece3d .belge-modal:not([hidden]),.gece3d .defter-modal:not([hidden]){background:#050608cc;backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:22px}
+.gece3d .belge-kagit{width:min(680px,92vw);max-height:86vh;overflow-y:auto;padding:26px 32px 22px;background:radial-gradient(circle at 50% 35%,#efe2c2,#dcc89d 74%,#cbb382);color:#241911;border:1px solid #7d5f39;box-shadow:0 24px 64px #000000e6,inset 0 0 38px #8c693e44;font-family:Georgia,serif}
+.gece3d .defter-kagit{width:min(660px,92vw);max-height:86vh;overflow-y:auto;padding:26px 30px 22px;background:linear-gradient(180deg,#1a140ef5,#120d09f7);color:#efdfc3;border:1px solid #8a6c45;box-shadow:0 24px 64px #000000e6,inset 0 0 32px #00000077;font-family:Georgia,serif}
+.gece3d .belge-ust{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:11px;letter-spacing:.18em;padding-bottom:10px;border-bottom:1px solid currentColor;opacity:.75}
+.gece3d .belge-baslik{margin:14px 0 4px;font:normal 24px/1.25 Georgia,serif;letter-spacing:.01em}
+.gece3d .belge-alt{font-size:13px;font-style:italic;opacity:.78;margin-bottom:14px}
+.gece3d .belge-portreler{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 16px}
+.gece3d .belge-portreler[hidden]{display:none}
+.gece3d .bp-kart{background:#e3d2ab;border:1px solid #96774d;padding:8px;display:flex;flex-direction:column;gap:5px;box-shadow:0 3px 10px #00000022}
+.gece3d .bp-kart img{width:100%;aspect-ratio:1/1;object-fit:cover;filter:sepia(.32) contrast(1.06);border:1px solid #755834}
+.gece3d .bp-kart strong{font-size:13px;color:#1e130b}
+.gece3d .bp-kart span{font-size:12px;line-height:1.38;color:#3b2c1d}
+.gece3d .belge-govde p{margin:0 0 12px;font-size:15.5px;line-height:1.62}
+.gece3d .belge-altbar{display:flex;justify-content:flex-end;margin-top:16px;padding-top:12px;border-top:1px solid #7e634255}
+.gece3d .belge-kapat,.gece3d .defter-kapat{background:#231a12;color:#f2e2c4;border:1px solid #8c6a40;padding:8px 16px;font:13.5px Georgia,serif;letter-spacing:.06em;cursor:pointer;transition:background .15s}
+.gece3d .belge-kapat:hover,.gece3d .defter-kapat:hover{background:#473320}
+.gece3d .defter-liste{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.gece3d .defter-satir{display:grid;grid-template-columns:138px 1fr auto;align-items:center;gap:12px;text-align:left;padding:10px 14px;background:#1d1610;border:1px solid #4e3b27;color:#8e7b61;font:14px Georgia,serif;cursor:default}
+.gece3d .defter-satir.bulundu{background:#281e15;border-color:#9e7b4f;color:#f3e4c8;cursor:pointer;transition:background .15s,border-color .15s}
+.gece3d .defter-satir.bulundu:hover{background:#3a2b1d;border-color:#dfb274}
+.gece3d .ds-mekan{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#bfa178}
+.gece3d .ds-baslik{font-weight:normal}
+.gece3d .ds-tur{font-size:11px;letter-spacing:.12em;color:#d6b078}
+@media (max-width:640px){.gece3d .belge-portreler{grid-template-columns:1fr}.gece3d .defter-satir{grid-template-columns:1fr;gap:4px}}

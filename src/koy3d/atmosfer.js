@@ -1,7 +1,7 @@
 import * as T from 'three';
 
-export function atmosferKur(scene,{moon,hemi,lamp,uniforms,registerMat,registerTex}){
-  // --- 3D Gece Yağmuru (Ofis içi hariç kamera etrafında) ---
+export function atmosferKur(scene,{moon,hemi,lamp,uniforms,indoorBoxes,registerMat,registerTex}){
+  // --- 3D Gece Yağmuru (Çatılı iç hacimler dışında kamera etrafında) ---
   const DROP_COUNT=1500;
   const BOX_W=20,BOX_H=11,BOX_D=20;
   const positions=new Float32Array(DROP_COUNT*6);
@@ -32,7 +32,7 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,registerMat,registerT
   rainLines.renderOrder=6;
   scene.add(rainLines);
 
-  // --- Yerde süzülen alçak gece sisi kartları ---
+  // --- Yerde süzülen alçak gece sisi kartları (mezarlık ve meydan dahil) ---
   const mistCanvas=document.createElement('canvas');
   mistCanvas.width=mistCanvas.height=128;
   const mctx=mistCanvas.getContext('2d');
@@ -54,9 +54,10 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,registerMat,registerT
   const mistGroup=new T.Group();
   const mistCards=[];
   const mistCoords=[
-    [0.5,0.7,9.5,7.5,2.2],[ -1.2,0.8,3.2,8.5,2.4],[1.8,0.75,-3.2,9.2,2.5],
+    [0.5,0.7,9.5,7.5,2.2],[-1.2,0.8,3.2,8.5,2.4],[1.8,0.75,-3.2,9.2,2.5],
     [-4.5,1.0,-8.5,10.5,2.8],[4.2,1.0,-11.5,11.0,2.8],[0.0,1.2,-17.5,13.0,3.2],
-    [-6.2,0.9,1.2,8.0,2.2],[6.4,0.9,2.5,8.0,2.2],[-2.0,0.65,12.2,6.5,1.8]
+    [-6.2,0.9,1.2,8.0,2.2],[6.4,0.9,2.5,8.0,2.2],[-2.0,0.65,12.2,6.5,1.8],
+    [-8.5,0.6,-15.6,9.0,2.4],[-10.6,0.7,-16.8,8.5,2.2]
   ];
   for(let i=0;i<mistCoords.length;i++){
     const [mx,my,mz,mw,mh]=mistCoords[i];
@@ -68,7 +69,6 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,registerMat,registerT
   }
   scene.add(mistGroup);
 
-  // İç/dış atmosfer geçiş değerleri
   const outFogColor=new T.Color(0x0f1c28);
   const inFogColor=new T.Color(0x0a0705);
   const outSkyHemi=new T.Color(0x557da3);
@@ -78,11 +78,17 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,registerMat,registerT
 
   let indoorFactor=1.0;
 
+  function isRoofed(rx,rz){
+    for(const b of indoorBoxes){
+      if(rx>=b.minX-0.25&&rx<=b.maxX+0.25&&rz>=b.minZ-0.25&&rz<=b.maxZ+0.25)return true;
+    }
+    return false;
+  }
+
   function guncelle(t,dt,camPos,inside,doorAngle,cfg){
     const targetIndoor=inside?(doorAngle>0.5?0.78:1.0):0.0;
     indoorFactor=T.MathUtils.damp(indoorFactor,targetIndoor,5.0,dt);
 
-    // Sis, ortam yansıması ve ışık karışımı (içeride sıcak karanlık, dışarıda yağmurlu ay ışığı)
     scene.fog.color.copy(outFogColor).lerp(inFogColor,indoorFactor);
     scene.fog.density=T.MathUtils.lerp(0.032,0.011,indoorFactor);
     scene.environmentIntensity=T.MathUtils.lerp(0.58,0.14,indoorFactor);
@@ -91,7 +97,6 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,registerMat,registerT
     hemi.intensity=T.MathUtils.lerp(0.38,0.16,indoorFactor);
     moon.intensity=T.MathUtils.lerp(2.15,0.44,indoorFactor);
 
-    // Yağmur güncellemesi
     const showRain=Boolean(cfg.yagmur);
     rainLines.visible=showRain;
     uniforms.uRain.value=showRain?1.0:0.0;
@@ -103,13 +108,11 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,registerMat,registerT
         if(y<0)y+=BOX_H;
         offsets[i*3+1]=y;
 
-        // Kamera merkezli modulo sarılarak sürekli yağmur alanı
         const rx=cx+((((offsets[i*3]-cx+BOX_W*0.5)%BOX_W)+BOX_W)%BOX_W-BOX_W*0.5);
         const rz=cz+((((offsets[i*3+2]-cz+BOX_D*0.5)%BOX_D)+BOX_D)%BOX_D-BOX_D*0.5);
         const idx=i*6;
 
-        // Müfettişlik iç hacmi (x∈[-3.25,3.25], z∈[14.75,22.35], y<3.6) dışında damla çiz
-        if(Math.abs(rx)<3.25&&rz>14.75&&rz<22.35&&y<3.6){
+        if(y<3.65&&isRoofed(rx,rz)){
           arr[idx]=arr[idx+3]=rx;
           arr[idx+1]=arr[idx+4]=-10;
           arr[idx+2]=arr[idx+5]=rz;
@@ -125,7 +128,6 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,registerMat,registerT
       posAttr.needsUpdate=true;
     }
 
-    // Yer sisi kartları
     mistGroup.visible=Boolean(cfg.sisKatman);
     if(mistGroup.visible){
       for(const item of mistCards){

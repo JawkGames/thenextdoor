@@ -285,11 +285,35 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   box(walnut,2.46,0.56,17.88,0.74,1.06,2.52);
   box(walnut,2.42,1.10,17.88,0.82,0.07,2.60); // çıkıntılı üst tabla
   block(2.46,17.88,0.74,2.52);
+
+  // Hareketli üst orta çekmece (i=1, j=2 -> cy=0.88, cz=17.58)
+  const drawerGroup=new T.Group();
+  scene.add(drawerGroup);
+  function dMesh(g,m,x,y,z){
+    const o=new T.Mesh(g,m);
+    o.position.set(x,y,z);
+    o.castShadow=true;
+    o.receiveShadow=true;
+    drawerGroup.add(o);
+    return o;
+  }
   for(let i=0;i<4;i++){
     for(let j=0;j<3;j++){
       const cy=0.24+j*0.32,cz=16.99+i*0.59;
-      box(lambri,2.065,cy,cz,0.08,0.28,0.54);
-      box(brass,2.012,cy,cz,0.03,0.052,0.16);
+      if(i===1&&j===2){
+        dMesh(new T.BoxGeometry(0.08,0.28,0.54),lambri,2.065,cy,cz);
+        dMesh(new T.BoxGeometry(0.03,0.052,0.16),brass,2.012,cy,cz);
+        // Çekmece kasası ve içinde mühürlü 1936 Yangın Dosyası
+        dMesh(new T.BoxGeometry(0.42,0.02,0.50),walnut,2.29,cy-0.11,cz);
+        dMesh(new T.BoxGeometry(0.42,0.16,0.02),walnut,2.29,cy-0.02,cz-0.24);
+        dMesh(new T.BoxGeometry(0.42,0.16,0.02),walnut,2.29,cy-0.02,cz+0.24);
+        const folder=dMesh(new T.BoxGeometry(0.28,0.025,0.36),paper,2.24,cy-0.08,cz);
+        folder.rotation.y=0.14;
+        dMesh(new T.CylinderGeometry(0.028,0.028,0.012,12),mats.kirmiziRaptiye,2.20,cy-0.06,cz+0.08);
+      }else{
+        box(lambri,2.065,cy,cz,0.08,0.28,0.54);
+        box(brass,2.012,cy,cz,0.03,0.052,0.16);
+      }
     }
   }
 
@@ -345,10 +369,77 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
     return lampOn;
   }
 
+  let drawerOpen=false;
+  function update(dt){
+    const targetX=drawerOpen?-0.36:0;
+    drawerGroup.position.x=T.MathUtils.damp(drawerGroup.position.x,targetX,9.5,dt);
+  }
+
+  const interactables=[
+    {
+      id:'ofis-evrak',
+      pos:new T.Vector3(-1.42,0.94,18.24),
+      maxDist:2.65,
+      minDot:0.70,
+      getLabel:()=>'E &ensp; Masadaki evrakları incele',
+      onUse:({ui})=>ui.belgeAc('ofis-belgeler')
+    },
+    {
+      id:'ofis-lamba',
+      pos:new T.Vector3(lampX,1.32,lampZ+0.05),
+      maxDist:2.55,
+      minDot:0.75,
+      getLabel:()=>lampOn?'E &ensp; Masa lambasını kapat':'E &ensp; Masa lambasını aç',
+      onUse:({ses})=>{
+        toggleLamp();
+        ses('dugme');
+      }
+    },
+    {
+      id:'ofis-pano',
+      pos:new T.Vector3(2.68,2.02,17.88),
+      maxDist:3.0,
+      minDot:0.70,
+      getLabel:()=>'E &ensp; Delil panosunu incele',
+      onUse:({ui})=>ui.belgeAc('ofis-pano')
+    },
+    {
+      id:'ofis-cekmece',
+      pos:new T.Vector3(1.96,0.88,17.58),
+      maxDist:2.55,
+      minDot:0.70,
+      getLabel:()=>drawerOpen?'E &ensp; 1936 Yangın Dosyasını oku':'E &ensp; Dosya çekmecesini aç',
+      onUse:({ses,ui})=>{
+        if(!drawerOpen){
+          drawerOpen=true;
+          ses('tahta');
+          ui.gozlemGoster('Çekmece gıcırdayarak açıldı; içinde 1936 tarihli mühürlü bir dosya var.');
+        }else{
+          ui.belgeAc('ofis-cekmece');
+        }
+      }
+    },
+    {
+      id:'ofis-cekmece-kapa',
+      pos:new T.Vector3(1.96,0.52,17.58),
+      maxDist:2.45,
+      minDot:0.74,
+      enabled:()=>drawerOpen,
+      getLabel:()=>'E &ensp; Çekmeceyi kapat',
+      onUse:({ses})=>{
+        drawerOpen=false;
+        ses('tahta');
+      }
+    }
+  ];
+
   return {
     hinge,
     bankerPos:new T.Vector3(lampX,1.32,lampZ+0.05),
     toggleLamp,
-    isLampOn:()=>lampOn
+    isLampOn:()=>lampOn,
+    setDrawerOpen:v=>{drawerOpen=Boolean(v);drawerGroup.position.x=drawerOpen?-0.36:0;},
+    update,
+    interactables
   };
 }

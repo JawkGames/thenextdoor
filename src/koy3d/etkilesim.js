@@ -1,10 +1,8 @@
 import * as T from 'three';
 
-export function etkilesimKur({camera,world,ses,hintEl,reticleEl,onDoorToggle}){
-  const doorPos=new T.Vector3(0,1.35,15.0);
+export function etkilesimKur({camera,world,ses,ui,hintEl,reticleEl}){
   const lookDir=new T.Vector3();
   const toTarget=new T.Vector3();
-  let doorOpen=false;
   let currentAction=null;
 
   function guncelle(){
@@ -12,48 +10,27 @@ export function etkilesimKur({camera,world,ses,hintEl,reticleEl,onDoorToggle}){
     const p=camera.position;
 
     let best=null;
+    let bestScore=-Infinity;
 
-    // 1. Müfettişlik kapısı (açma / kapama)
-    toTarget.subVectors(doorPos,p);
-    const dDoor=toTarget.length();
-    if(dDoor<2.65){
+    for(const item of world.interactables){
+      if(item.enabled&&!item.enabled())continue;
+      toTarget.subVectors(item.pos,p);
+      const dist=toTarget.length();
+      if(dist>item.maxDist)continue;
       const dot=toTarget.normalize().dot(lookDir);
-      if(dot>0.58||dDoor<1.55){
-        best={
-          id:'kapi',
-          label:doorOpen?'E &ensp; Kapıyı kapat':'E &ensp; Kapıyı aç',
-          run:()=>{
-            doorOpen=!doorOpen;
-            ses(doorOpen?'kapi-ac':'kapi-ac');
-            onDoorToggle(doorOpen);
-          }
-        };
-      }
-    }
-
-    // 2. Masa başındaki yeşil bankacı lambası
-    if(!best&&world.bankerPos){
-      toTarget.subVectors(world.bankerPos,p);
-      const dLamp=toTarget.length();
-      if(dLamp<2.55){
-        const dot=toTarget.normalize().dot(lookDir);
-        if(dot>0.74){
-          best={
-            id:'masalambasi',
-            label:world.isBankerLampOn()?'E &ensp; Masa lambasını kapat':'E &ensp; Masa lambasını aç',
-            run:()=>{
-              world.toggleBankerLamp();
-              ses('dugme');
-            }
-          };
-        }
+      const minDot=item.minDot??0.65;
+      if(dot<minDot&&dist>1.15)continue;
+      const score=dot*2.0-dist*0.25;
+      if(score>bestScore){
+        bestScore=score;
+        best=item;
       }
     }
 
     currentAction=best;
     if(best){
       hintEl.hidden=false;
-      hintEl.innerHTML=best.label;
+      hintEl.innerHTML=best.getLabel();
       reticleEl.classList.add('aktif');
     }else{
       hintEl.hidden=true;
@@ -63,17 +40,12 @@ export function etkilesimKur({camera,world,ses,hintEl,reticleEl,onDoorToggle}){
 
   function tetikle(){
     if(currentAction){
-      currentAction.run();
+      currentAction.onUse({ses,ui,world});
       guncelle();
       return true;
     }
     return false;
   }
 
-  function setDoorOpen(v){
-    doorOpen=Boolean(v);
-    guncelle();
-  }
-
-  return {guncelle,tetikle,setDoorOpen,isDoorOpen:()=>doorOpen};
+  return {guncelle,tetikle,getCurrentId:()=>currentAction?.id??null};
 }

@@ -6,6 +6,7 @@ import {PRESETLER,ayarlariOku,ayarlariYaz,presetUygula} from './ayarlar.js';
 import {atmosferKur} from './atmosfer.js';
 import {renderSistemiKur} from './render.js';
 import {etkilesimKur} from './etkilesim.js';
+import {belgeUIOlustur} from './belgeUI.js';
 import './koy.css';
 
 export function koySahnesi({ses,cikis,ortam=()=>{}}){
@@ -16,7 +17,7 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
   root.innerHTML=`
     <div class="nisan" aria-hidden="true"></div>
     <div class="kapi" hidden>E &ensp; Kapıyı aç</div>
-    <div class="rehber">W A S D&ensp; Yürü&ensp; ·&ensp; Fare&ensp; Bak&ensp; ·&ensp; Shift&ensp; Koş&ensp; ·&ensp; E&ensp; Etkileşim&ensp; ·&ensp; F&ensp; Gaz lambası&ensp; ·&ensp; Esc&ensp; Duraklat / Grafik</div>
+    <div class="rehber">W A S D&ensp; Yürü&ensp; ·&ensp; Fare&ensp; Bak&ensp; ·&ensp; Shift&ensp; Koş&ensp; ·&ensp; E&ensp; Etkileşim&ensp; ·&ensp; J / Tab&ensp; Defter&ensp; ·&ensp; F&ensp; Gaz lambası&ensp; ·&ensp; Esc&ensp; Duraklat / Grafik</div>
     <div class="dur" hidden>
       <div class="dur-kart">
         <small>SARIKUYU&ensp; /&ensp; 1943</small>
@@ -107,7 +108,7 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
   const events=new AbortController(),keys=new Set();
   const listen=(target,type,fn)=>target.addEventListener(type,fn,{signal:events.signal});
 
-  let doorTarget=0,inside=true;
+  let inside=true,modalOpen=false;
   let active=true,ready=false,locked=false,on=true,t=0,last=0,distance=0,nextStep=0,motion=0,yawDeltaAccum=0;
 
   const lamp=lantern({
@@ -140,19 +141,31 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
     hemi:world.hemi,
     lamp,
     uniforms,
+    indoorBoxes:world.indoorBoxes,
     registerMat:dokuLib.registerMat,
     registerTex:dokuLib.registerTex
+  });
+
+  const ui=belgeUIOlustur(root,{
+    ses,
+    onModalChange:open=>{
+      modalOpen=open;
+      keys.clear();
+      if(open){
+        if(document.pointerLockElement===pipeline.canvas)document.exitPointerLock();
+      }else if(active){
+        pipeline.canvas.requestPointerLock?.()?.catch(()=>{});
+      }
+    }
   });
 
   const interact=etkilesimKur({
     camera,
     world,
     ses,
+    ui,
     hintEl:hint,
-    reticleEl:reticle,
-    onDoorToggle:open=>{
-      doorTarget=open?Math.PI/2:0;
-    }
+    reticleEl:reticle
   });
 
   function syncSettingsUI(){
@@ -181,7 +194,7 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
   function lock(){
     active=true;
     pause.hidden=true;
-    pipeline.canvas.requestPointerLock?.()?.catch(()=>{});
+    if(!modalOpen)pipeline.canvas.requestPointerLock?.()?.catch(()=>{});
   }
 
   function stop(){
@@ -205,36 +218,29 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
     t+=dt;
     uniforms.uTime.value=t;
 
-    const down=k=>Number(keys.has(k));
-    const keyYaw=(down('ArrowLeft')-down('ArrowRight'))*dt*1.8;
-    camera.rotation.y+=keyYaw;
-    yawDeltaAccum+=keyYaw;
-
-    const dir=new T.Vector3(down('KeyD')-down('KeyA'),0,down('KeyS')-down('KeyW'));
-    if(dir.lengthSq()>0)dir.normalize();
-    dir.applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(dt*(keys.has('ShiftLeft')?4.5:2.35));
-
     const p=camera.position,x=p.x,z=p.z;
-    if(world.free(x+dir.x,z))p.x+=dir.x;
-    if(world.free(p.x,z+dir.z))p.z+=dir.z;
+    if(!modalOpen){
+      const down=k=>Number(keys.has(k));
+      const keyYaw=(down('ArrowLeft')-down('ArrowRight'))*dt*1.8;
+      camera.rotation.y+=keyYaw;
+      yawDeltaAccum+=keyYaw;
 
-    const indoors=p.z>15&&p.z<22&&Math.abs(p.x)<3;
+      const dir=new T.Vector3(down('KeyD')-down('KeyA'),0,down('KeyS')-down('KeyW'));
+      if(dir.lengthSq()>0)dir.normalize();
+      dir.applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(dt*(keys.has('ShiftLeft')?4.5:2.35));
+
+      if(world.free(x+dir.x,z))p.x+=dir.x;
+      if(world.free(p.x,z+dir.z))p.z+=dir.z;
+    }
+
+    const inOffice=p.z>14.9&&p.z<22.1&&Math.abs(p.x)<3.1;
+    const indoors=world.indoorBoxes.some(b=>p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ);
     if(inside!==indoors){
       inside=indoors;
       ortam(inside?'sorgu-odasi':'gece-koy',{gecis:1});
     }
 
-    // Kapı açılma / kapanma animasyonu
-    const prevDoor=world.door.rotation.y;
-    if(Math.abs(prevDoor-doorTarget)>0.001){
-      const stepD=dt*2.4;
-      if(prevDoor<doorTarget)world.door.rotation.y=Math.min(doorTarget,prevDoor+stepD);
-      else world.door.rotation.y=Math.max(doorTarget,prevDoor-stepD);
-      if(Math.abs(world.door.rotation.y-doorTarget)<0.002){
-        world.door.rotation.y=doorTarget;
-        world.moon.shadow.needsUpdate=true;
-      }
-    }
+    world.update(t,dt);
 
     const moved=Math.hypot(x-p.x,z-p.z);
     distance+=moved;
@@ -248,7 +254,7 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
 
     world.sky.position.copy(p);
 
-    const indoorFactor=atmos.guncelle(t,dt,p,inside,world.door.rotation.y,cfg);
+    const indoorFactor=atmos.guncelle(t,dt,p,inside,inOffice?world.door.rotation.y:0.9,cfg);
     const yawRate=yawDeltaAccum/Math.max(0.004,dt);
     yawDeltaAccum=0;
 
@@ -256,7 +262,12 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
     lamp.light.position.set(0.28+0.06*step,-0.34,-0.38).applyQuaternion(camera.quaternion).add(p);
     uniforms.uLampPos.value.copy(lamp.light.position);
 
-    interact.guncelle();
+    if(modalOpen){
+      hint.hidden=true;
+      reticle.classList.remove('aktif');
+    }else{
+      interact.guncelle();
+    }
     help.style.opacity=t<6?1:0;
   }
 
@@ -279,9 +290,9 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
       listen(document,'pointerlockchange',()=>{
         const was=locked;
         locked=document.pointerLockElement===pipeline.canvas;
-        if(was&&!locked)stop();
+        if(was&&!locked&&!modalOpen)stop();
       });
-      listen(pipeline.canvas,'click',lock);
+      listen(pipeline.canvas,'click',()=>{if(!modalOpen)lock();});
       listen(resume,'click',lock);
       listen(exit,'click',cikis);
       listen(window,'blur',stop);
@@ -295,12 +306,28 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
       listen(selScale,'change',()=>applyConfig({...cfg,kalite:'ozel',olcek:Number(selScale.value)}));
 
       listen(window,'keydown',e=>{
+        if(ui.isOpen()){
+          if(e.code==='Escape'||e.code==='KeyJ'||e.code==='Tab'||(e.code==='KeyE'&&ui.isDocOpen())){
+            e.preventDefault();
+            ui.kapat();
+          }
+          return;
+        }
         if(e.code==='Escape'){
           if(active)stop();
           else lock();
           return;
         }
         if(!active)return;
+        if(e.code==='Tab'){
+          e.preventDefault();
+          ui.defterAcKapa();
+          return;
+        }
+        if(e.code==='KeyJ'&&!e.repeat){
+          ui.defterAcKapa();
+          return;
+        }
         keys.add(e.code);
         if(e.code==='KeyE'&&!e.repeat)interact.tetikle();
         if(e.code==='KeyF'&&!e.repeat){
@@ -311,7 +338,7 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
       });
       listen(window,'keyup',e=>keys.delete(e.code));
       listen(document,'mousemove',e=>{
-        if(!active||(!locked&&!(e.buttons&1)))return;
+        if(!active||modalOpen||(!locked&&!(e.buttons&1)))return;
         const dy=-e.movementX*0.0022;
         camera.rotation.y+=dy;
         yawDeltaAccum+=dy;
@@ -324,11 +351,28 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
           camera.rotation.y=yaw;
           camera.rotation.x=pitch;
         },
-        openDoor(open=true){
-          doorTarget=open?Math.PI/2:0;
-          world.door.rotation.y=doorTarget;
-          interact.setDoorOpen(open);
-          world.moon.shadow.needsUpdate=true;
+        openDoor(idOrBool='ofis',open=true){
+          if(typeof idOrBool==='boolean'){
+            world.setDoorOpen('ofis',idOrBool);
+          }else{
+            world.setDoorOpen(idOrBool,open);
+          }
+        },
+        openDoc(id){
+          ui.belgeAc(id);
+        },
+        closeDoc(){
+          ui.kapat();
+        },
+        triggerInteract(){
+          interact.guncelle();
+          return interact.tetikle();
+        },
+        getClueCount(){
+          return ui.getFoundCount();
+        },
+        setDrawer(v=true){
+          world.officeCtrl.setDrawerOpen(v);
         },
         setLantern(state=true){
           on=Boolean(state);
@@ -352,14 +396,19 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
             document.exitPointerLock();
           }
         },
-        renderOnce(){
-          stepSimulation(0.016);
+        renderOnce(steps=1){
+          const n=Math.max(1,Number(steps)||1);
+          const dt=n>1?0.05:0.016;
+          for(let i=0;i<n;i++)stepSimulation(dt);
           pipeline.renderFrame(t);
         },
         getMetrics(){
           return {
             ready,
             active,
+            modalOpen,
+            clues:ui.getFoundCount(),
+            nearInteract:interact.getCurrentId(),
             pos:[camera.position.x,camera.position.y,camera.position.z],
             yaw:camera.rotation.y,
             pitch:camera.rotation.x,
@@ -376,6 +425,7 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
     durdur(){
       delete globalThis.__koy3dDebug;
       events.abort();
+      ui.temizle();
       pipeline.renderer.setAnimationLoop(null);
       if(document.pointerLockElement===pipeline.canvas)document.exitPointerLock();
       root.remove();
