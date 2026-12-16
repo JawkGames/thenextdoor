@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {worldBoxGeo} from './geometri.js';
 
 export function yanikEvKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMat,registerTex}){
   const minX=-11.4,maxX=-4.4,minZ=-9.2,maxZ=-3.2;
@@ -43,7 +44,7 @@ export function yanikEvKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMat
     [-6.2,2.42,-5.0,4.8,0.12,-0.28],
     [-8.4,2.25,-7.6,5.2,-0.15,0.34],
     [-7.1,1.65,-3.9,3.8,0.48,0.18],
-    [-9.5,2.55,-5.8,4.6,-0.08,-0.22]
+    [-8.4,2.38,-4.5,4.2,-0.10,-0.24]
   ]){
     box(charred,bx,by,bz,len,0.16,0.18,rx,0,rz);
   }
@@ -123,7 +124,7 @@ export function yanikEvKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMat
   const hinge=new T.Group();
   hinge.position.set(maxX,0,-7.0);
   scene.add(hinge);
-  const doorSlab=new T.Mesh(new T.BoxGeometry(0.08,2.28,1.54),charred);
+  const doorSlab=new T.Mesh(worldBoxGeo(0.08,2.28,1.54,{tile:1.5}),charred);
   doorSlab.position.set(0,1.14,0.78);
   doorSlab.rotation.x=0.03;
   doorSlab.castShadow=true;

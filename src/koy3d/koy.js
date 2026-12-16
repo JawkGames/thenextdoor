@@ -12,6 +12,7 @@ import {
   ruzgarUygula,
   hacimselIsikMateryali
 } from './shaderler.js';
+import {worldBoxGeo} from './geometri.js';
 
 const V=T.Vector3,pi=Math.PI;
 
@@ -51,12 +52,8 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     batches.get(m).push(ng);
   }
 
-  function box(m,x,y,z,w,h,d,rx=0,ry=0,rz=0){
-    const g=new T.BoxGeometry(w,h,d),uv=g.attributes.uv;
-    for(let i=0;i<24;i++){
-      uv.setXY(i,uv.getX(i)*(i<8?d:w)/2.35,uv.getY(i)*(i>=8&&i<16?d:h)/2.35);
-    }
-    batch(g,m,x,y,z,rx,ry,rz);
+  function box(m,x,y,z,w,h,d,rx=0,ry=0,rz=0,uvOpts={}){
+    batch(worldBoxGeo(w,h,d,{tile:2.0,...uvOpts}),m,x,y,z,rx,ry,rz);
   }
 
   function cyl(m,x,y,z,a,b,h,n=16,rx=0,ry=0,rz=0){
@@ -74,7 +71,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     g.translate(0,0,-d*0.5);
     const uv=g.attributes.uv;
     for(let i=0;i<uv.count;i++){
-      uv.setXY(i,uv.getX(i)/2.35,uv.getY(i)/2.35);
+      uv.setXY(i,uv.getX(i)/2.0,uv.getY(i)/2.0);
     }
     batch(g,m,x,y,z,0,rotY,0);
   }
@@ -92,9 +89,23 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   duvarEskitmeUygula(disTuglaSiva,'tuglasiva');
   registerMat(disTuglaSiva);
 
-  const disAhsap=mats.ahsap.clone();
-  duvarEskitmeUygula(disAhsap,'ahsap');
-  registerMat(disAhsap);
+  const disKiris=mats.kirisAhsap.clone();
+  duvarEskitmeUygula(disKiris,'kiris');
+  registerMat(disKiris);
+
+  const disCit=mats.citAhsap.clone();
+  duvarEskitmeUygula(disCit,'cit');
+  registerMat(disCit);
+
+  const disPencere=mats.pencereAhsap.clone();
+  duvarEskitmeUygula(disPencere,'pencere');
+  registerMat(disPencere);
+
+  const disKapi=mats.kapiAhsap.clone();
+  duvarEskitmeUygula(disKapi,'kapi');
+  registerMat(disKapi);
+
+  const disAhsap=disKiris;
 
   const roof=mats.cati;
   const dark=mats.koyuDemir;
@@ -173,17 +184,17 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     return l;
   }
 
-  function ridge(x,y,z,w,d,wallMat=disAhsap){
+  function ridge(x,y,z,w,d,wallMat=disKiris){
     const angle=0.50,s=w*0.5+0.50,h=w*0.5*Math.tan(angle);
     for(const side of [-1,1]){
-      box(roof,x+side*s*0.5,y+(s*0.5-0.50)*Math.tan(angle),z,s/Math.cos(angle),0.16,d+0.96,0,0,-side*angle);
-      box(disAhsap,x+side*s,y-0.30,z,0.12,0.20,d+1.02);
+      box(roof,x+side*s*0.5,y+(s*0.5-0.50)*Math.tan(angle),z,s/Math.cos(angle),0.16,d+0.96,0,0,-side*angle,{yatay:true});
+      box(disKiris,x+side*s,y-0.30,z,0.12,0.20,d+1.02,0,0,0,{yatay:true});
     }
-    box(disAhsap,x,y+h+0.02,z,0.18,0.16,d+1.04);
+    box(disKiris,x,y+h+0.02,z,0.18,0.16,d+1.04,0,0,0,{yatay:true});
     triangleGable(wallMat,x,y,z,w,h,d-0.04,0);
     for(let rz=z-d*0.45;rz<=z+d*0.45;rz+=0.75){
       for(const side of [-1,1]){
-        box(disAhsap,x+side*(w*0.5+0.34),y-0.21,rz,0.34,0.08,0.08,0,0,-side*angle);
+        box(disKiris,x+side*(w*0.5+0.34),y-0.21,rz,0.34,0.08,0.08,0,0,-side*angle,{yatay:true});
       }
     }
   }
@@ -195,47 +206,47 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     if(levels===2){
       box(disTuglaSiva,x,4.25,z,w+0.36,2.85,d+0.36);
       for(const s of [-1,1]){
-        box(disAhsap,x+s*(w*0.35),2.76,z+d*0.5+0.08,0.16,0.28,0.28,-0.45,0,0);
-        box(disAhsap,x+s*(w*0.35),2.76,z-d*0.5-0.08,0.16,0.28,0.28,0.45,0,0);
+        box(disKiris,x+s*(w*0.35),2.76,z+d*0.5+0.08,0.16,0.28,0.28,-0.45,0,0);
+        box(disKiris,x+s*(w*0.35),2.76,z-d*0.5-0.08,0.16,0.28,0.28,0.45,0,0);
       }
     }
     for(let i=0;i<levels;i++){
       const a=w*0.5+i*0.18,b=d*0.5+i*0.18,y=i*2.85;
       for(const s of [-1,1]){
-        for(const t of [-1,1])box(disAhsap,x+s*a,y+1.42,z+t*b,0.18,2.85,0.18);
-        box(disAhsap,x+s*a,y+2.72,z,0.22,0.22,2*b+0.2);
-        box(disAhsap,x,y+2.72,z+s*b,2*a,0.22,0.22);
-        if(i)box(disAhsap,x+s*1.04,y+1.4,z+b,0.15,2.8,0.14);
+        for(const t of [-1,1])box(disKiris,x+s*a,y+1.42,z+t*b,0.18,2.85,0.18);
+        box(disKiris,x+s*a,y+2.72,z,0.22,0.22,2*b+0.2,0,0,0,{yatay:true});
+        box(disKiris,x,y+2.72,z+s*b,2*a,0.22,0.22,0,0,0,{yatay:true});
+        if(i)box(disKiris,x+s*1.04,y+1.4,z+b,0.15,2.8,0.14);
 
         for(const side of [true,false]){
           const X=x+s*(side?a+0.04:w*0.29),Z=z+(side?0:b+0.04),Y=y+1.55;
           const on=rand()<0.34;
-          function panel(m,u,v,f,width,height,depth,ry=0){
-            if(side)box(m,X+s*f,Y+v,Z+u,depth,height,width,0,ry,0);
-            else box(m,X+u,Y+v,Z+f,width,height,depth,0,ry,0);
+          function panel(m,u,v,f,width,height,depth,ry=0,uvOpts={}){
+            if(side)box(m,X+s*f,Y+v,Z+u,depth,height,width,0,ry,0,uvOpts);
+            else box(m,X+u,Y+v,Z+f,width,height,depth,0,ry,0,uvOpts);
           }
-          panel(disAhsap,0,0,0,1.20,1.58,0.14);
+          panel(disPencere,0,0,0,1.20,1.58,0.14,0,{tile:1.5});
           panel(on?litMat:glass,0,0,0.08,0.96,1.32,0.04);
-          panel(disAhsap,0,0,0.12,0.065,1.40,0.06);
-          for(const t of [-1,1])panel(disAhsap,0,t*0.22,0.12,1.0,0.05,0.05);
-          panel(disAhsap,0,-0.78,0.10,1.44,0.12,0.34);
+          panel(disPencere,0,0,0.12,0.065,1.40,0.06,0,{tile:1.5});
+          for(const t of [-1,1])panel(disPencere,0,t*0.22,0.12,1.0,0.05,0.05,0,{tile:1.5,yatay:true});
+          panel(disPencere,0,-0.78,0.10,1.44,0.12,0.34,0,{tile:1.5,yatay:true});
           if(!side){
             const ajar=(rand()-0.5)*0.32;
-            panel(disAhsap,0.82,0,0.03,0.44,1.52,0.07,ajar);
+            panel(disCit,0.82,0,0.03,0.44,1.52,0.07,ajar,{tile:1.5});
           }
         }
       }
     }
     box(dark,x,1.14,front+0.05,1.50,2.32,0.18);
-    box(disAhsap,x,1.06,front+0.16,1.20,2.12,0.09);
-    for(let j=-2;j<=2;j++)box(dark,x+j*0.23,1.05,front+0.21,0.016,2.0,0.02);
-    for(const y of [0.36,1.78])box(dark,x,y,front+0.23,1.17,0.08,0.03);
+    box(disKapi,x,1.06,front+0.16,1.20,2.12,0.09,0,0,0,{tile:1.45});
+    for(const y of [0.36,1.78])box(dark,x,y,front+0.215,1.17,0.07,0.024,0,0,0,{yatay:true});
+    box(dark,x+0.44,1.02,front+0.22,0.08,0.18,0.03);
     box(disTas,x,0.09,front+0.32,1.82,0.18,0.80);
-    box(roof,x,2.53,front+0.44,2.06,0.13,1.10,0.23);
+    box(roof,x,2.53,front+0.44,2.06,0.13,1.10,0.23,0,0,{yatay:true});
     box(disTas,x+w*0.27,h+0.85,z-0.73,0.68,2.65,0.70);
-    box(disAhsap,x+w*0.27,h+2.18,z-0.73,0.82,0.14,0.84);
+    box(disKiris,x+w*0.27,h+2.18,z-0.73,0.82,0.14,0.84,0,0,0,{yatay:true});
     cyl(disTas,x+w*0.27,h+2.42,z-0.73,0.13,0.16,0.36,10);
-    ridge(x,h,z,w+(levels-1)*0.36,d+(levels-1)*0.36,levels===2?disSiva:disAhsap);
+    ridge(x,h,z,w+(levels-1)*0.36,d+(levels-1)*0.36,levels===2?disSiva:disKiris);
   }
 
   // Ön ve çevre köy evleri (Bakkal, Yanık Ev ve Mezarlık yerleri açık bırakılır)
@@ -257,7 +268,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     cyl,
     mesh,
     block,
-    ridge:(x,y,z,w,d)=>ridge(x,y,z,w,d,disAhsap),
+    ridge:(x,y,z,w,d)=>ridge(x,y,z,w,d,disKiris),
     tabelaUret,
     registerMat,
     registerTex
@@ -276,7 +287,8 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     registerMat,
     disTas,
     disTuglaSiva,
-    disAhsap
+    disKiris,
+    disPencere
   });
 
   const yanikEv=yanikEvKur({
@@ -304,9 +316,9 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   });
 
   // Müfettişlik çıkışı ön sol sundurma direği ve eşik
-  box(disAhsap,-2.35,1.52,14.22,0.22,3.04,0.22);
-  box(disAhsap,-1.25,2.72,14.22,2.40,0.18,0.20);
-  box(disAhsap,-2.05,2.44,14.22,0.12,0.68,0.12,0,0,0.78);
+  box(disKiris,-2.35,1.52,14.22,0.22,3.04,0.22);
+  box(disKiris,-1.25,2.72,14.22,2.40,0.18,0.20,0,0,0,{yatay:true});
+  box(disKiris,-2.05,2.44,14.22,0.12,0.68,0.12,0,0,0.78);
   box(disTas,0,0.03,14.78,1.72,0.06,0.52);
 
   // Sıcak sokak pencere ışıkları
@@ -326,10 +338,10 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   cyl(mats.kuyuSuyu,wx,0.72,wz,0.88,0.88,0.05,32);
 
   for(const s of [-1,1]){
-    box(disAhsap,wx+s*1.04,1.68,wz,0.16,2.45,0.16);
-    box(disAhsap,wx+s*0.86,2.48,wz,0.10,0.52,0.10,0,0,s*0.72);
+    box(disKiris,wx+s*1.04,1.68,wz,0.16,2.45,0.16);
+    box(disKiris,wx+s*0.86,2.48,wz,0.10,0.52,0.10,0,0,s*0.72);
   }
-  ridge(wx,2.80,wz,2.45,1.62,disAhsap);
+  ridge(wx,2.80,wz,2.45,1.62,disKiris);
 
   // Dönen çıkrık tamburu ve demir kol
   const crankGroup=new T.Group();
@@ -343,7 +355,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     crankGroup.add(o);
     return o;
   }
-  cMesh(new T.CylinderGeometry(0.085,0.085,2.24,14),disAhsap,0,0,0,pi/2);
+  cMesh(new T.CylinderGeometry(0.085,0.085,2.24,14),disKiris,0,0,0,pi/2);
   cMesh(new T.CylinderGeometry(0.105,0.105,0.36,14),mats.ip,0,0,0,pi/2);
   cMesh(new T.BoxGeometry(0.22,0.04,0.04),dark,1.20,0,0);
   cMesh(new T.BoxGeometry(0.04,0.22,0.04),dark,1.30,-0.10,0);
@@ -356,7 +368,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   const ropeDrop=new T.Mesh(new T.CylinderGeometry(0.022,0.022,0.92,8),mats.ip);
   ropeDrop.position.set(0,1.52,0);
   bucketGroup.add(ropeDrop);
-  const bucketBody=new T.Mesh(new T.CylinderGeometry(0.18,0.14,0.28,14),disAhsap);
+  const bucketBody=new T.Mesh(new T.CylinderGeometry(0.18,0.14,0.28,14),disCit);
   bucketBody.position.set(0,1.06,0);
   bucketBody.castShadow=true;
   const bucketHoop=new T.Mesh(new T.CylinderGeometry(0.185,0.185,0.03,14),dark);
@@ -385,25 +397,33 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   cyl(disTas,mx,10.2,mz,1.26,0.74,0.72,16);
   cyl(disSiva,mx,12.2,mz,0.58,0.65,4.0,16);
   for(let i=0;i<18;i++){
-    cyl(disAhsap,mx+1.1*Math.cos(i*pi/9),10.89,mz+1.1*Math.sin(i*pi/9),0.04,0.04,0.84,6);
+    cyl(disKiris,mx+1.1*Math.cos(i*pi/9),10.89,mz+1.1*Math.sin(i*pi/9),0.04,0.04,0.84,6);
   }
-  cyl(disAhsap,mx,11.3,mz,1.24,1.24,0.12,16);
+  cyl(disKiris,mx,11.3,mz,1.24,1.24,0.12,16);
   cyl(roof,mx,15.8,mz,0.03,0.82,3.4,16);
   cyl(mats.pirinc,mx,17.85,mz,0.025,0.05,0.8,8);
 
-  // --- ÇİTLER (yeni girilebilir kapıların önü açık) ---
+  // --- ÇİTLER (yeni girilebilir kapıların önü açık, ayrı eskitilmiş çam çit dokusu) ---
   for(const [s,z] of [[-1,7.3],[-1,18],[1,18],[1,-7],[1,-16]]){
     const x=s*3.15;
-    block(x,z,0.18,5.0);
-    for(let i=0;i<12;i++){
-      box(disAhsap,x,0.48,z-2.4+i*0.43,0.10,0.88+rand()*0.44,0.30,(rand()-0.5)*0.12,(rand()-0.5)*0.08);
+    block(x,z,0.20,5.2);
+    for(const pz of [z-2.55,z+2.55]){
+      box(disCit,x,0.62,pz,0.16,1.24,0.16,0,0,0,{tile:1.5});
     }
-    for(const y of [0.32,0.78])box(disAhsap,x-s*0.09,y,z,0.09,0.11,5.2);
+    for(let i=0;i<12;i++){
+      const pz=z-2.32+i*0.42;
+      const ph=0.86+rand()*0.34;
+      box(disCit,x,ph*0.5-0.02,pz,0.065,ph,0.26,(rand()-0.5)*0.08,(rand()-0.5)*0.05,0,{tile:1.5,uOff:i*0.29});
+      for(const ny of [0.32,0.78]){
+        box(dark,x-s*0.116,ny,pz,0.016,0.026,0.026);
+      }
+    }
+    for(const y of [0.32,0.78])box(disCit,x-s*0.075,y,z,0.075,0.11,5.2,0,0,0,{tile:1.5,yatay:true});
   }
 
   // --- MEYDAN LEVHASI (SARIKUYU) ---
-  box(disAhsap,-2.88,0.88,8.76,0.14,1.76,0.14);
-  box(disAhsap,-2.85,1.60,8.85,1.74,0.48,0.10,0,0.38);
+  box(disCit,-2.88,0.88,8.76,0.14,1.76,0.14,0,0,0,{tile:1.5});
+  box(disCit,-2.85,1.60,8.85,1.74,0.48,0.10,0,0.38,0,{tile:1.5,yatay:true});
   const signMat=tabelaUret('SARIKUYU',{stil:'tahta'});
   const signMesh=mesh(new T.PlaneGeometry(1.66,0.42),signMat,-2.830,1.60,8.902);
   signMesh.rotation.y=0.38;
@@ -413,9 +433,9 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   // --- TELGRAF DİREKLERİ VE SARKAN TELLER ---
   for(let z=-22;z<=22;z+=11){
     const x=-3.36;
-    cyl(disAhsap,x,3.7,z,0.085,0.16,7.4,10);
+    cyl(disCit,x,3.7,z,0.085,0.16,7.4,10);
     block(x,z,0.28,0.28);
-    box(disAhsap,x,7.0,z,1.84,0.13,0.15);
+    box(disKiris,x,7.0,z,1.84,0.13,0.15,0,0,0,{yatay:true});
     box(dark,x-0.42,6.78,z,0.52,0.04,0.04,0,0,0.62);
     box(dark,x+0.42,6.78,z,0.52,0.04,0.04,0,0,-0.62);
     for(const dx of [-0.72,0,0.72]){

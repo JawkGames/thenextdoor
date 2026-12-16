@@ -156,56 +156,31 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
   }
 
   // --- Prosedürel 512px yüksek detaylı yüzey dokuları ---
-  function buildWalnutDesk(){
-    const [c,ctx]=makeCanvas(512,512);
-    ctx.fillStyle='#3b2315';
-    ctx.fillRect(0,0,512,512);
-    for(let y=0;y<512;y+=2){
-      for(let x=0;x<512;x+=4){
-        const fiber=Math.sin(y*0.65+Math.sin(x*0.025)*1.2)*0.5+0.5;
-        const micro=Math.sin(y*2.1+x*0.08)*0.5+0.5;
-        const n=hash2(x,y);
-        const r=Math.round(52+fiber*14+micro*6+n*7);
-        const g=Math.round(30+fiber*8+micro*3+n*4);
-        const b=Math.round(16+fiber*4+micro*2+n*3);
-        ctx.fillStyle=`rgb(${r},${g},${b})`;
-        ctx.fillRect(x,y,4,2);
-      }
-    }
-    // Eskitme lekeleri ve ince ahşap gözenek çizgileri
-    for(let i=0;i<280;i++){
-      const x=hash2(i,1)*512,y=hash2(i,2)*512,w=16+hash2(i,3)*90;
-      ctx.fillStyle=i%3===0?'rgba(16,8,4,0.22)':'rgba(116,74,38,0.09)';
-      ctx.fillRect(x,y,w,1+hash2(i,4)*1.5);
-    }
-    return pbrFromCanvas(c,{strength:1.4,roughBase:0.50,roughVar:0.16,envMapIntensity:0.32,normalScale:0.45});
-  }
-
   function buildWainscot(){
     const [c,ctx]=makeCanvas(512,512);
-    ctx.fillStyle='#322014';
+    ctx.fillStyle='#2e1e13';
     ctx.fillRect(0,0,512,512);
     const cols=8,pw=512/cols;
     for(let k=0;k<cols;k++){
       const x0=k*pw;
-      const tone=0.84+hash2(k,17)*0.26;
+      const tone=0.88+hash2(k,17)*0.18;
       for(let y=0;y<512;y+=2){
-        const g=Math.sin(y*0.06+k*2.1)*0.5+0.5;
-        const n=hash2(k*31,y)*10;
-        ctx.fillStyle=`rgb(${Math.round((46+g*22+n)*tone)},${Math.round((29+g*14+n*0.7)*tone)},${Math.round((17+g*8+n*0.4)*tone)})`;
-        ctx.fillRect(x0+2,y,pw-4,2);
+        const g=Math.sin(y*0.18+k*1.7)*0.5+0.5;
+        const n=hash2(k*31,y)*8;
+        ctx.fillStyle=`rgb(${Math.round((46+g*10+n)*tone)},${Math.round((29+g*6+n*0.7)*tone)},${Math.round((17+g*4+n*0.4)*tone)})`;
+        ctx.fillRect(x0+1,y,pw-2,2);
       }
-      // Dil-oluk derin derz gölgesi
-      const grad=ctx.createLinearGradient(x0,0,x0+8,0);
-      grad.addColorStop(0,'rgba(8,4,2,0.92)');
-      grad.addColorStop(0.5,'rgba(18,10,5,0.45)');
+      // İnce dil-oluk derz çizgisi
+      const grad=ctx.createLinearGradient(x0,0,x0+5,0);
+      grad.addColorStop(0,'rgba(8,4,2,0.62)');
+      grad.addColorStop(0.5,'rgba(18,10,5,0.24)');
       grad.addColorStop(1,'rgba(0,0,0,0)');
       ctx.fillStyle=grad;
-      ctx.fillRect(x0,0,8,512);
-      ctx.fillStyle='rgba(8,4,2,0.88)';
-      ctx.fillRect(x0+pw-2,0,2,512);
+      ctx.fillRect(x0,0,5,512);
+      ctx.fillStyle='rgba(8,4,2,0.58)';
+      ctx.fillRect(x0+pw-1.5,0,1.5,512);
     }
-    return pbrFromCanvas(c,{strength:2.6,roughBase:0.74,roughVar:0.20,envMapIntensity:0.25,normalScale:0.82});
+    return pbrFromCanvas(c,{strength:1.8,roughBase:0.72,roughVar:0.18,envMapIntensity:0.25,normalScale:0.65});
   }
 
   function buildBrass(){
@@ -458,27 +433,6 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     }));
   }
 
-  function buildCharredWood(){
-    const [c,ctx]=makeCanvas(256,256);
-    ctx.fillStyle='#191412';
-    ctx.fillRect(0,0,256,256);
-    for(let y=0;y<256;y+=2){
-      for(let x=0;x<256;x+=4){
-        const crack=Math.sin(y*0.24+Math.sin(x*0.09)*2.5);
-        const n=hash2(x,y);
-        const v=Math.max(8,Math.round(24+crack*10+n*14));
-        ctx.fillStyle=`rgb(${v+3},${v},${Math.max(6,v-2)})`;
-        ctx.fillRect(x,y,4,2);
-      }
-    }
-    for(let i=0;i<36;i++){
-      const x=hash2(i,111)*256,y=hash2(i,112)*256;
-      ctx.fillStyle='rgba(7,5,4,0.85)';
-      ctx.fillRect(x,y,2,18+hash2(i,113)*34);
-    }
-    return pbrFromCanvas(c,{repeat:1.4,strength:2.8,roughBase:0.93,roughVar:0.10,envMapIntensity:0.22,normalScale:1.05});
-  }
-
   function buildGravestone(){
     const [c,ctx]=makeCanvas(256,256);
     ctx.fillStyle='#8c8a7e';
@@ -593,6 +547,10 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     siva:surface('damaged_plaster',0xb2a699,1,0.92,{normalScale:0.95,envMapIntensity:0.4}),
     zeminMese:surface('zemin_mese',0xb89674,1.6,1,{normalScale:1.05,envMapIntensity:0.45}),
     ahsap:surface('old_planks_02',0x6c4f3d,1,0.86,{normalScale:0.85,envMapIntensity:0.45}),
+    citAhsap:surface('cit_ahsap',0xbcb6aa,1,1,{normalScale:1.05,envMapIntensity:0.42}),
+    kapiAhsap:surface('kapi_ahsap',0xc2b2a2,1,1,{normalScale:1.0,envMapIntensity:0.45}),
+    pencereAhsap:surface('pencere_ahsap',0xbabcb5,1,1,{normalScale:0.95,envMapIntensity:0.44}),
+    kirisAhsap:surface('kiris_ahsap',0xa69b90,1,1,{normalScale:1.1,envMapIntensity:0.38}),
     cati:surface('clay_roof_tiles',0x694a3f,1,0.88,{normalScale:1.0,envMapIntensity:0.45}),
     tas:surface('old_stone_wall',0x8d877a,1,1,{normalScale:1.1,envMapIntensity:0.5}),
     komurTas:surface('old_stone_wall',0x423a35,1,1,{normalScale:1.25,envMapIntensity:0.25}),
@@ -601,10 +559,10 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     pasliDemir:surface('pasli_metal',0xc4b8ad,1,1,{normalScale:0.9,envMapIntensity:1.1}),
     koyuDemir:registerMat(new T.MeshStandardMaterial({color:0x1b1918,metalness:0.78,roughness:0.56,envMapIntensity:0.9})),
     demirParmaklik:registerMat(new T.MeshStandardMaterial({color:0x151618,metalness:0.82,roughness:0.48,envMapIntensity:0.85})),
-    yanikAhsap:buildCharredWood(),
+    yanikAhsap:surface('yanik_ahsap',0xa89f9a,1,1,{normalScale:1.25,envMapIntensity:0.24}),
     mezarTasi:buildGravestone(),
     kozMat:registerMat(new T.MeshStandardMaterial({color:0x2b0a04,emissive:0xff3b0a,emissiveIntensity:2.4,roughness:0.75})),
-    masaMese:buildWalnutDesk(),
+    masaMese:surface('mobilya_ceviz',0xc4b5a6,1,1,{normalScale:0.72,envMapIntensity:0.42}),
     lambri:buildWainscot(),
     pirinc:buildBrass(),
     deri:buildGreenLeather(),
@@ -621,6 +579,7 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     kirmiziRaptiye:registerMat(new T.MeshStandardMaterial({color:0x8e2420,roughness:0.45,metalness:0.18})),
     murekkepCam:registerMat(new T.MeshPhysicalMaterial({color:0x111518,roughness:0.1,metalness:0.05,clearcoat:1,clearcoatRoughness:0.08,envMapIntensity:1.4})),
     sogukCam:registerMat(new T.MeshPhysicalMaterial({color:0x101c24,roughness:0.16,metalness:0.1,clearcoat:0.8,envMapIntensity:1.1})),
+    kapiCam:registerMat(new T.MeshPhysicalMaterial({color:0x2a2219,emissive:0x42240c,emissiveIntensity:0.32,roughness:0.40,metalness:0.04,transparent:true,opacity:0.74,clearcoat:0.38,clearcoatRoughness:0.26,envMapIntensity:0.65})),
     kuyuSuyu:registerMat(new T.MeshPhysicalMaterial({color:0x05090d,roughness:0.06,metalness:0.15,clearcoat:1,envMapIntensity:1.5})),
     ip:registerMat(new T.MeshStandardMaterial({color:0x786245,roughness:0.95,metalness:0})),
     geceSkyTex:tex('gece',1,true),

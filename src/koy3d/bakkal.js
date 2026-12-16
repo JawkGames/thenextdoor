@@ -1,7 +1,8 @@
 import * as T from 'three';
 import {yagmurluCamMateryali} from './shaderler.js';
+import {worldBoxGeo} from './geometri.js';
 
-export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,disTas,disTuglaSiva,disAhsap}){
+export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,disTas,disTuglaSiva,disKiris,disPencere}){
   const minX=4.2,maxX=10.4,minZ=4.6,maxZ=10.6;
   const cx=(minX+maxX)*0.5,cz=(minZ+maxZ)*0.5;
   const w=maxX-minX,d=maxZ-minZ;
@@ -9,8 +10,8 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
 
   // Zemin, tavan, kirişler ve çatı
   box(mats.zeminMese,cx,0.03,cz,w,0.08,d);
-  box(disAhsap,cx,wallH+0.06,cz,w+0.36,0.14,d+0.36);
-  ridge(cx,wallH+0.14,cz,w,d,disAhsap);
+  box(disKiris,cx,wallH+0.06,cz,w+0.36,0.14,d+0.36,0,0,0,{yatay:true});
+  ridge(cx,wallH+0.14,cz,w,d,disKiris);
 
   // Arka (doğu), kuzey ve güney duvarları
   box(disTas,maxX,0.65,cz,0.24,1.30,d);
@@ -30,7 +31,7 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   box(mats.lambri,cx,0.56,minZ+0.14,w-0.2,1.08,0.08);
   box(mats.lambri,cx,0.56,maxZ-0.14,w-0.2,1.08,0.08);
   for(let z=minZ+0.9;z<maxZ;z+=1.4){
-    box(disAhsap,cx,wallH-0.10,z,w-0.1,0.18,0.16);
+    box(disKiris,cx,wallH-0.10,z,w-0.1,0.18,0.16,0,0,0,{yatay:true});
   }
 
   // Ön duvar (x = 4.2): Kapı (z = 7.6, genişlik 1.60m -> z∈[6.8, 8.4]) + vitrin penceresi (z = 5.65)
@@ -39,11 +40,11 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   box(disTuglaSiva,minX,2.20,9.5,0.22,1.85,2.2);
   block(minX,9.5,0.24,2.2);
 
-  // Kapı üstü lento ve duvar (z ∈ [6.8, 8.4])
+  // Kapı üstü lento ve söve (pencere/kiriş ahşabı, yatay damar)
   box(disTuglaSiva,minX,2.76,7.6,0.22,0.78,1.6);
-  box(disAhsap,minX,2.38,7.6,0.34,0.14,1.72);
-  box(disAhsap,minX,1.18,6.75,0.30,2.36,0.14);
-  box(disAhsap,minX,1.18,8.45,0.30,2.36,0.14);
+  box(disKiris,minX,2.38,7.6,0.34,0.14,1.72,0,0,0,{yatay:true});
+  box(disKiris,minX,1.18,6.75,0.30,2.36,0.14);
+  box(disKiris,minX,1.18,8.45,0.30,2.36,0.14);
 
   // Vitrin penceresi bölümü (z ∈ [4.6, 6.8])
   box(disTas,minX,0.54,5.7,0.24,1.08,2.2);
@@ -52,11 +53,11 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   box(disTas,minX,1.80,6.58,0.24,1.44,0.44);
   block(minX,5.7,0.24,2.2);
 
-  // Vitrin doğraması ve yağmurlu cam
-  box(mats.masaMese,minX,1.10,5.7,0.36,0.09,1.52);
-  box(mats.masaMese,minX,2.48,5.7,0.32,0.10,1.52);
-  for(const pz of [5.35,5.7,6.05])box(mats.masaMese,minX,1.79,pz,0.08,1.32,0.045);
-  for(const py of [1.54,2.04])box(mats.masaMese,minX,py,5.7,0.08,0.045,1.34);
+  // Vitrin doğraması (pencere ahşabı) ve yağmurlu cam
+  box(disPencere,minX,1.10,5.7,0.36,0.09,1.52,0,0,0,{tile:1.5,yatay:true});
+  box(disPencere,minX,2.48,5.7,0.32,0.10,1.52,0,0,0,{tile:1.5,yatay:true});
+  for(const pz of [5.35,5.7,6.05])box(disPencere,minX,1.79,pz,0.08,1.32,0.045,0,0,0,{tile:1.5});
+  for(const py of [1.54,2.04])box(disPencere,minX,py,5.7,0.08,0.045,1.34,0,0,0,{tile:1.5,yatay:true});
   const vitrinGlass=mesh(new T.PlaneGeometry(1.32,1.32),registerMat(yagmurluCamMateryali(uniforms)),minX-0.02,1.79,5.7);
   vitrinGlass.rotation.y=Math.PI/2;
   vitrinGlass.renderOrder=4;
@@ -64,11 +65,11 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   // Ön sundurma, basamak ve ARİF'İN BAKKALI · KÖY ODASI tabelası
   box(disTas,minX-0.36,0.05,7.6,0.68,0.10,1.86);
   for(const pz of [5.0,8.7]){
-    box(disAhsap,minX-0.78,1.36,pz,0.14,2.72,0.14);
+    box(disKiris,minX-0.78,1.36,pz,0.14,2.72,0.14);
     block(minX-0.78,pz,0.18,0.18);
   }
-  box(mats.cati,minX-0.46,2.78,6.85,1.08,0.12,4.2,0,0,0.24);
-  box(disAhsap,minX-0.82,2.78,6.85,0.08,0.36,3.4);
+  box(mats.cati,minX-0.46,2.78,6.85,1.08,0.12,4.2,0,0,0.24,{yatay:true});
+  box(disKiris,minX-0.82,2.78,6.85,0.08,0.36,3.4,0,0,0,{yatay:true});
   const signMat=tabelaUret('ARİF’İN BAKKALI  ·  KÖY ODASI',{stil:'tabela'});
   const signMesh=mesh(new T.PlaneGeometry(3.2,0.34),signMat,minX-0.865,2.78,6.85);
   signMesh.rotation.y=-Math.PI/2;
@@ -85,33 +86,53 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   const hinge=new T.Group();
   hinge.position.set(minX,0,6.82);
   scene.add(hinge);
-  function dPart(g,m,x,y,z){
-    const o=new T.Mesh(g,m);
+  function dPart(wP,hP,dP,m,x,y,z,uvOpts={}){
+    const o=new T.Mesh(worldBoxGeo(wP,hP,dP,{tile:1.4,...uvOpts}),m);
     o.position.set(x,y,z);
     o.castShadow=true;
     o.receiveShadow=true;
     hinge.add(o);
     return o;
   }
-  // Alt dolu ahşap kanat, yan kayıtlar, üst lento ve gerçek cam boşluğu (z ∈ [0.42, 1.14], y ∈ [1.46, 2.02])
-  dPart(new T.BoxGeometry(0.09,1.46,1.54),mats.lambri,0,0.73,0.78);
-  dPart(new T.BoxGeometry(0.09,0.34,1.54),mats.lambri,0,2.19,0.78);
-  dPart(new T.BoxGeometry(0.09,0.56,0.42),mats.lambri,0,1.74,0.21);
-  dPart(new T.BoxGeometry(0.09,0.56,0.40),mats.lambri,0,1.74,1.34);
-  for(const sx of [-0.05,0.05]){
-    dPart(new T.BoxGeometry(0.04,2.32,0.14),mats.masaMese,sx,1.18,0.08);
-    dPart(new T.BoxGeometry(0.04,2.32,0.14),mats.masaMese,sx,1.18,1.48);
-    dPart(new T.BoxGeometry(0.03,0.18,0.06),mats.pirinc,sx*1.5,1.06,1.38);
+  function dCyl(rT,rB,hC,m,x,y,z,rx=0,ry=0,rz=0){
+    const o=new T.Mesh(new T.CylinderGeometry(rT,rB,hC,12),m);
+    o.position.set(x,y,z);
+    o.rotation.set(rx,ry,rz);
+    o.castShadow=true;
+    hinge.add(o);
+    return o;
   }
-  // Kapı cam penceresi üstte + ince doğrama çıtası
-  dPart(new T.BoxGeometry(0.03,0.56,0.72),mats.sogukCam,0,1.74,0.78);
-  dPart(new T.BoxGeometry(0.06,0.56,0.035),mats.masaMese,0,1.74,0.78);
-  dPart(new T.BoxGeometry(0.06,0.035,0.72),mats.masaMese,0,1.74,0.78);
+  // Kesintisiz dünya UV hizalamalı meşe kapı kanadı + üst pencere boşluğu (z ∈ [0.42, 1.14], y ∈ [1.46, 2.02])
+  dPart(0.088,1.46,1.54,mats.kapiAhsap,0,0.73,0.78,{uOff:0,vOff:0});
+  dPart(0.088,0.34,1.54,mats.kapiAhsap,0,2.19,0.78,{uOff:0,vOff:2.02});
+  dPart(0.088,0.56,0.42,mats.kapiAhsap,0,1.74,0.21,{uOff:0,vOff:1.46});
+  dPart(0.088,0.56,0.40,mats.kapiAhsap,0,1.74,1.34,{uOff:1.14,vOff:1.46});
+  for(const sx of [-0.048,0.048]){
+    dPart(0.028,2.34,0.12,mats.masaMese,sx,1.18,0.08);
+    dPart(0.028,2.34,0.12,mats.masaMese,sx,1.18,1.48);
+    for(const py of [0.14,1.44,2.04,2.30]){
+      dPart(0.026,0.075,1.50,mats.masaMese,sx,py,0.78,{yatay:true});
+    }
+    // Pirinç kapı aynası, silindir mil ve kavranan kapı kolu
+    dPart(0.014,0.22,0.05,mats.pirinc,sx*1.2,1.06,1.40);
+    dCyl(0.012,0.012,0.048,mats.pirinc,sx*1.65,1.10,1.40,0,0,Math.PI/2);
+    dCyl(0.011,0.010,0.14,mats.pirinc,sx*2.10,1.10,1.34,Math.PI/2);
+  }
+  // Dövme demir menteşe lamaları
+  for(const hy of [0.42,2.08]){
+    for(const sx of [-0.056,0.056]){
+      dPart(0.016,0.052,0.40,mats.koyuDemir,sx,hy,0.22,{yatay:true});
+    }
+  }
+  // Kapı cam penceresi üstte: tozlu kehribar buzlu cam + boyalı pencere çıtaları
+  dPart(0.024,0.56,0.72,mats.kapiCam,0,1.74,0.78);
+  dPart(0.056,0.56,0.036,disPencere,0,1.74,0.78,{tile:1.5});
+  dPart(0.056,0.036,0.72,disPencere,0,1.74,0.78,{tile:1.5,yatay:true});
 
   // --- İÇ MEKÂN MOBİLYALARI ---
   // Uzun bakkal tezgâhı (x = 7.4, z = 6.95)
-  box(mats.masaMese,7.4,0.48,6.95,0.78,0.92,2.6);
-  box(mats.masaMese,7.36,0.97,6.95,0.92,0.08,2.74);
+  box(mats.masaMese,7.4,0.48,6.95,0.78,0.92,2.6,0,0,0,{tile:1.4});
+  box(mats.masaMese,7.36,0.97,6.95,0.92,0.08,2.74,0,0,0,{tile:1.4,yatay:true});
   block(7.4,6.95,0.85,2.7);
 
   // Tezgâh üstü: Arif'in Veresiye Defteri + pirinç terazi + tezgâh lambası
@@ -136,13 +157,13 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   scene.add(shopLight);
 
   // Tezgâh altı zula sandığı (x = 6.95, z = 7.7)
-  box(disAhsap,6.92,0.22,7.75,0.46,0.36,0.62,0,0.12);
+  box(disKiris,6.92,0.22,7.75,0.46,0.36,0.62,0,0.12,0,{yatay:true});
 
   // Doğu duvarı rafları + kavanozlar + un çuvalları
   box(mats.lambri,9.85,1.35,6.9,0.52,2.5,3.2);
   block(9.85,6.9,0.55,3.2);
   for(const ry of [0.85,1.42,1.98]){
-    box(mats.masaMese,9.62,ry,6.9,0.42,0.05,3.1);
+    box(mats.masaMese,9.62,ry,6.9,0.42,0.05,3.1,0,0,0,{tile:1.4,yatay:true});
     for(let k=0;k<6;k++){
       const jz=5.6+k*0.48;
       cyl(k%2?mats.murekkepCam:mats.pirinc,9.56,ry+0.13,jz,0.07,0.07,0.20,10);
@@ -172,8 +193,8 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   cyl(mats.pirinc,7.12,0.68,9.32,0.055,0.08,0.16,12); // demlik
   block(7.1,9.35,0.95,0.95);
   for(const [tx,tz] of [[6.2,9.35],[7.9,9.15],[7.15,10.05]]){
-    cyl(mats.lambri,tx,0.38,tz,0.19,0.19,0.06,12);
-    cyl(disAhsap,tx,0.19,tz,0.05,0.07,0.36,8);
+    cyl(mats.masaMese,tx,0.38,tz,0.19,0.19,0.06,12);
+    cyl(disKiris,tx,0.19,tz,0.05,0.07,0.36,8);
   }
 
   let doorOpen=false;

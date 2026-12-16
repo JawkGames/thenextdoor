@@ -3,11 +3,13 @@ import a from '../../varliklar/gorsel/portre/abdullah.webp';
 import b from '../../varliklar/gorsel/portre/fadime.webp';
 import c from '../../varliklar/gorsel/portre/arif.webp';
 import {yagmurluCamMateryali,hacimselIsikMateryali} from './shaderler.js';
+import {worldBoxGeo} from './geometri.js';
 
 export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,registerTex}){
   const plaster=mats.tuglaSiva;
   const floorWood=mats.zeminMese;
-  const beamWood=mats.ahsap;
+  const beamWood=mats.kirisAhsap;
+  const winWood=mats.pencereAhsap;
   const lambri=mats.lambri;
   const walnut=mats.masaMese;
   const brass=mats.pirinc;
@@ -27,20 +29,20 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
 
   // Zemin ve tavan
   box(floorWood,0,0.02,18.5,6.0,0.08,7.0);
-  box(beamWood,0,3.30,18.5,6.46,0.16,7.38);
+  box(beamWood,0,3.30,18.5,6.46,0.16,7.38,0,0,0,{yatay:true});
   ridge(0,3.44,18.5,6.0,7.0);
 
   // Süpürgelikler
-  box(walnut,0,0.09,21.86,5.88,0.14,0.08);
+  box(walnut,0,0.09,21.86,5.88,0.14,0.08,0,0,0,{yatay:true});
   for(const s of [-1,1]){
-    box(walnut,2.87*s,0.09,18.5,0.08,0.14,6.9);
+    box(walnut,2.87*s,0.09,18.5,0.08,0.14,6.9,0,0,0,{yatay:true});
   }
 
   // Arka duvar (z = 22)
   box(plaster,0,1.65,22.0,6.0,3.30,0.22);
   block(0,22.0,6.0,0.22);
   box(lambri,0,0.58,21.86,5.9,1.08,0.08);
-  box(walnut,0,1.14,21.82,5.92,0.08,0.14);
+  box(walnut,0,1.14,21.82,5.92,0.08,0.14,0,0,0,{yatay:true});
   for(let x=-2.4;x<=2.4;x+=1.2){
     box(walnut,x,0.60,21.84,0.07,1.02,0.06);
   }
@@ -50,17 +52,17 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
     box(plaster,3.0*s,1.65,18.5,0.22,3.30,7.0);
     block(3.0*s,18.5,0.22,7.0);
     box(lambri,2.87*s,0.58,18.5,0.08,1.08,6.94);
-    box(walnut,2.82*s,1.14,18.5,0.14,0.08,6.96);
+    box(walnut,2.82*s,1.14,18.5,0.14,0.08,6.96,0,0,0,{yatay:true});
     for(let z=15.7;z<=21.5;z+=1.15){
       box(walnut,2.85*s,0.60,z,0.06,1.02,0.07);
     }
     // Ön köşe dikey ahşap dikmeleri
-    box(walnut,2.78*s,1.64,15.16,0.18,3.26,0.20);
+    box(beamWood,2.78*s,1.64,15.16,0.18,3.26,0.20);
   }
 
   // Tavan kirişleri + dövme demir köşe köşebentleri
   for(let z=15.55;z<22.0;z+=1.52){
-    box(beamWood,0,3.12,z,6.0,0.22,0.18);
+    box(beamWood,0,3.12,z,6.0,0.22,0.18,0,0,0,{yatay:true});
     for(const s of [-1,1]){
       box(iron,2.72*s,3.02,z,0.26,0.05,0.21);
       box(iron,2.86*s,2.88,z,0.06,0.26,0.21);
@@ -87,25 +89,25 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
     block(x,15.0,2.3,0.22);
     box(plaster,x,0.55,15.0,2.3,1.10,0.22);
     box(lambri,x,0.56,15.10,2.24,1.06,0.06);
-    box(walnut,x,1.10,15.12,2.26,0.08,0.14);
+    box(walnut,x,1.10,15.12,2.26,0.08,0.14,0,0,0,{yatay:true});
     box(plaster,x,2.94,15.0,2.3,0.62,0.22);
 
-    // Pencere söveleri, denizlik ve cam kayıtları (3x4 ızgara)
+    // Pencere söveleri, denizlik ve cam kayıtları (eskitilmiş boyalı pencere ahşabı)
     for(const k of [-1,1]){
       box(plaster,x+k*0.93,1.87,15.0,0.44,1.58,0.22);
-      box(walnut,x+k*0.72,1.87,15.0,0.11,1.62,0.32);
-      box(walnut,x,1.87+k*0.78,15.0,1.64,0.12,0.38);
+      box(winWood,x+k*0.72,1.87,15.0,0.11,1.62,0.32,0,0,0,{tile:1.5});
+      box(winWood,x,1.87+k*0.78,15.0,1.64,0.12,0.38,0,0,0,{tile:1.5,yatay:true});
     }
-    box(walnut,x,1.10,15.04,1.72,0.09,0.44); // derin pencere denizliği
-    for(const j of [-0.36,0,0.36])box(walnut,x+j,1.87,15.0,0.045,1.48,0.09);
-    for(const py of [1.48,1.87,2.26])box(walnut,x,py,15.0,1.46,0.045,0.09);
+    box(winWood,x,1.10,15.04,1.72,0.09,0.44,0,0,0,{tile:1.5,yatay:true}); // derin pencere denizliği
+    for(const j of [-0.36,0,0.36])box(winWood,x+j,1.87,15.0,0.045,1.48,0.09,0,0,0,{tile:1.5});
+    for(const py of [1.48,1.87,2.26])box(winWood,x,py,15.0,1.46,0.045,0.09,0,0,0,{tile:1.5,yatay:true});
 
     // Yağmur damlalı şeffaf cam
     const glass=mesh(new T.PlaneGeometry(1.42,1.46),rainGlassMat,x,1.87,15.02);
     glass.renderOrder=4;
 
     // Pencere kapı sövesi yanları
-    box(walnut,s*0.72,1.25,15.0,0.15,2.50,0.34);
+    box(walnut,s*0.72,1.25,15.0,0.15,2.50,0.34,0,0,0,{tile:1.5});
 
     // Pencereden içeri süzülen soğuk ay ışığı dolgusu ve hafif hacimsel hüzme
     const winFill=new T.PointLight(0x5282b8,2.1,5.2,1.8);
@@ -119,34 +121,50 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
 
   // Kapı üstü duvar ve MÜFETTİŞLİK tabelası
   box(plaster,0,2.88,15.0,1.42,0.82,0.22);
-  box(walnut,0,2.46,15.0,1.68,0.17,0.36);
-  box(walnut,0,2.78,15.09,1.22,0.32,0.05);
+  box(walnut,0,2.46,15.0,1.68,0.17,0.36,0,0,0,{tile:1.5,yatay:true});
+  box(walnut,0,2.78,15.09,1.22,0.32,0.05,0,0,0,{tile:1.5,yatay:true});
   placeLabel('MÜFETTİŞLİK','emaye',1.12,0.25,0,2.78,15.125);
 
-  // Dışarı açılan kasetli meşe kapı (menteşe x=-0.65, z=15)
+  // Dışarı açılan kasetli koyu meşe kapı (menteşe x=-0.65, z=15)
   const hinge=new T.Group();
   scene.add(hinge);
   hinge.position.set(-0.65,0,15.0);
-  function doorPart(m,x,y,z,w,h,d){
-    const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);
+  function doorPart(m,x,y,z,w,h,d,uvOpts={}){
+    const o=new T.Mesh(worldBoxGeo(w,h,d,{tile:1.4,...uvOpts}),m);
     o.castShadow=true;
     o.receiveShadow=true;
     o.position.set(x,y,z);
     hinge.add(o);
     return o;
   }
-  doorPart(lambri,0.65,1.22,0,1.30,2.42,0.088);
+  function doorCyl(m,x,y,z,rT,rB,h,rx=0,ry=0,rz=0){
+    const o=new T.Mesh(new T.CylinderGeometry(rT,rB,h,12),m);
+    o.castShadow=true;
+    o.receiveShadow=true;
+    o.position.set(x,y,z);
+    o.rotation.set(rx,ry,rz);
+    hinge.add(o);
+    return o;
+  }
+  doorPart(mats.kapiAhsap,0.65,1.22,0,1.30,2.42,0.088);
   for(const s of [-1,1]){
     for(const x of [0.10,0.65,1.20])doorPart(walnut,x,1.22,s*0.052,0.12,2.40,0.036);
-    for(const y of [0.16,1.08,2.28])doorPart(walnut,0.65,y,s*0.056,1.28,0.14,0.042);
-    // Anahtar aynası ve pirinç kapı kolu
-    doorPart(brass,1.16,1.06,s*0.086,0.08,0.26,0.025);
-    doorPart(brass,1.10,1.10,s*0.135,0.20,0.032,0.065);
+    for(const y of [0.16,1.08,2.28])doorPart(walnut,0.65,y,s*0.056,1.28,0.14,0.042,{yatay:true});
+    // İnce pirinç kilit aynası, silindir mil ve kavranan kapı kolu
+    doorPart(brass,1.16,1.06,s*0.072,0.052,0.22,0.014);
+    doorPart(iron,1.16,0.99,s*0.080,0.012,0.032,0.008);
+    doorCyl(brass,1.16,1.10,s*0.098,0.013,0.013,0.054,Math.PI/2);
+    doorCyl(brass,1.09,1.10,s*0.122,0.012,0.011,0.15,0,0,Math.PI/2);
+    doorCyl(brass,1.02,1.10,s*0.122,0.014,0.014,0.016,0,0,Math.PI/2);
   }
-  // Dövme demir menteşe lamaları
+  // Dövme demir menteşe lamaları ve perçin başları
   for(const hy of [0.42,1.98]){
-    doorPart(iron,0.22,hy,0.062,0.42,0.055,0.022);
-    doorPart(iron,0.22,hy,-0.062,0.42,0.055,0.022);
+    for(const s of [-1,1]){
+      doorPart(iron,0.24,hy,s*0.068,0.44,0.056,0.018,{yatay:true});
+      for(const rx of [0.10,0.24,0.40]){
+        doorCyl(iron,rx,hy,s*0.079,0.010,0.010,0.012,Math.PI/2);
+      }
+    }
   }
 
   // --- MÜFETTİŞİN ÇALIŞMA MASASI (Sol orta plan) ---
