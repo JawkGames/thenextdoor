@@ -258,7 +258,7 @@ export function belgeUIOlustur(root,{ses,onModalChange}){
 
     govdeEl.innerHTML=doc.satirlar.map(s=>`<p>${s}</p>`).join('');
     modal.hidden=false;
-    ses('sayfa');
+    ses(isNew?'ipucu':'sayfa');
     onModalChange(true);
     closeBtn.focus();
   }

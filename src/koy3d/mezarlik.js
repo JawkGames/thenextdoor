@@ -139,7 +139,7 @@ export function mezarlikKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMa
       getLabel:()=>doorOpen?'E &ensp; Demir kapıyı kapat':'E &ensp; Mezarlık kapısını aç',
       onUse:({ses})=>{
         doorOpen=!doorOpen;
-        ses(doorOpen?'kapi-ac':'kapi-kapa');
+        ses(doorOpen?'demir-kapi-ac':'demir-kapi-kapa');
       }
     },
     {

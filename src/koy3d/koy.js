@@ -546,7 +546,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
       onUse:({ses,ui})=>{
         wellRaised=!wellRaised;
         wellCrankSpin=1.45;
-        ses('tahta');
+        ses('cikrik');
         ui.belgeAc('kuyu-centik');
       }
     },
@@ -565,7 +565,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
       minDot:0.65,
       getLabel:()=>'E &ensp; Kapıyı çal',
       onUse:({ses,ui})=>{
-        ses('tik',{tok:true});
+        ses('kapi-cal');
         ui.gozlemGoster('İçerideki perde hafifçe kıpırdadı ama sürgülü kapıyı kimse açmadı.');
       }
     },
@@ -576,7 +576,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
       minDot:0.65,
       getLabel:()=>'E &ensp; Kapıyı çal',
       onUse:({ses,ui})=>{
-        ses('tik',{tok:true});
+        ses('kapi-cal');
         ui.gozlemGoster('İçeriden boğuk bir öksürük ve kilit sesi geldi. "Gece kimseye kapı yok!"');
       }
     }

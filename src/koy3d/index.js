@@ -7,9 +7,10 @@ import {atmosferKur} from './atmosfer.js';
 import {renderSistemiKur} from './render.js';
 import {etkilesimKur} from './etkilesim.js';
 import {belgeUIOlustur} from './belgeUI.js';
+import {ses3dKur,yuzeyBul} from './ses3d.js';
 import './koy.css';
 
-export function koySahnesi({ses,cikis,ortam=()=>{}}){
+export function koySahnesi({cikis,ortam=()=>{}}){
   let cfg=ayarlariOku();
 
   const root=document.createElement('section');
@@ -17,7 +18,7 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
   root.innerHTML=`
     <div class="nisan" aria-hidden="true"></div>
     <div class="kapi" hidden>E &ensp; Kapıyı aç</div>
-    <div class="rehber">W A S D&ensp; Yürü&ensp; ·&ensp; Fare&ensp; Bak&ensp; ·&ensp; Shift&ensp; Koş&ensp; ·&ensp; E&ensp; Etkileşim&ensp; ·&ensp; J / Tab&ensp; Defter&ensp; ·&ensp; F&ensp; Gaz lambası&ensp; ·&ensp; Esc&ensp; Duraklat / Grafik</div>
+    <div class="rehber">W A S D&ensp; Yürü&ensp; ·&ensp; Fare&ensp; Bak&ensp; ·&ensp; Shift&ensp; Yavaş yürü&ensp; ·&ensp; E&ensp; Etkileşim&ensp; ·&ensp; J / Tab&ensp; Defter&ensp; ·&ensp; F&ensp; Gaz lambası&ensp; ·&ensp; Esc&ensp; Duraklat / Grafik</div>
     <div class="dur" hidden>
       <div class="dur-kart">
         <small>SARIKUYU&ensp; /&ensp; 1943</small>
@@ -146,8 +147,11 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
     registerTex:dokuLib.registerTex
   });
 
+  const ses3d=ses3dKur();
+  const oyunSes=(tur,sec)=>ses3d.cal(tur,sec);
+
   const ui=belgeUIOlustur(root,{
-    ses,
+    ses:oyunSes,
     onModalChange:open=>{
       modalOpen=open;
       keys.clear();
@@ -162,7 +166,7 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
   const interact=etkilesimKur({
     camera,
     world,
-    ses,
+    ses:oyunSes,
     ui,
     hintEl:hint,
     reticleEl:reticle
@@ -219,6 +223,7 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
     uniforms.uTime.value=t;
 
     const p=camera.position,x=p.x,z=p.z;
+    const slow=keys.has('ShiftLeft')||keys.has('ShiftRight');
     if(!modalOpen){
       const down=k=>Number(keys.has(k));
       const keyYaw=(down('ArrowLeft')-down('ArrowRight'))*dt*1.8;
@@ -227,34 +232,49 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
 
       const dir=new T.Vector3(down('KeyD')-down('KeyA'),0,down('KeyS')-down('KeyW'));
       if(dir.lengthSq()>0)dir.normalize();
-      dir.applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(dt*(keys.has('ShiftLeft')?4.5:2.35));
+      const speed=slow?1.05:2.05;
+      dir.applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(dt*speed);
 
       if(world.free(x+dir.x,z))p.x+=dir.x;
       if(world.free(p.x,z+dir.z))p.z+=dir.z;
     }
 
     const inOffice=p.z>14.9&&p.z<22.1&&Math.abs(p.x)<3.1;
+    const inBakkal=p.x>=4.2&&p.x<=10.4&&p.z>=4.6&&p.z<=10.6;
+    const inYanik=p.x>=-11.4&&p.x<=-4.4&&p.z>=-9.2&&p.z<=-3.2;
+    const inMezarlik=p.x>=-12.6&&p.x<=-4.8&&p.z>=-20.0&&p.z<=-11.6;
     const indoors=world.indoorBoxes.some(b=>p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ);
-    if(inside!==indoors){
-      inside=indoors;
-      ortam(inside?'sorgu-odasi':'gece-koy',{gecis:1});
-    }
+    inside=indoors;
 
     world.update(t,dt);
 
+    const surface=yuzeyBul(p.x,p.z,world);
     const moved=Math.hypot(x-p.x,z-p.z);
     distance+=moved;
+    const stride=slow?0.86:0.94;
     if(distance>nextStep){
-      ses('adim');
-      nextStep=distance+0.84;
+      oyunSes('adim',{yuzey:surface,yavas:slow});
+      nextStep=distance+stride;
     }
     motion=T.MathUtils.damp(motion,moved>0?1:0,8,dt);
     const step=Math.sin(distance*3.74)*motion,bob=Math.cos(distance*7.48)*motion;
-    p.y=1.64+(inside?0.05:0)+0.025*bob+0.004*Math.sin(t*2);
+    const bobAmp=slow?0.011:0.021;
+    p.y=1.64+(inside?0.05:0)+bobAmp*bob+0.004*Math.sin(t*2);
 
     world.sky.position.copy(p);
 
     const indoorFactor=atmos.guncelle(t,dt,p,inside,inOffice?world.door.rotation.y:0.9,cfg);
+    ses3d.guncelle({
+      inside,
+      inBakkal,
+      inYanik,
+      inMezarlik,
+      surface,
+      rainEnabled:Boolean(cfg.yagmur),
+      doorOpen:inOffice?world.door.rotation.y>0.25:true,
+      indoorFactor,
+      dt
+    });
     const yawRate=yawDeltaAccum/Math.max(0.004,dt);
     yawDeltaAccum=0;
 
@@ -284,7 +304,8 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
       document.body.append(root);
       resize();
       lock();
-      ortam('sorgu-odasi',{gecis:1});
+      ortam('yok',{gecis:0.4});
+      ses3d.etkinlestir();
 
       listen(window,'resize',resize);
       listen(document,'pointerlockchange',()=>{
@@ -292,8 +313,15 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
         locked=document.pointerLockElement===pipeline.canvas;
         if(was&&!locked&&!modalOpen)stop();
       });
-      listen(pipeline.canvas,'click',()=>{if(!modalOpen)lock();});
-      listen(resume,'click',lock);
+      listen(pipeline.canvas,'pointerdown',()=>ses3d.etkinlestir());
+      listen(pipeline.canvas,'click',()=>{
+        ses3d.etkinlestir();
+        if(!modalOpen)lock();
+      });
+      listen(resume,'click',()=>{
+        ses3d.ayarYenile();
+        lock();
+      });
       listen(exit,'click',cikis);
       listen(window,'blur',stop);
 
@@ -306,6 +334,7 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
       listen(selScale,'change',()=>applyConfig({...cfg,kalite:'ozel',olcek:Number(selScale.value)}));
 
       listen(window,'keydown',e=>{
+        ses3d.etkinlestir();
         if(ui.isOpen()){
           if(e.code==='Escape'||e.code==='KeyJ'||e.code==='Tab'||(e.code==='KeyE'&&ui.isDocOpen())){
             e.preventDefault();
@@ -332,7 +361,7 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
         if(e.code==='KeyE'&&!e.repeat)interact.tetikle();
         if(e.code==='KeyF'&&!e.repeat){
           on=!on;
-          ses(on?'dugme':'ufle');
+          oyunSes(on?'fener-ac':'fener-kapa');
           atmos.setLampLightUpdate(on,cfg);
         }
       });
@@ -416,6 +445,12 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
             indoorFactor:atmos.getIndoorFactor(),
             ...pipeline.getStats()
           };
+        },
+        getAudioState(){
+          return ses3d.getAudioState();
+        },
+        renderStepOffline(yuzey,yavas=false){
+          return ses3d.renderStepOffline?.(yuzey,yavas)??null;
         }
       };
 
@@ -426,6 +461,7 @@ export function koySahnesi({ses,cikis,ortam=()=>{}}){
       delete globalThis.__koy3dDebug;
       events.abort();
       ui.temizle();
+      ses3d.temizle();
       pipeline.renderer.setAnimationLoop(null);
       if(document.pointerLockElement===pipeline.canvas)document.exitPointerLock();
       root.remove();

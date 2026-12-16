@@ -159,7 +159,7 @@ export function yanikEvKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMat
       getLabel:()=>doorOpen?'E &ensp; Yanık kapıyı ört':'E &ensp; Yanık ev kapısını it',
       onUse:({ses})=>{
         doorOpen=!doorOpen;
-        ses('tahta');
+        ses(doorOpen?'kapi-ac':'kapi-kapa');
       }
     },
     {

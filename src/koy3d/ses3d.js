@@ -1,0 +1,673 @@
+import {rng} from '../cekirdek/rastgele.js';
+import {gurultu,yankiDarbesi} from '../ses/uretec.js';
+
+const PATH_Z=u=>Math.sin((u-7)*0.23)*0.78;
+
+export function yuzeyBul(x,z,world=null){
+  const boxes=world?.indoorBoxes;
+  const inOffice=x>=-3.1&&x<=3.1&&z>=14.9&&z<=22.1;
+  const inBakkal=x>=4.2&&x<=10.4&&z>=4.6&&z<=10.6;
+  const inIndoorBox=boxes?boxes.some(b=>x>=b.minX&&x<=b.maxX&&z>=b.minZ&&z<=b.maxZ):false;
+  if(inOffice||inBakkal||inIndoorBox)return 'ahsap';
+
+  if(x>=-11.4&&x<=-4.4&&z>=-9.2&&z<=-3.2)return 'kul';
+
+  const onNorthSouth=Math.abs(z)<=27&&Math.abs(x-PATH_Z(z))<=2.38;
+  const onEastWest=Math.abs(x)<=27&&Math.abs(z+PATH_Z(x))<=2.38;
+  const nearSquare=Math.hypot(x,z)<=4.15;
+  if(onNorthSouth||onEastWest||nearSquare)return 'islak-tas';
+
+  return 'toprak';
+}
+
+const ADIM_PROF={
+  ahsap:{
+    fBase:68,
+    fDrop:38,
+    subGain:0.74,
+    thumpDur:0.145,
+    gritGain:0.13,
+    gritFreq:410,
+    gritQ:1.3,
+    gritDur:0.085,
+    resFreq:132,
+    resQ:2.2,
+    resGain:0.20,
+    lpCeiling:920,
+    lpFloor:230,
+    splashGain:0
+  },
+  'islak-tas':{
+    fBase:76,
+    fDrop:42,
+    subGain:0.68,
+    thumpDur:0.125,
+    gritGain:0.18,
+    gritFreq:960,
+    gritQ:1.1,
+    gritDur:0.095,
+    resFreq:205,
+    resQ:1.5,
+    resGain:0.12,
+    lpCeiling:1320,
+    lpFloor:300,
+    splashGain:0.09
+  },
+  kul:{
+    fBase:62,
+    fDrop:32,
+    subGain:0.62,
+    thumpDur:0.155,
+    gritGain:0.21,
+    gritFreq:1120,
+    gritQ:0.9,
+    gritDur:0.125,
+    resFreq:142,
+    resQ:1.1,
+    resGain:0.10,
+    lpCeiling:1380,
+    lpFloor:275,
+    splashGain:0
+  },
+  toprak:{
+    fBase:65,
+    fDrop:34,
+    subGain:0.69,
+    thumpDur:0.150,
+    gritGain:0.15,
+    gritFreq:660,
+    gritQ:1.0,
+    gritDur:0.105,
+    resFreq:118,
+    resQ:1.2,
+    resGain:0.12,
+    lpCeiling:980,
+    lpFloor:245,
+    splashGain:0
+  }
+};
+
+export function adimParametreleri(yuzey='toprak',yavas=false){
+  const p=ADIM_PROF[yuzey]??ADIM_PROF.toprak;
+  if(!yavas){
+    return {...p,gainScale:1.0,yavas:false,yuzey:ADIM_PROF[yuzey]?yuzey:'toprak'};
+  }
+  return {
+    ...p,
+    subGain:Number((p.subGain*0.56).toFixed(4)),
+    gritGain:Number((p.gritGain*0.44).toFixed(4)),
+    resGain:Number((p.resGain*0.50).toFixed(4)),
+    splashGain:Number((p.splashGain*0.40).toFixed(4)),
+    thumpDur:Number((p.thumpDur*1.16).toFixed(4)),
+    gritDur:Number((p.gritDur*1.12).toFixed(4)),
+    lpCeiling:Math.round(p.lpCeiling*0.72),
+    lpFloor:Math.round(p.lpFloor*0.80),
+    gainScale:0.52,
+    yavas:true,
+    yuzey:ADIM_PROF[yuzey]?yuzey:'toprak'
+  };
+}
+
+function ayarOku(settingsKey){
+  try{
+    const raw=globalThis.localStorage?.getItem(settingsKey);
+    if(!raw)return {ses:true,duzey:0.8};
+    const parsed=JSON.parse(raw);
+    return {
+      ses:parsed?.ses!==false,
+      duzey:typeof parsed?.duzey==='number'?Math.max(0,Math.min(1,parsed.duzey)):0.8
+    };
+  }catch{
+    return {ses:true,duzey:0.8};
+  }
+}
+
+function makeAudioBuffer(ctx,arrays){
+  const buf=ctx.createBuffer(arrays.length,arrays[0].length,ctx.sampleRate);
+  for(let ch=0;ch<arrays.length;ch++)buf.copyToChannel(arrays[ch],ch);
+  return buf;
+}
+
+export function synthesizeAdim(ctx,dest,t,yuzey,yavas,r,noiseBuf){
+  const p=adimParametreleri(yuzey,yavas);
+  const pitchVar=0.93+r()*0.14;
+
+  // Ana karanlık alçak geçiren zarf (topuk tıkırtısını tamamen keser)
+  const lp=ctx.createBiquadFilter();
+  lp.type='lowpass';
+  lp.frequency.setValueAtTime(p.lpCeiling,t);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(80,p.lpFloor),t+p.thumpDur);
+  lp.Q.value=0.7;
+
+  const bus=ctx.createGain();
+  bus.gain.setValueAtTime(p.gainScale,t);
+  bus.connect(lp);
+  lp.connect(dest);
+
+  // 1. Ökçe + taban ağırlık vuruşu (tok deri çizme hissi: 0ms ökçe, 55ms taban basışı)
+  for(const [off,freqMul,ampMul] of [[0,1.0,1.0],[0.054,0.86,0.64]]){
+    const st=t+off;
+    const osc=ctx.createOscillator();
+    const g=ctx.createGain();
+    osc.type='sine';
+    osc.frequency.setValueAtTime(p.fBase*pitchVar*freqMul,st);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(24,p.fDrop*pitchVar*freqMul),st+p.thumpDur*0.85);
+    g.gain.setValueAtTime(0.0001,st);
+    g.gain.linearRampToValueAtTime(p.subGain*ampMul,st+0.007);
+    g.gain.exponentialRampToValueAtTime(0.0001,st+p.thumpDur);
+    osc.connect(g);
+    g.connect(bus);
+    osc.start(st);
+    osc.stop(st+p.thumpDur+0.02);
+  }
+
+  // 2. Zemin gövde rezonansı (ahşap döşeme tınısı veya ıslak taş yankısı)
+  const resOsc=ctx.createOscillator();
+  const resG=ctx.createGain();
+  resOsc.type='triangle';
+  resOsc.frequency.setValueAtTime(p.resFreq*pitchVar,t);
+  resOsc.frequency.exponentialRampToValueAtTime(p.resFreq*0.72,t+0.11);
+  resG.gain.setValueAtTime(0.0001,t);
+  resG.gain.linearRampToValueAtTime(p.resGain,t+0.009);
+  resG.gain.exponentialRampToValueAtTime(0.0001,t+0.12);
+  resOsc.connect(resG);
+  resG.connect(bus);
+  resOsc.start(t);
+  resOsc.stop(t+0.14);
+
+  // 3. Yüzey sürtünmesi (çakıl, kül, ahşap lifi veya ıslak su tabakası)
+  if(noiseBuf){
+    const src=ctx.createBufferSource();
+    src.buffer=noiseBuf;
+    src.playbackRate.value=0.88+r()*0.24;
+    const bp=ctx.createBiquadFilter();
+    bp.type='bandpass';
+    bp.frequency.setValueAtTime(p.gritFreq*pitchVar,t);
+    bp.frequency.exponentialRampToValueAtTime(Math.max(180,p.gritFreq*0.58),t+p.gritDur);
+    bp.Q.value=p.gritQ;
+    const ng=ctx.createGain();
+    ng.gain.setValueAtTime(0.0001,t);
+    ng.gain.linearRampToValueAtTime(p.gritGain,t+0.010);
+    ng.gain.exponentialRampToValueAtTime(0.0001,t+p.gritDur);
+    src.connect(bp);
+    bp.connect(ng);
+    ng.connect(bus);
+    const offset=r()*Math.max(0,noiseBuf.duration-0.4);
+    src.start(t,offset,p.gritDur+0.03);
+
+    if(p.splashGain>0){
+      const sp=ctx.createBufferSource();
+      sp.buffer=noiseBuf;
+      const sbp=ctx.createBiquadFilter();
+      sbp.type='bandpass';
+      sbp.frequency.setValueAtTime(1080*pitchVar,t+0.025);
+      sbp.Q.value=1.8;
+      const sg=ctx.createGain();
+      sg.gain.setValueAtTime(0.0001,t+0.02);
+      sg.gain.linearRampToValueAtTime(p.splashGain,t+0.042);
+      sg.gain.exponentialRampToValueAtTime(0.0001,t+0.13);
+      sp.connect(sbp);
+      sbp.connect(sg);
+      sg.connect(bus);
+      sp.start(t+0.02,r()*Math.max(0,noiseBuf.duration-0.4),0.14);
+    }
+  }
+}
+
+export function ses3dKur({settingsKey='7d7k-ayar'}={}){
+  const AC=globalThis.AudioContext??globalThis.webkitAudioContext;
+  if(!AC){
+    return {
+      cal(){},
+      guncelle(){},
+      ayarYenile(){},
+      etkinlestir(){},
+      getAudioState:()=>({
+        supported:false,
+        state:'unsupported',
+        running:false,
+        masterGain:0,
+        surface:'toprak',
+        rainLevel:0,
+        windLevel:0,
+        stoveLevel:0,
+        lastStep:null,
+        active:false
+      }),
+      renderStepOffline:null,
+      temizle(){}
+    };
+  }
+
+  const r=rng(194311);
+  let ctx=null;
+  let master=null;
+  let dryBus=null;
+  let wetSend=null;
+  let reverbRet=null;
+  let bufs=null;
+  let amb=null;
+  let thunderTimer=12;
+  let crackleTimer=0.8;
+  let disposed=false;
+
+  const diag={
+    surface:'toprak',
+    rainLevel:0,
+    windLevel:0,
+    stoveLevel:0,
+    lastStep:null
+  };
+
+  function setupGraph(){
+    if(ctx||disposed)return;
+    ctx=new AC();
+    const sr=ctx.sampleRate;
+
+    master=ctx.createGain();
+    const ayar=ayarOku(settingsKey);
+    master.gain.value=ayar.ses?ayar.duzey:0;
+
+    const compressor=ctx.createDynamicsCompressor();
+    compressor.threshold.value=-14;
+    compressor.knee.value=18;
+    compressor.ratio.value=3.5;
+    compressor.attack.value=0.008;
+    compressor.release.value=0.18;
+
+    const lowShelf=ctx.createBiquadFilter();
+    lowShelf.type='lowshelf';
+    lowShelf.frequency.value=110;
+    lowShelf.gain.value=4.0;
+
+    dryBus=ctx.createGain();
+    dryBus.gain.value=0.88;
+
+    const convolver=ctx.createConvolver();
+    convolver.buffer=makeAudioBuffer(ctx,yankiDarbesi(sr,r,{sure:1.35,parlaklik:0.30,on:0.015}));
+
+    const wetLp=ctx.createBiquadFilter();
+    wetLp.type='lowpass';
+    wetLp.frequency.value=2100;
+
+    wetSend=ctx.createGain();
+    wetSend.gain.value=1.0;
+
+    reverbRet=ctx.createGain();
+    reverbRet.gain.value=0.34;
+
+    dryBus.connect(lowShelf);
+    wetSend.connect(convolver);
+    convolver.connect(wetLp);
+    wetLp.connect(reverbRet);
+    reverbRet.connect(lowShelf);
+
+    lowShelf.connect(compressor);
+    compressor.connect(master);
+    master.connect(ctx.destination);
+
+    bufs={
+      brown:makeAudioBuffer(ctx,[gurultu('kahverengi',sr*3,r),gurultu('kahverengi',sr*3,r)]),
+      pink:makeAudioBuffer(ctx,[gurultu('pembe',sr*3,r),gurultu('pembe',sr*3,r)]),
+      white:makeAudioBuffer(ctx,[gurultu('beyaz',sr*2,r),gurultu('beyaz',sr*2,r)])
+    };
+
+    // Sürekli gece yağmuru, rüzgar ve soba katmanları
+    const rainSrc=ctx.createBufferSource();
+    rainSrc.buffer=bufs.pink;
+    rainSrc.loop=true;
+    const rainHp=ctx.createBiquadFilter();
+    rainHp.type='highpass';
+    rainHp.frequency.value=140;
+    const rainLp=ctx.createBiquadFilter();
+    rainLp.type='lowpass';
+    rainLp.frequency.value=1850;
+    const rainGain=ctx.createGain();
+    rainGain.gain.value=0.0001;
+    rainSrc.connect(rainHp);
+    rainHp.connect(rainLp);
+    rainLp.connect(rainGain);
+    rainGain.connect(dryBus);
+    rainSrc.start();
+
+    const windSrc=ctx.createBufferSource();
+    windSrc.buffer=bufs.brown;
+    windSrc.loop=true;
+    const windBp=ctx.createBiquadFilter();
+    windBp.type='bandpass';
+    windBp.frequency.value=195;
+    windBp.Q.value=2.4;
+    const windLfo=ctx.createOscillator();
+    windLfo.frequency.value=0.11;
+    const windLfoGain=ctx.createGain();
+    windLfoGain.gain.value=75;
+    windLfo.connect(windLfoGain);
+    windLfoGain.connect(windBp.frequency);
+    const windGain=ctx.createGain();
+    windGain.gain.value=0.0001;
+    windSrc.connect(windBp);
+    windBp.connect(windGain);
+    windGain.connect(dryBus);
+    windGain.connect(wetSend);
+    windSrc.start();
+    windLfo.start();
+
+    const stoveSrc=ctx.createBufferSource();
+    stoveSrc.buffer=bufs.brown;
+    stoveSrc.loop=true;
+    const stoveLp=ctx.createBiquadFilter();
+    stoveLp.type='lowpass';
+    stoveLp.frequency.value=105;
+    const stoveGain=ctx.createGain();
+    stoveGain.gain.value=0.0001;
+    stoveSrc.connect(stoveLp);
+    stoveLp.connect(stoveGain);
+    stoveGain.connect(dryBus);
+    stoveSrc.start();
+
+    amb={rainHp,rainLp,rainGain,windBp,windGain,stoveGain,srcs:[rainSrc,windSrc,windLfo,stoveSrc]};
+  }
+
+  function etkinlestir(){
+    if(disposed)return;
+    setupGraph();
+    if(ctx&&ctx.state==='suspended')ctx.resume().catch(()=>{});
+  }
+
+  function ayarYenile(){
+    if(!ctx||!master)return;
+    const ayar=ayarOku(settingsKey);
+    master.gain.setTargetAtTime(ayar.ses?ayar.duzey:0,ctx.currentTime,0.04);
+  }
+
+  function spawnNoise(buf,t,dur,filterType,freqStart,freqEnd,q,gainPeak,wet=0.22,attack=0.01){
+    const src=ctx.createBufferSource();
+    src.buffer=buf;
+    src.playbackRate.value=0.92+r()*0.16;
+    const flt=ctx.createBiquadFilter();
+    flt.type=filterType;
+    flt.frequency.setValueAtTime(freqStart,t);
+    if(freqEnd!==freqStart){
+      flt.frequency.exponentialRampToValueAtTime(Math.max(40,freqEnd),t+dur);
+    }
+    flt.Q.value=q;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(gainPeak,t+attack);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    src.connect(flt);
+    flt.connect(g);
+    g.connect(dryBus);
+    if(wet>0){
+      const w=ctx.createGain();
+      w.gain.value=wet;
+      g.connect(w);
+      w.connect(wetSend);
+    }
+    src.start(t,r()*Math.max(0,buf.duration-0.5),dur+0.04);
+  }
+
+  function spawnTone(type,t,fStart,fEnd,dur,gainPeak,lpFreq=1400,wet=0.24,attack=0.008){
+    const osc=ctx.createOscillator();
+    osc.type=type;
+    osc.frequency.setValueAtTime(fStart,t);
+    if(fEnd!==fStart){
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20,fEnd),t+dur);
+    }
+    const flt=ctx.createBiquadFilter();
+    flt.type='lowpass';
+    flt.frequency.value=lpFreq;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(gainPeak,t+attack);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    osc.connect(flt);
+    flt.connect(g);
+    g.connect(dryBus);
+    if(wet>0){
+      const w=ctx.createGain();
+      w.gain.value=wet;
+      g.connect(w);
+      w.connect(wetSend);
+    }
+    osc.start(t);
+    osc.stop(t+dur+0.03);
+  }
+
+  function cal(tur,sec={}){
+    if(disposed)return;
+    etkinlestir();
+    if(!ctx||!bufs)return;
+    ayarYenile();
+
+    const t=ctx.currentTime+0.005;
+
+    if(tur==='adim'){
+      const yuzey=sec.yuzey||diag.surface||'toprak';
+      const yavas=Boolean(sec.yavas);
+      diag.lastStep={yuzey,yavas,t};
+      const stepOut=ctx.createGain();
+      stepOut.gain.value=0.92;
+      stepOut.connect(dryBus);
+      const stepWet=ctx.createGain();
+      stepWet.gain.value=yuzey==='islak-tas'||yuzey==='ahsap'?0.28:0.18;
+      stepOut.connect(stepWet);
+      stepWet.connect(wetSend);
+      synthesizeAdim(ctx,stepOut,t,yuzey,yavas,r,bufs.pink);
+      return;
+    }
+
+    if(tur==='kapi-ac'||tur==='kapi-kapa'){
+      const close=tur==='kapi-kapa';
+      // Ağır ahşap menteşe gıcırtısı + demir mandal tok sesi
+      spawnTone('sawtooth',t,close?135:108,close?84:162,0.44,0.12,320,0.34,0.03);
+      spawnNoise(bufs.pink,t,0.36,'bandpass',220,310,3.2,0.11,0.28,0.04);
+      const latchT=close?t+0.34:t;
+      spawnTone('sine',latchT,96,42,0.14,close?0.48:0.26,280,0.30,0.005);
+      spawnNoise(bufs.brown,latchT,0.12,'lowpass',460,180,0.8,close?0.34:0.18,0.24,0.004);
+      return;
+    }
+
+    if(tur==='demir-kapi-ac'||tur==='demir-kapi-kapa'){
+      const close=tur==='demir-kapi-kapa';
+      spawnTone('sawtooth',t,162,close?118:228,0.52,0.10,920,0.45,0.03);
+      spawnTone('triangle',t+0.02,284,210,0.46,0.08,1100,0.42,0.02);
+      spawnNoise(bufs.pink,t,0.45,'bandpass',760,520,2.8,0.12,0.40,0.03);
+      if(close){
+        spawnTone('sine',t+0.38,112,52,0.22,0.44,640,0.48,0.005);
+        spawnTone('triangle',t+0.38,318,290,0.32,0.12,950,0.50,0.005);
+      }
+      return;
+    }
+
+    if(tur==='kapi-cal'){
+      // Üç ağır eklem vuruşu — kalın meşe kapının boşluk rezonansı + gece yankısı
+      for(let i=0;i<3;i++){
+        const kt=t+i*0.245+(r()-0.5)*0.015;
+        spawnTone('sine',kt,134*(0.96+i*0.03),58,0.13,0.46,420,0.46,0.004);
+        spawnTone('triangle',kt,238,140,0.08,0.18,620,0.42,0.004);
+        spawnNoise(bufs.brown,kt,0.06,'bandpass',380,210,1.4,0.22,0.40,0.003);
+      }
+      return;
+    }
+
+    if(tur==='cekmece'){
+      spawnNoise(bufs.pink,t,0.28,'bandpass',310,230,1.6,0.18,0.24,0.02);
+      spawnTone('triangle',t+0.01,94,74,0.24,0.14,290,0.20,0.02);
+      spawnTone('sine',t+0.23,78,38,0.11,0.32,260,0.22,0.005);
+      return;
+    }
+
+    if(tur==='cikrik'){
+      // Ahşap çıkrık gıcırtıları + kuyu boşluğunda yankılanan kova şapırtısı
+      for(let i=0;i<4;i++){
+        const ct=t+i*0.145;
+        spawnTone('sawtooth',ct,104+i*8,82,0.11,0.11,360,0.36,0.015);
+        spawnNoise(bufs.pink,ct,0.10,'bandpass',280,220,2.2,0.11,0.32,0.01);
+      }
+      const sp=t+0.52;
+      spawnTone('sine',sp,145,62,0.26,0.34,420,0.68,0.01);
+      spawnNoise(bufs.pink,sp+0.02,0.44,'bandpass',720,340,1.2,0.24,0.68,0.025);
+      return;
+    }
+
+    if(tur==='fener-ac'||tur==='dugme'){
+      spawnTone('triangle',t,340,160,0.045,0.20,980,0.22,0.002);
+      spawnNoise(bufs.pink,t+0.018,0.18,'bandpass',310,540,1.1,0.15,0.28,0.02);
+      return;
+    }
+
+    if(tur==='fener-kapa'||tur==='ufle'){
+      spawnTone('triangle',t,220,125,0.04,0.16,740,0.20,0.002);
+      spawnNoise(bufs.brown,t+0.015,0.24,'bandpass',290,150,0.9,0.22,0.26,0.03);
+      return;
+    }
+
+    if(tur==='sayfa'){
+      spawnNoise(bufs.pink,t,0.17,'bandpass',920,1420,1.1,0.14,0.22,0.015);
+      spawnTone('sine',t,110,64,0.06,0.12,240,0.15,0.005);
+      return;
+    }
+
+    if(tur==='ipucu'){
+      // 1943 düşük viyolonsel-armonyum akoru (Re minör koyu tını)
+      for(const [freq,amp,delay] of [[73.42,0.24,0],[110.0,0.18,0.06],[174.61,0.12,0.14]]){
+        spawnTone('triangle',t+delay,freq,freq*0.996,1.35,amp,540,0.58,0.09);
+        spawnTone('sine',t+delay,freq*0.5,freq*0.498,1.45,amp*0.7,260,0.52,0.10);
+      }
+      spawnNoise(bufs.pink,t,0.16,'bandpass',840,1240,1.1,0.11,0.25,0.015);
+      return;
+    }
+
+    // 'tahta' | 'tik' ve genel ağır nesne etkileşimi
+    spawnTone('sine',t,112,48,0.12,0.38,340,0.32,0.004);
+    spawnNoise(bufs.brown,t,0.09,'bandpass',340,190,1.3,0.20,0.28,0.004);
+  }
+
+  function guncelle({
+    inside=false,
+    inBakkal=false,
+    inYanik=false,
+    inMezarlik=false,
+    surface='toprak',
+    rainEnabled=true,
+    doorOpen=true,
+    indoorFactor=0.5,
+    dt=0.016
+  }={}){
+    diag.surface=surface;
+    const rainFactor=rainEnabled?1:0;
+    const openLeak=doorOpen?1.0:0.25;
+    const targetRain=rainFactor*(inside?(0.065+0.075*(1-indoorFactor)*openLeak):0.24);
+    const targetRainLp=inside?(310+260*openLeak):1950;
+    const targetWind=inside?(0.03*openLeak):(inYanik||inMezarlik?0.18:0.11);
+    const targetStove=inBakkal?0.13:0;
+
+    diag.rainLevel=Number(targetRain.toFixed(4));
+    diag.windLevel=Number(targetWind.toFixed(4));
+    diag.stoveLevel=Number(targetStove.toFixed(4));
+
+    if(!ctx||!amb||ctx.state!=='running')return;
+    const now=ctx.currentTime;
+    amb.rainGain.gain.setTargetAtTime(Math.max(0.0001,targetRain),now,0.28);
+    amb.rainLp.frequency.setTargetAtTime(targetRainLp,now,0.28);
+    amb.windGain.gain.setTargetAtTime(Math.max(0.0001,targetWind),now,0.35);
+    amb.stoveGain.gain.setTargetAtTime(Math.max(0.0001,targetStove),now,0.30);
+
+    // Bakkal sobası köz çıtırtısı
+    if(inBakkal&&bufs){
+      crackleTimer-=dt;
+      if(crackleTimer<=0){
+        crackleTimer=0.45+r()*1.15;
+        spawnNoise(bufs.pink,now+0.01,0.045,'bandpass',620+r()*360,340,3.0,0.06+r()*0.05,0.24,0.002);
+      }
+    }
+
+    // Uzak fırtına gök gürültüsü (sadece yağmur varken seyrek düşük bas uğultusu)
+    if(rainEnabled&&bufs){
+      thunderTimer-=dt;
+      if(thunderTimer<=0){
+        thunderTimer=19+r()*16;
+        const rumbleAmp=inside?0.09:0.20;
+        spawnNoise(bufs.brown,now+0.05,2.7,'lowpass',115,48,0.8,rumbleAmp,0.62,0.55);
+      }
+    }
+  }
+
+  async function renderStepOffline(yuzey='ahsap',yavas=false){
+    const OAC=globalThis.OfflineAudioContext??globalThis.webkitOfflineAudioContext;
+    if(!OAC)return null;
+    const sr=44100;
+    const len=Math.round(sr*0.35);
+    const oac=new OAC(1,len,sr);
+    const or=rng(194399);
+    const pink=makeAudioBuffer(oac,[gurultu('pembe',sr,or)]);
+    synthesizeAdim(oac,oac.destination,0.01,yuzey,yavas,or,pink);
+    const rendered=await oac.startRendering();
+    const ch=rendered.getChannelData(0);
+
+    // Basit DFT ile <600Hz ve >2500Hz enerji oranı ölçümü
+    const n=Math.min(ch.length,4096);
+    let lowE=0,highE=0;
+    for(let k=1;k<n/2;k++){
+      const freq=(k*sr)/n;
+      if(freq>4500)break;
+      if(freq>=600&&freq<=2500)continue;
+      let re=0,im=0;
+      const w=(2*Math.PI*k)/n;
+      for(let i=0;i<n;i++){
+        const a=w*i;
+        re+=ch[i]*Math.cos(a);
+        im-=ch[i]*Math.sin(a);
+      }
+      const pwr=(re*re+im*im)/n;
+      if(freq<600)lowE+=pwr;
+      else highE+=pwr;
+    }
+    return {
+      yuzey,
+      yavas,
+      lowEnergy:lowE,
+      highEnergy:highE,
+      ratio:highE>0?lowE/highE:Infinity
+    };
+  }
+
+  return {
+    cal,
+    guncelle,
+    ayarYenile,
+    etkinlestir,
+    renderStepOffline,
+    getAudioState:()=>({
+      supported:true,
+      state:ctx?.state??'uninitialized',
+      running:ctx?.state==='running',
+      masterGain:master?.gain?.value??ayarOku(settingsKey).duzey,
+      surface:diag.surface,
+      rainLevel:diag.rainLevel,
+      windLevel:diag.windLevel,
+      stoveLevel:diag.stoveLevel,
+      lastStep:diag.lastStep,
+      active:!disposed
+    }),
+    temizle(){
+      disposed=true;
+      if(amb){
+        for(const s of amb.srcs){
+          try{s.stop();}catch{ /* zaten durduruldu */ }
+        }
+        amb=null;
+      }
+      if(ctx){
+        ctx.close().catch(()=>{});
+        ctx=null;
+      }
+      master=null;
+      dryBus=null;
+      wetSend=null;
+      reverbRet=null;
+      bufs=null;
+    }
+  };
+}

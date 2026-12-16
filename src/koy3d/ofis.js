@@ -430,7 +430,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
       onUse:({ses,ui})=>{
         if(!drawerOpen){
           drawerOpen=true;
-          ses('tahta');
+          ses('cekmece');
           ui.gozlemGoster('Çekmece gıcırdayarak açıldı; içinde 1936 tarihli mühürlü bir dosya var.');
         }else{
           ui.belgeAc('ofis-cekmece');
@@ -446,7 +446,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
       getLabel:()=>'E &ensp; Çekmeceyi kapat',
       onUse:({ses})=>{
         drawerOpen=false;
-        ses('tahta');
+        ses('cekmece');
       }
     }
   ];
