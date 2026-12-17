@@ -202,18 +202,19 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   stoveLight.position.set(sx-0.42,0.48,sz);
   scene.add(stoveLight);
 
-  // Yuvarlak çay masası, bakır sini, iki ince belli çay bardağı ve 3 ahşap tabure
-  cyl(mats.masaMese,7.1,0.56,9.35,0.52,0.52,0.06,20);
-  cyl(mats.masaMese,7.1,0.28,9.35,0.09,0.14,0.52,12);
-  cyl(mats.pirinc,7.1,0.60,9.35,0.34,0.32,0.02,20); // bakır sini
-  cyl(mats.pirinc,7.12,0.68,9.32,0.055,0.08,0.16,12); // demlik
+  // Yuvarlak çay masası, bakır sini, iki ince belli çay bardağı ve 3 ahşap tabure (sağ duvar köşesinde)
+  const mtX=5.15,mtZ=9.65;
+  cyl(mats.masaMese,mtX,0.56,mtZ,0.52,0.52,0.06,20);
+  cyl(mats.masaMese,mtX,0.28,mtZ,0.09,0.14,0.52,12);
+  cyl(mats.pirinc,mtX,0.60,mtZ,0.34,0.32,0.02,20); // bakır sini
+  cyl(mats.pirinc,mtX+0.02,0.68,mtZ-0.03,0.055,0.08,0.16,12); // demlik
   const teaGlassMat=registerMat(new T.MeshPhysicalMaterial({color:0x6d220a,roughness:0.12,metalness:0.05,transparent:true,opacity:0.86,clearcoat:1,envMapIntensity:1.1}));
-  for(const [gx,gz] of [[7.26,9.48],[6.94,9.20]]){
+  for(const [gx,gz] of [[mtX+0.16,mtZ+0.13],[mtX-0.16,mtZ-0.15]]){
     cyl(mats.kagit,gx,0.616,gz,0.042,0.032,0.012,14);
     mesh(new T.CylinderGeometry(0.026,0.021,0.075,14),teaGlassMat,gx,0.658,gz);
   }
-  block(7.1,9.35,0.95,0.95);
-  for(const [tx,tz] of [[6.2,9.35],[7.9,9.15],[7.15,10.05]]){
+  block(mtX,mtZ,0.95,0.95);
+  for(const [tx,tz] of [[mtX+0.80,mtZ],[mtX,mtZ-0.78],[mtX+0.64,mtZ-0.62]]){
     cyl(mats.masaMese,tx,0.38,tz,0.19,0.19,0.06,12);
     cyl(disKiris,tx,0.19,tz,0.05,0.07,0.36,8);
   }
