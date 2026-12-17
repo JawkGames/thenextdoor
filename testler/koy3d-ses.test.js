@@ -18,26 +18,39 @@ describe('3D Ses Motoru ve Yüzey Algısı (ses3d)',()=>{
     expect(yuzeyBul(-9.5,-15.6,sahteDunya)).toBe('toprak');
   });
 
-  it('adım parametreleri topuk tıkırtısı yerine tok alçak frekans profili üretir',()=>{
+  it('adım parametreleri iç mekan ahşap, dış mekan ıslak taş ve toprak için belirgin farklı profiller üretir',()=>{
+    const ahsap=adimParametreleri('ahsap',false);
+    const tas=adimParametreleri('islak-tas',false);
+    const toprak=adimParametreleri('toprak',false);
+    const kul=adimParametreleri('kul',false);
+
+    // İç mekan ahşap: en güçlü derin gövde vuruşu ve rezonans
+    expect(ahsap.subGain).toBeGreaterThan(tas.subGain);
+    expect(ahsap.subGain).toBeGreaterThan(toprak.subGain);
+    expect(ahsap.resGain).toBeGreaterThan(toprak.resGain*4);
+
+    // Dış mekan ıslak taş: kısa sert vuruş + belirgin su sıçraması
+    expect(tas.thumpDur).toBeLessThan(ahsap.thumpDur);
+    expect(tas.splashGain).toBeGreaterThan(0.25);
+    expect(tas.gritFreq).toBeGreaterThan(toprak.gritFreq);
+
+    // Dış mekan toprak: uzun çakıl/toprak ezilmesi, rezonanssız yumuşak basış
+    expect(toprak.gritDur).toBeGreaterThan(tas.gritDur*2);
+    expect(toprak.gritGain).toBeGreaterThan(ahsap.gritGain*3);
+    expect(toprak.splashGain).toBe(0);
+
     for(const yuzey of ['ahsap','toprak','islak-tas','kul']){
       const normal=adimParametreleri(yuzey,false);
       const yavas=adimParametreleri(yuzey,true);
-
       expect(normal.fBase).toBeLessThan(85);
       expect(normal.fDrop).toBeLessThan(50);
       expect(normal.gainScale).toBe(1);
-      if(yuzey==='ahsap'||yuzey==='toprak'){
-        expect(normal.lpCeiling).toBeLessThanOrEqual(1050);
-      }else{
-        expect(normal.lpCeiling).toBeLessThanOrEqual(1420);
-      }
-
       expect(yavas.yavas).toBe(true);
       expect(yavas.gainScale).toBeLessThan(0.6);
       expect(yavas.lpCeiling).toBeLessThan(normal.lpCeiling);
       expect(yavas.subGain).toBeLessThan(normal.subGain);
     }
-    expect(adimParametreleri('islak-tas',false).splashGain).toBeGreaterThan(0);
+    expect(kul.gritGain).toBeGreaterThan(ahsap.gritGain*2);
     expect(adimParametreleri('bilinmeyen',false).yuzey).toBe('toprak');
   });
 

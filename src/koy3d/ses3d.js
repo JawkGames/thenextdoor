@@ -38,51 +38,51 @@ const ADIM_PROF={
     splashGain:0
   },
   'islak-tas':{
-    fBase:76,
-    fDrop:42,
-    subGain:0.68,
-    thumpDur:0.125,
-    gritGain:0.18,
-    gritFreq:960,
-    gritQ:1.1,
-    gritDur:0.095,
-    resFreq:205,
-    resQ:1.5,
-    resGain:0.12,
-    lpCeiling:1320,
-    lpFloor:300,
-    splashGain:0.09
+    fBase:80,
+    fDrop:44,
+    subGain:0.38,
+    thumpDur:0.072,
+    gritGain:0.46,
+    gritFreq:1380,
+    gritQ:1.9,
+    gritDur:0.048,
+    resFreq:320,
+    resQ:2.8,
+    resGain:0.16,
+    lpCeiling:2400,
+    lpFloor:680,
+    splashGain:0.38
   },
   kul:{
-    fBase:62,
-    fDrop:32,
-    subGain:0.62,
-    thumpDur:0.155,
-    gritGain:0.21,
-    gritFreq:1120,
-    gritQ:0.9,
-    gritDur:0.125,
-    resFreq:142,
-    resQ:1.1,
-    resGain:0.10,
-    lpCeiling:1380,
-    lpFloor:275,
+    fBase:54,
+    fDrop:28,
+    subGain:0.30,
+    thumpDur:0.135,
+    gritGain:0.50,
+    gritFreq:1420,
+    gritQ:0.95,
+    gritDur:0.175,
+    resFreq:155,
+    resQ:1.0,
+    resGain:0.03,
+    lpCeiling:2100,
+    lpFloor:520,
     splashGain:0
   },
   toprak:{
-    fBase:65,
-    fDrop:34,
-    subGain:0.69,
-    thumpDur:0.150,
-    gritGain:0.15,
-    gritFreq:660,
-    gritQ:1.0,
-    gritDur:0.105,
-    resFreq:118,
-    resQ:1.2,
-    resGain:0.12,
-    lpCeiling:980,
-    lpFloor:245,
+    fBase:56,
+    fDrop:29,
+    subGain:0.34,
+    thumpDur:0.140,
+    gritGain:0.56,
+    gritFreq:620,
+    gritQ:0.85,
+    gritDur:0.195,
+    resFreq:96,
+    resQ:0.9,
+    resGain:0.02,
+    lpCeiling:1650,
+    lpFloor:380,
     splashGain:0
   }
 };
@@ -95,12 +95,12 @@ export function adimParametreleri(yuzey='toprak',yavas=false){
   return {
     ...p,
     subGain:Number((p.subGain*0.56).toFixed(4)),
-    gritGain:Number((p.gritGain*0.44).toFixed(4)),
+    gritGain:Number((p.gritGain*0.48).toFixed(4)),
     resGain:Number((p.resGain*0.50).toFixed(4)),
-    splashGain:Number((p.splashGain*0.40).toFixed(4)),
-    thumpDur:Number((p.thumpDur*1.16).toFixed(4)),
+    splashGain:Number((p.splashGain*0.42).toFixed(4)),
+    thumpDur:Number((p.thumpDur*1.14).toFixed(4)),
     gritDur:Number((p.gritDur*1.12).toFixed(4)),
-    lpCeiling:Math.round(p.lpCeiling*0.72),
+    lpCeiling:Math.round(p.lpCeiling*0.74),
     lpFloor:Math.round(p.lpFloor*0.80),
     gainScale:0.52,
     yavas:true,
@@ -131,12 +131,13 @@ function makeAudioBuffer(ctx,arrays){
 export function synthesizeAdim(ctx,dest,t,yuzey,yavas,r,noiseBuf){
   const p=adimParametreleri(yuzey,yavas);
   const pitchVar=0.93+r()*0.14;
+  const surface=p.yuzey;
 
-  // Ana karanlık alçak geçiren zarf (topuk tıkırtısını tamamen keser)
+  // Yüzeye özel ana alçak geçiren zarf
   const lp=ctx.createBiquadFilter();
   lp.type='lowpass';
   lp.frequency.setValueAtTime(p.lpCeiling,t);
-  lp.frequency.exponentialRampToValueAtTime(Math.max(80,p.lpFloor),t+p.thumpDur);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(120,p.lpFloor),t+Math.max(p.thumpDur,p.gritDur));
   lp.Q.value=0.7;
 
   const bus=ctx.createGain();
@@ -144,8 +145,10 @@ export function synthesizeAdim(ctx,dest,t,yuzey,yavas,r,noiseBuf){
   bus.connect(lp);
   lp.connect(dest);
 
-  // 1. Ökçe + taban ağırlık vuruşu (tok deri çizme hissi: 0ms ökçe, 55ms taban basışı)
-  for(const [off,freqMul,ampMul] of [[0,1.0,1.0],[0.054,0.86,0.64]]){
+  // 1. Ağırlık vuruşu (iç mekan ahşap tok basış; taşta sert kısa darbe; toprakta yumuşak emilen basış)
+  const attack=surface==='toprak'||surface==='kul'?0.018:surface==='islak-tas'?0.004:0.007;
+  const secondOff=surface==='islak-tas'?0.046:0.056;
+  for(const [off,freqMul,ampMul] of [[0,1.0,1.0],[secondOff,0.86,0.62]]){
     const st=t+off;
     const osc=ctx.createOscillator();
     const g=ctx.createGain();
@@ -153,7 +156,7 @@ export function synthesizeAdim(ctx,dest,t,yuzey,yavas,r,noiseBuf){
     osc.frequency.setValueAtTime(p.fBase*pitchVar*freqMul,st);
     osc.frequency.exponentialRampToValueAtTime(Math.max(24,p.fDrop*pitchVar*freqMul),st+p.thumpDur*0.85);
     g.gain.setValueAtTime(0.0001,st);
-    g.gain.linearRampToValueAtTime(p.subGain*ampMul,st+0.007);
+    g.gain.linearRampToValueAtTime(p.subGain*ampMul,st+attack);
     g.gain.exponentialRampToValueAtTime(0.0001,st+p.thumpDur);
     osc.connect(g);
     g.connect(bus);
@@ -161,55 +164,67 @@ export function synthesizeAdim(ctx,dest,t,yuzey,yavas,r,noiseBuf){
     osc.stop(st+p.thumpDur+0.02);
   }
 
-  // 2. Zemin gövde rezonansı (ahşap döşeme tınısı veya ıslak taş yankısı)
-  const resOsc=ctx.createOscillator();
-  const resG=ctx.createGain();
-  resOsc.type='triangle';
-  resOsc.frequency.setValueAtTime(p.resFreq*pitchVar,t);
-  resOsc.frequency.exponentialRampToValueAtTime(p.resFreq*0.72,t+0.11);
-  resG.gain.setValueAtTime(0.0001,t);
-  resG.gain.linearRampToValueAtTime(p.resGain,t+0.009);
-  resG.gain.exponentialRampToValueAtTime(0.0001,t+0.12);
-  resOsc.connect(resG);
-  resG.connect(bus);
-  resOsc.start(t);
-  resOsc.stop(t+0.14);
+  // 2. Zemin gövde rezonansı (ahşapta boşluklu döşeme tınısı, taşta kısa sert yankı, toprakta neredeyse yok)
+  if(p.resGain>0.03){
+    const resDur=surface==='islak-tas'?0.048:0.12;
+    const resOsc=ctx.createOscillator();
+    const resG=ctx.createGain();
+    resOsc.type='triangle';
+    resOsc.frequency.setValueAtTime(p.resFreq*pitchVar,t);
+    resOsc.frequency.exponentialRampToValueAtTime(p.resFreq*(surface==='islak-tas'?0.86:0.72),t+resDur);
+    resG.gain.setValueAtTime(0.0001,t);
+    resG.gain.linearRampToValueAtTime(p.resGain,t+(surface==='islak-tas'?0.003:0.009));
+    resG.gain.exponentialRampToValueAtTime(0.0001,t+resDur);
+    resOsc.connect(resG);
+    resG.connect(bus);
+    resOsc.start(t);
+    resOsc.stop(t+resDur+0.02);
+  }
 
-  // 3. Yüzey sürtünmesi (çakıl, kül, ahşap lifi veya ıslak su tabakası)
+  // 3. Yüzeye özgü doku katmanı
   if(noiseBuf){
-    const src=ctx.createBufferSource();
-    src.buffer=noiseBuf;
-    src.playbackRate.value=0.88+r()*0.24;
-    const bp=ctx.createBiquadFilter();
-    bp.type='bandpass';
-    bp.frequency.setValueAtTime(p.gritFreq*pitchVar,t);
-    bp.frequency.exponentialRampToValueAtTime(Math.max(180,p.gritFreq*0.58),t+p.gritDur);
-    bp.Q.value=p.gritQ;
-    const ng=ctx.createGain();
-    ng.gain.setValueAtTime(0.0001,t);
-    ng.gain.linearRampToValueAtTime(p.gritGain,t+0.010);
-    ng.gain.exponentialRampToValueAtTime(0.0001,t+p.gritDur);
-    src.connect(bp);
-    bp.connect(ng);
-    ng.connect(bus);
-    const offset=r()*Math.max(0,noiseBuf.duration-0.4);
-    src.start(t,offset,p.gritDur+0.03);
+    const startNoise=(st,dur,freqStart,freqEnd,q,gainPeak,att=0.008)=>{
+      const src=ctx.createBufferSource();
+      src.buffer=noiseBuf;
+      src.playbackRate.value=0.86+r()*0.28;
+      const bp=ctx.createBiquadFilter();
+      bp.type='bandpass';
+      bp.frequency.setValueAtTime(freqStart*pitchVar,st);
+      bp.frequency.exponentialRampToValueAtTime(Math.max(160,freqEnd*pitchVar),st+dur);
+      bp.Q.value=q;
+      const ng=ctx.createGain();
+      ng.gain.setValueAtTime(0.0001,st);
+      ng.gain.linearRampToValueAtTime(gainPeak,st+att);
+      ng.gain.exponentialRampToValueAtTime(0.0001,st+dur);
+      src.connect(bp);
+      bp.connect(ng);
+      ng.connect(bus);
+      src.start(st,r()*Math.max(0,noiseBuf.duration-0.45),dur+0.03);
+    };
 
-    if(p.splashGain>0){
-      const sp=ctx.createBufferSource();
-      sp.buffer=noiseBuf;
-      const sbp=ctx.createBiquadFilter();
-      sbp.type='bandpass';
-      sbp.frequency.setValueAtTime(1080*pitchVar,t+0.025);
-      sbp.Q.value=1.8;
-      const sg=ctx.createGain();
-      sg.gain.setValueAtTime(0.0001,t+0.02);
-      sg.gain.linearRampToValueAtTime(p.splashGain,t+0.042);
-      sg.gain.exponentialRampToValueAtTime(0.0001,t+0.13);
-      sp.connect(sbp);
-      sbp.connect(sg);
-      sg.connect(bus);
-      sp.start(t+0.02,r()*Math.max(0,noiseBuf.duration-0.4),0.14);
+    if(surface==='islak-tas'){
+      // Sert arnavut taşına ökçe + taban teması (iki kısa sert taş darbesi)
+      startNoise(t,0.042,p.gritFreq,820,p.gritQ,p.gritGain,0.003);
+      startNoise(t+0.046,0.048,p.gritFreq*0.82,660,1.6,p.gritGain*0.72,0.004);
+      // Islak taş yüzeyinden su sıçraması / şapırtı
+      if(p.splashGain>0){
+        startNoise(t+0.014,0.165,1850,640,1.15,p.splashGain,0.018);
+      }
+    }else if(surface==='toprak'){
+      // Nemli toprak / çakıl ezilmesi ve bot tabanının toprağa gömülme hışırtısı
+      startNoise(t,p.gritDur,p.gritFreq,310,p.gritQ,p.gritGain,0.022);
+      startNoise(t+0.028,0.165,1260,620,1.05,p.gritGain*0.62,0.020);
+      // İnce çakıl/toprak tanesi çıtırtıları
+      startNoise(t+0.042,0.055,1520,980,2.2,p.gritGain*0.28,0.005);
+      startNoise(t+0.095,0.065,1340,780,2.0,p.gritGain*0.24,0.006);
+    }else if(surface==='kul'){
+      // Kül ve kömürleşmiş enkaz ezilmesi + kuru çıtırtı
+      startNoise(t,p.gritDur,p.gritFreq,680,p.gritQ,p.gritGain,0.016);
+      startNoise(t+0.022,0.045,1950,1200,2.6,p.gritGain*0.36,0.004);
+      startNoise(t+0.072,0.052,1680,980,2.4,p.gritGain*0.30,0.004);
+    }else{
+      // İç mekan ahşap lifi sürtünmesi (mevcut sevilen sıcak ahşap karakteri)
+      startNoise(t,p.gritDur,p.gritFreq,p.gritFreq*0.58,p.gritQ,p.gritGain,0.010);
     }
   }
 }
