@@ -21,6 +21,19 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const walls=[],batches=new Map();
 
+  // Malzeme birleştirmesi yalnızca aynı hücre ve görünürlük katmanında.
+  const cell=(x,z)=>Math.floor(x/12)+','+Math.floor(z/12);
+  let layer=0;
+  function interior(id){
+    layer=id;
+    const first=scene.children.length;
+    return ()=>{
+      for(const child of scene.children.slice(first)){
+        child.traverse(o=>{if(o.isMesh||o.isPoints||o.isLine)o.layers.set(id);});
+      }
+      layer=0;
+    };
+  }
   function block(x,z,w,d){
     walls.push([x,z,w/2+0.29,d/2+0.29]);
   }
@@ -48,8 +61,9 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     ng.rotateY(ry);
     ng.rotateZ(rz);
     ng.translate(x,y,z);
-    if(!batches.has(m))batches.set(m,[]);
-    batches.get(m).push(ng);
+    const key=m.id+':'+layer+':'+cell(x,z);
+    if(!batches.has(key))batches.set(key,{m,layer,parts:[]});
+    batches.get(key).parts.push(ng);
   }
 
   function box(m,x,y,z,w,h,d,rx=0,ry=0,rz=0,uvOpts={}){
@@ -227,8 +241,10 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
           }
           panel(disPencere,0,0,0,1.20,1.58,0.14,0,{tile:1.5});
           panel(on?litMat:glass,0,0,0.08,0.96,1.32,0.04);
+          layer=3;
           panel(disPencere,0,0,0.12,0.065,1.40,0.06,0,{tile:1.5});
           for(const t of [-1,1])panel(disPencere,0,t*0.22,0.12,1.0,0.05,0.05,0,{tile:1.5,yatay:true});
+          layer=0;
           panel(disPencere,0,-0.78,0.10,1.44,0.12,0.34,0,{tile:1.5,yatay:true});
           if(!side){
             const ajar=(rand()-0.5)*0.32;
@@ -260,7 +276,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
 
   // --- GİRİLEBİLİR MEKÂNLAR ---
   const officeCtrl=office({
-    scene,
+    interior,scene,
     loader,
     mats,
     uniforms,
@@ -275,7 +291,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   });
 
   const bakkal=bakkalKur({
-    scene,
+    interior,scene,
     mats,
     uniforms,
     box,
@@ -491,7 +507,12 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   const grassMat=registerMat(new T.MeshStandardMaterial({color:0x3f3c26,roughness:0.86,side:T.DoubleSide}));
   ruzgarUygula(grassMat,uniforms);
 
-  const blades=[],needles=[];
+  const blades=new Map(),needles=new Map(),trunks=new Map();
+  function bucket(map,x,z){
+    const key=cell(x,z);
+    if(!map.has(key))map.set(key,[]);
+    return map.get(key);
+  }
   function tuft(buffer,x,y,z,r,h,count){
     for(let j=0;j<count;j++){
       const a=rand()*pi*2,b=Math.cos(a),c=Math.sin(a),w=r*(h<0?0.58:0.08+rand()*0.16);
@@ -505,17 +526,21 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     if(x>4.0&&x<10.6&&z>4.4&&z<10.8)continue;
     if(x>-11.6&&x<-4.2&&z>-9.4&&z<-3.0)continue;
     if(Math.abs(x-path(z))<1.85+rand()*0.55||Math.abs(z+path(x))<2.15)continue;
-    tuft(blades,x,0,z,0.14,0.09+rand()*0.36,7);
+    tuft(bucket(blades,x,z),x,0,z,0.14,0.09+rand()*0.36,7);
   }
 
   const barkMat=disAhsap;
+  let treeLevels;
   function branch(p,dir,r,n){
     const end=p.clone().add(dir);
     const mid=p.clone().lerp(end,0.5).add(new V((rand()-0.5)*dir.length()*0.16,dir.length()*0.06,(rand()-0.5)*dir.length()*0.16));
     const curve=new T.QuadraticBezierCurve3(p.clone(),mid,end.clone());
     const segs=n>3?6:4;
     const g=new T.TubeGeometry(curve,segs,r*0.76,n>3?7:5,false);
-    batch(g,barkMat);
+    // Uzak dallarda aynı eğri ve kalınlık, daha az yüzey.
+    const levels=treeLevels;
+    levels[0].push(g);
+    levels[1].push(new T.TubeGeometry(curve,2,r*.76,4,false));
     if(n>0){
       for(const side of [-1,1]){
         const spread=0.28+rand()*0.42;
@@ -530,27 +555,56 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   }
 
   for(const [tx,tz,leanX] of [[-3.85,2.2,0.55],[4.25,3.5,-0.52],[-4.1,-10.5,0.48],[3.8,13.6,-0.35],[-10.8,-1.2,0.4],[10.8,1.2,-0.4]]){
+    treeLevels=[[],[]];
     branch(new V(tx,0,tz),new V(leanX,2.95,(rand()-0.5)*0.5),0.27,5);
+    const lod=new T.LOD();
+    lod.position.set(tx,0,tz);
+    treeLevels.forEach((geos,i)=>{
+      const obj=new T.Mesh(mergeGeometries(geos).translate(-tx,0,-tz),barkMat);
+      obj.castShadow=obj.receiveShadow=true;
+      lod.addLevel(obj,i?22:0,.08);
+    });
+    scene.add(lod);
     block(tx,tz,0.44,0.44);
   }
 
   for(let j=0;j<145;j++){
     const a=j*2.4,r=25.5+rand()*19,x=Math.cos(a)*r,z=Math.sin(a)*r,h=5.2+rand()*8.5;
-    cyl(barkMat,x,h*0.42,z,0.05,0.26,h*0.84,6);
-    for(let i=1;i<9;i++)tuft(needles,x,h*(0.96-i*0.082),z,h*0.044*i,-h*0.18,11);
+    bucket(trunks,x,z).push([x,z,h]);
+    for(let i=1;i<9;i++)tuft(bucket(needles,x,z),x,h*(0.96-i*0.082),z,h*0.044*i,-h*0.18,11);
   }
 
-  for(const [points,m] of [[blades,grassMat],[needles,leafMat]]){
+  const trunkGeo=new T.CylinderGeometry(.05,.26,.84,6);
+  for(const group of trunks.values()){
+    const trees=new T.InstancedMesh(trunkGeo,barkMat,group.length);
+    group.forEach(([x,z,h],i)=>trees.setMatrixAt(i,new T.Matrix4().makeScale(1,h,1).setPosition(x,h*.42,z)));
+    trees.castShadow=trees.receiveShadow=true;
+    trees.computeBoundingSphere();
+    scene.add(trees);
+  }
+  for(const [groups,m] of [[blades,grassMat],[needles,leafMat]])for(const points of groups.values()){
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.Float32BufferAttribute(points,3));
     g.computeVertexNormals();
+    g.computeBoundingSphere();g.boundingSphere.radius+=.5;
     const o=mesh(g,m);
     o.receiveShadow=true;
   }
 
-  for(const [m,parts] of batches){
+  for(const {m,parts,layer:id} of batches.values()){
     const merged=mergeGeometries(parts);
     const obj=mesh(merged,m);
+    if(id===3){
+      merged.computeBoundingBox();
+      const p=merged.boundingBox.getCenter(new V());
+      const lod=new T.LOD();
+      lod.position.copy(p);
+      merged.translate(-p.x,-p.y,-p.z);
+      lod.addLevel(obj,0);
+      lod.addLevel(new T.Group(),39,.05);
+      scene.add(lod);
+    }else obj.layers.set(id);
+    merged.computeBoundingSphere();
     obj.castShadow=true;
     obj.receiveShadow=true;
     for(const g of parts)g.dispose();
@@ -641,7 +695,26 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     bakkal.indoorBox
   ];
 
-  function update(t,dt){
+  const localLights=scene.children.filter(o=>o.isPointLight&&o.distance>0&&o.visible)
+    .map(light=>({light,bounds:new T.Sphere(light.position,light.distance)}));
+  const frustum=new T.Frustum(),vp=new T.Matrix4();
+  const bounds=(...v)=>new T.Box3(new V(...v.slice(0,3)),new V(...v.slice(3)));
+  const officeFront=bounds(-3.2,0,14.6,3.2,3.4,15.45);
+  const shopFront=bounds(3.8,0,4.3,4.7,3.5,10.9);
+  const ashes=bounds(-12,-1,-10,-3,7,-2);
+  function update(t,dt,camera){
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    for(const item of localLights){
+      item.bounds.radius=item.light.distance+(item.light.visible?1.5:.25);
+      item.light.visible=frustum.intersectsSphere(item.bounds);
+    }
+    const {x,z}=camera.position;
+    // Pencere veya kapı kadrajdaysa tüm iç mekân korunur.
+    const showOffice=z<14.6?frustum.intersectsBox(officeFront):Math.abs(x)<3.4&&z<22.4;
+    const showShop=x<3.8?frustum.intersectsBox(shopFront):x<10.8&&z>4.25&&z<10.95;
+    camera.layers[showOffice?'enable':'disable'](1);
+    camera.layers[showShop?'enable':'disable'](2);
     const prevDoor=officeCtrl.hinge.rotation.y;
     const doorTarget=officeDoorOpen?pi/2:0;
     if(Math.abs(prevDoor-doorTarget)>0.001){
@@ -661,9 +734,9 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     const targetBucketY=wellRaised?0.42:0;
     bucketGroup.position.y=T.MathUtils.damp(bucketGroup.position.y,targetBucketY,4.5,dt);
 
-    officeCtrl.update(t,dt);
-    bakkal.update(t,dt);
-    yanikEv.update(t,dt);
+    if(showOffice)officeCtrl.update(t,dt);
+    bakkal.update(t,dt,showShop);
+    yanikEv.update(t,dt,frustum.intersectsBox(ashes));
     mezarlik.update(t,dt);
   }
 

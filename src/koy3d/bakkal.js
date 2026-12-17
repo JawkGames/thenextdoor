@@ -2,7 +2,7 @@ import * as T from 'three';
 import {yagmurluCamMateryali} from './shaderler.js';
 import {worldBoxGeo} from './geometri.js';
 
-export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,disTas,disTuglaSiva,disKiris,disPencere}){
+export function bakkalKur({interior,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,disTas,disTuglaSiva,disKiris,disPencere}){
   const minX=4.2,maxX=10.4,minZ=4.6,maxZ=10.6;
   const cx=(minX+maxX)*0.5,cz=(minZ+maxZ)*0.5;
   const w=maxX-minX,d=maxZ-minZ;
@@ -130,6 +130,7 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   dPart(0.056,0.036,0.72,disPencere,0,1.74,0.78,{tile:1.5,yatay:true});
 
   // --- İÇ MEKÂN MOBİLYALARI ---
+  const finish=interior(2);
   // Uzun bakkal tezgâhı (x = 7.4, z = 6.95)
   box(mats.masaMese,7.4,0.48,6.95,0.78,0.92,2.6,0,0,0,{tile:1.4});
   box(mats.masaMese,7.36,0.97,6.95,0.92,0.08,2.74,0,0,0,{tile:1.4,yatay:true});
@@ -223,12 +224,13 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   let bitisSesi=null;
   let shopLampOn=true;
 
-  function update(t,dt){
+  function update(t,dt,visible=true){
     const target=doorOpen?Math.PI*0.52:0;
     hinge.rotation.y=T.MathUtils.damp(hinge.rotation.y,target,6.5,dt);
     if(bitisSesi&&Math.abs(hinge.rotation.y-target)<0.018){
       bitisSesi();bitisSesi=null;
     }
+    if(!visible)return;
     const pulse=1+0.12*Math.sin(t*7.2)+0.08*Math.cos(t*13.1);
     stoveLight.intensity=4.6*pulse;
     mats.kozMat.emissiveIntensity=2.2*pulse;
@@ -291,6 +293,7 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
     }
   ];
 
+  finish();
   return {
     door:hinge,
     indoorBox:{minX,maxX,minZ,maxZ},

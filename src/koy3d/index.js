@@ -47,6 +47,10 @@ export function koySahnesi({cikis,ortam=()=>{}}){
               <input type="checkbox" data-ayar="yagmur">
             </label>
             <label class="ayar-satir">
+              <span>Dinamik çözünürlük</span>
+              <input type="checkbox" data-ayar="dinamik">
+            </label>
+            <label class="ayar-satir">
               <span>Çözünürlük Ölçeği</span>
               <select data-ayar="olcek">
                 <option value="1">1.0x</option>
@@ -73,6 +77,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
   const chkShadow=root.querySelector('[data-ayar="fenerGolge"]');
   const chkPost=root.querySelector('[data-ayar="post"]');
   const chkRain=root.querySelector('[data-ayar="yagmur"]');
+  const dynamicScale=root.querySelector('[data-ayar="dinamik"]');
   const selScale=root.querySelector('[data-ayar="olcek"]');
 
   const scene=new T.Scene();
@@ -181,6 +186,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
     chkShadow.checked=Boolean(cfg.fenerGolge);
     chkPost.checked=Boolean(cfg.post);
     chkRain.checked=Boolean(cfg.yagmur);
+    dynamicScale.checked=Boolean(cfg.dinamik);
     selScale.value=String(cfg.olcek);
   }
 
@@ -220,6 +226,8 @@ export function koySahnesi({cikis,ortam=()=>{}}){
     atmos.setLampLightUpdate(on,cfg);
   };
 
+  const lastShadow=new T.Vector3(1000,1000,1000);
+  let shadowTime=-1,shadowLayers=0;
   function stepSimulation(dt){
     t+=dt;
     uniforms.uTime.value=t;
@@ -261,7 +269,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
     const indoors=world.indoorBoxes.some(b=>p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ);
     inside=indoors;
 
-    world.update(t,dt);
+    world.update(t,dt,camera);
 
     const surface=yuzeyBul(p.x,p.z,world);
     const moved=Math.hypot(x-p.x,z-p.z);
@@ -296,6 +304,16 @@ export function koySahnesi({cikis,ortam=()=>{}}){
 
     lamp.update(t,dt,bob,step,yawRate*0.02,on,camera.aspect,indoorFactor);
     lamp.light.position.set(0.28+0.06*step,-0.34,-0.38).applyQuaternion(camera.quaternion).add(p);
+    // Alevin parlaklık değişimi gölge geometrisini değiştirmez.
+    const shadow=lamp.light.shadow;
+    shadow.autoUpdate=false;
+    if(on&&cfg.fenerGolge&&(shadow.needsUpdate||shadowLayers!==camera.layers.mask||
+       lastShadow.distanceToSquared(lamp.light.position)>.0004||t-shadowTime>.1)){
+      shadow.needsUpdate=true;
+      shadowTime=t;
+      shadowLayers=camera.layers.mask;
+      lastShadow.copy(lamp.light.position);
+    }
     uniforms.uLampPos.value.copy(lamp.light.position);
 
     if(modalOpen){
@@ -312,7 +330,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
     last=ms;
     if(!active||!ready)return;
     stepSimulation(dt);
-    pipeline.renderFrame(t);
+    pipeline.renderFrame(t,dt);
   }
 
   return {
@@ -347,6 +365,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
       listen(chkShadow,'change',()=>applyConfig({...cfg,kalite:'ozel',fenerGolge:chkShadow.checked}));
       listen(chkPost,'change',()=>applyConfig({...cfg,kalite:'ozel',post:chkPost.checked}));
       listen(chkRain,'change',()=>applyConfig({...cfg,kalite:'ozel',yagmur:chkRain.checked}));
+      listen(dynamicScale,'change',()=>applyConfig({...cfg,dinamik:dynamicScale.checked}));
       listen(selScale,'change',()=>applyConfig({...cfg,kalite:'ozel',olcek:Number(selScale.value)}));
 
       listen(window,'keydown',e=>{
@@ -488,6 +507,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
       const geometries=new Set();
       for(const s of [scene,lamp.scene]){
         s.traverse(o=>{
+          if(o.isInstancedMesh)o.dispose();
           if(o.geometry)geometries.add(o.geometry);
           o.shadow?.dispose?.();
         });
