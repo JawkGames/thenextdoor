@@ -119,9 +119,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
     activeSamples=samples;
   }
 
-  let total=0,frames=0;
   function boyutlandir(w,h){
-    total=frames=0;
     width=Math.max(1,w);
     height=Math.max(1,h);
     const dpr=Math.min(window.devicePixelRatio||1,cfg.olcek);
@@ -137,7 +135,6 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
   }
 
   function kaliteUygula(yeniCfg){
-    total=frames=0;
     cfg={...yeniCfg};
     const dpr=Math.min(window.devicePixelRatio||1,cfg.olcek);
     renderer.setPixelRatio(dpr);
@@ -180,21 +177,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
     dokuLib.anisotropyUygula(cfg.anisotropy);
   }
 
-  function renderFrame(t,dt=0){
-    if(cfg.dinamik&&dt>0){
-      total+=dt;
-      frames++;
-      if(total>=2.5){
-        const fps=frames/total,prev=renderer.getPixelRatio();
-        const limit=Math.min(window.devicePixelRatio||1,cfg.olcek);
-        const next=Math.min(limit,Math.max(.75,prev+(fps<42?-.125:fps>56?.125:0)));
-        if(next!==prev){
-          renderer.setPixelRatio(next);
-          composer?.setPixelRatio(next);
-        }
-        frames=total=0;
-      }
-    }
+  function renderFrame(t){
     renderer.info.reset();
     if(cfg.post&&composer){
       gradePass.uniforms.uTime.value=t;

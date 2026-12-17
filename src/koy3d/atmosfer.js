@@ -5,17 +5,22 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,indoorBoxes,registerM
   const DROP_COUNT=1500;
   const BOX_W=20,BOX_H=11,BOX_D=20;
   const positions=new Float32Array(DROP_COUNT*6);
-  const motion=new Float32Array(DROP_COUNT*4);
+  const speeds=new Float32Array(DROP_COUNT);
+  const offsets=new Float32Array(DROP_COUNT*3);
+
   let s=4193;
   const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
   for(let i=0;i<DROP_COUNT;i++){
-    const x=(rnd()-0.5)*BOX_W,y=rnd()*BOX_H,z=(rnd()-0.5)*BOX_D,v=10.5+rnd()*4.5;
-    positions.set([x,y,z,x,y,z],i*6);
-    motion.set([v,0,v,1],i*4);
+    offsets[i*3]=(rnd()-0.5)*BOX_W;
+    offsets[i*3+1]=rnd()*BOX_H;
+    offsets[i*3+2]=(rnd()-0.5)*BOX_D;
+    speeds[i]=10.5+rnd()*4.5;
   }
+
   const rainGeo=new T.BufferGeometry();
-  rainGeo.setAttribute('position',new T.BufferAttribute(positions,3));
-  rainGeo.setAttribute('motion',new T.BufferAttribute(motion,2));
+  const posAttr=new T.BufferAttribute(positions,3);
+  posAttr.setUsage(T.DynamicDrawUsage);
+  rainGeo.setAttribute('position',posAttr);
   const rainMat=registerMat(new T.LineBasicMaterial({
     color:0x7aa0c4,
     transparent:true,
@@ -73,30 +78,12 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,indoorBoxes,registerM
 
   let indoorFactor=1.0;
 
-  const rainTime={value:0};
-  const roofs=indoorBoxes.map(b=>new T.Vector4(b.minX-.25,b.minZ-.25,b.maxX+.25,b.maxZ+.25));
-  rainMat.onBeforeCompile=shader=>{
-    shader.uniforms.rainTime=rainTime;
-    shader.uniforms.roofs={value:roofs};
-    shader.vertexShader=`
-      attribute vec2 motion;
-      uniform float rainTime;
-      uniform vec4 roofs[${roofs.length}];
-    `+shader.vertexShader.replace('#include <begin_vertex>',`
-      vec3 transformed=position;
-      vec2 span=vec2(${BOX_W}.0,${BOX_D}.0);
-      transformed.xz=cameraPosition.xz+mod(position.xz-cameraPosition.xz+span*.5,span)-span*.5;
-      transformed.y=mod(position.y-motion.x*rainTime,${BOX_H}.0);
-      bool covered=false;
-      for(int i=0;i<${roofs.length};i++){
-        vec4 b=roofs[i];
-        if(transformed.y<3.65 && all(greaterThanEqual(transformed.xz,b.xy)) &&
-           all(lessThanEqual(transformed.xz,b.zw))) covered=true;
-      }
-      if(covered) transformed.y=-10.;
-      else transformed-=motion.y*vec3(.025,.25,.018);
-    `);
-  };
+  function isRoofed(rx,rz){
+    for(const b of indoorBoxes){
+      if(rx>=b.minX-0.25&&rx<=b.maxX+0.25&&rz>=b.minZ-0.25&&rz<=b.maxZ+0.25)return true;
+    }
+    return false;
+  }
 
   function guncelle(t,dt,camPos,inside,doorAngle,cfg){
     const targetIndoor=inside?(doorAngle>0.5?0.78:1.0):0.0;
@@ -113,7 +100,33 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,indoorBoxes,registerM
     const showRain=Boolean(cfg.yagmur);
     rainLines.visible=showRain;
     uniforms.uRain.value=showRain?1.0:0.0;
-    if(showRain)rainTime.value+=dt;
+    if(showRain){
+      const arr=posAttr.array;
+      const cx=camPos.x,cz=camPos.z;
+      for(let i=0;i<DROP_COUNT;i++){
+        let y=offsets[i*3+1]-speeds[i]*dt;
+        if(y<0)y+=BOX_H;
+        offsets[i*3+1]=y;
+
+        const rx=cx+((((offsets[i*3]-cx+BOX_W*0.5)%BOX_W)+BOX_W)%BOX_W-BOX_W*0.5);
+        const rz=cz+((((offsets[i*3+2]-cz+BOX_D*0.5)%BOX_D)+BOX_D)%BOX_D-BOX_D*0.5);
+        const idx=i*6;
+
+        if(y<3.65&&isRoofed(rx,rz)){
+          arr[idx]=arr[idx+3]=rx;
+          arr[idx+1]=arr[idx+4]=-10;
+          arr[idx+2]=arr[idx+5]=rz;
+        }else{
+          arr[idx]=rx;
+          arr[idx+1]=y;
+          arr[idx+2]=rz;
+          arr[idx+3]=rx-0.025;
+          arr[idx+4]=y-0.25;
+          arr[idx+5]=rz-0.018;
+        }
+      }
+      posAttr.needsUpdate=true;
+    }
 
     mistGroup.visible=Boolean(cfg.sisKatman);
     if(mistGroup.visible){
@@ -130,7 +143,7 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,indoorBoxes,registerM
     guncelle,
     getIndoorFactor:()=>indoorFactor,
     setLampLightUpdate(on,cfg){
-      lamp.light.shadow.autoUpdate=false;
+      lamp.light.shadow.autoUpdate=Boolean(on&&cfg.fenerGolge);
       if(on&&cfg.fenerGolge)lamp.light.shadow.needsUpdate=true;
     }
   };

@@ -5,7 +5,7 @@ import c from '../../varliklar/gorsel/portre/arif.webp';
 import {yagmurluCamMateryali,hacimselIsikMateryali} from './shaderler.js';
 import {worldBoxGeo} from './geometri.js';
 
-export function office({interior,scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,registerTex}){
+export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,registerTex}){
   const plaster=mats.tuglaSiva;
   const floorWood=mats.zeminMese;
   const beamWood=mats.kirisAhsap;
@@ -167,7 +167,6 @@ export function office({interior,scene,loader,mats,uniforms,box,cyl,mesh,block,r
     }
   }
 
-  const finish=interior(1);
   // --- MÜFETTİŞİN ÇALIŞMA MASASI (Sol orta plan) ---
   const dx=-1.52,dz=18.14;
   box(walnut,dx,0.85,dz,2.30,0.11,1.06);
@@ -527,7 +526,6 @@ export function office({interior,scene,loader,mats,uniforms,box,cyl,mesh,block,r
     }
   ];
 
-  finish();
   return {
     hinge,
     bankerPos:new T.Vector3(lampX,1.32,lampZ+0.05),

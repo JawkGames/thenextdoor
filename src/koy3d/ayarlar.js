@@ -62,7 +62,6 @@ function dogrula(raw){
   return {
     kalite:PRESETLER[raw.kalite]?raw.kalite:'ozel',
     ad:PRESETLER[raw.kalite]?PRESETLER[raw.kalite].ad:'Özel',
-    dinamik:raw.dinamik===true,
     olcek:typeof raw.olcek==='number'&&raw.olcek>=0.75&&raw.olcek<=2?raw.olcek:baz.olcek,
     fenerGolge:typeof raw.fenerGolge==='boolean'?raw.fenerGolge:baz.fenerGolge,
     golgeBoyut:[512,1024,2048].includes(raw.golgeBoyut)?raw.golgeBoyut:baz.golgeBoyut,

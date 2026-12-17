@@ -133,13 +133,12 @@ export function yanikEvKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMat
 
   let doorOpen=false;
   let bitisSesi=null;
-  function update(t,dt,visible=true){
+  function update(t,dt){
     const target=doorOpen?-Math.PI*0.48:0.14; // kapalıyken bile hafif aralık ve çarpık
     hinge.rotation.y=T.MathUtils.damp(hinge.rotation.y,target,5.0,dt);
     if(bitisSesi&&Math.abs(hinge.rotation.y-target)<0.018){
       bitisSesi();bitisSesi=null;
     }
-    if(!visible)return;
     const arr=ashAttr.array;
     for(let i=0;i<ASH_COUNT;i++){
       let y=arr[i*3+1]+dt*0.14;
