@@ -560,6 +560,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   let wellCrankSpin=0;
   let wellRaised=false;
   let officeDoorOpen=false;
+  let bitisSesi=null;
 
   const worldInteractables=[
     {
@@ -570,7 +571,8 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
       getLabel:()=>officeDoorOpen?'E &ensp; Müfettişlik kapısını kapat':'E &ensp; Müfettişlik kapısını aç',
       onUse:({ses})=>{
         officeDoorOpen=!officeDoorOpen;
-        ses(officeDoorOpen?'kapi-ac':'kapi-kapa');
+        if(officeDoorOpen)ses('kapi-ac');
+        bitisSesi=()=>ses(officeDoorOpen?'kapi-acildi':'kapi-kapa');
       }
     },
     {
@@ -648,6 +650,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
       else officeCtrl.hinge.rotation.y=Math.max(doorTarget,prevDoor-stepD);
       if(Math.abs(officeCtrl.hinge.rotation.y-doorTarget)<0.002){
         officeCtrl.hinge.rotation.y=doorTarget;
+        bitisSesi?.();bitisSesi=null;
         moon.shadow.needsUpdate=true;
       }
     }

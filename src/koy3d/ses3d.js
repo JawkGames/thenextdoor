@@ -259,9 +259,17 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     lastStep:null
   };
 
+  const kayitlar=new Map();
+  const seviyeler={'kapi-ac':.68,'kapi-acildi':.44,'kapi-kapa':.72,'kapi-cal':.48,tahta:2.4};
+  let mentese=null;
   function setupGraph(){
     if(ctx||disposed)return;
     ctx=new AC();
+    const dosyalar=import.meta.glob('./sesler/*.mp3',{eager:true,query:'?url',import:'default'});
+    for(const [path,url] of Object.entries(dosyalar)){
+      const ad=path.split('/').pop().slice(0,-4);
+      kayitlar.set(ad,fetch(url).then(res=>res.arrayBuffer()).then(buf=>ctx.decodeAudioData(buf)).catch(()=>null));
+    }
     const sr=ctx.sampleRate;
 
     master=ctx.createGain();
@@ -442,6 +450,24 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
 
     const t=ctx.currentTime+0.005;
 
+    if(kayitlar.has(tur)){
+      kayitlar.get(tur).then(buffer=>{
+        if(!buffer||disposed)return;
+        const start=ctx.currentTime;
+        if(tur.startsWith('kapi-')&&tur!=='kapi-cal'&&mentese){
+          mentese.gain.gain.setTargetAtTime(0,start,.025);
+          mentese.src.stop(start+.12);
+          mentese=null;
+        }
+        const src=ctx.createBufferSource(),gain=ctx.createGain();
+        src.buffer=buffer;
+        gain.gain.value=seviyeler[tur];
+        src.connect(gain);gain.connect(dryBus);
+        if(tur==='kapi-ac')mentese={src,gain};
+        src.start(start);
+      });
+      return;
+    }
     if(tur==='adim'){
       const yuzey=sec.yuzey||diag.surface||'toprak';
       const yavas=Boolean(sec.yavas);
@@ -457,17 +483,6 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
       return;
     }
 
-    if(tur==='kapi-ac'||tur==='kapi-kapa'){
-      const close=tur==='kapi-kapa';
-      // Ağır ahşap menteşe gıcırtısı + demir mandal tok sesi
-      spawnTone('sawtooth',t,close?135:108,close?84:162,0.44,0.12,320,0.34,0.03);
-      spawnNoise(bufs.pink,t,0.36,'bandpass',220,310,3.2,0.11,0.28,0.04);
-      const latchT=close?t+0.34:t;
-      spawnTone('sine',latchT,96,42,0.14,close?0.48:0.26,280,0.30,0.005);
-      spawnNoise(bufs.brown,latchT,0.12,'lowpass',460,180,0.8,close?0.34:0.18,0.24,0.004);
-      return;
-    }
-
     if(tur==='demir-kapi-ac'||tur==='demir-kapi-kapa'){
       const close=tur==='demir-kapi-kapa';
       spawnTone('sawtooth',t,162,close?118:228,0.52,0.10,920,0.45,0.03);
@@ -476,17 +491,6 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
       if(close){
         spawnTone('sine',t+0.38,112,52,0.22,0.44,640,0.48,0.005);
         spawnTone('triangle',t+0.38,318,290,0.32,0.12,950,0.50,0.005);
-      }
-      return;
-    }
-
-    if(tur==='kapi-cal'){
-      // Üç ağır eklem vuruşu — kalın meşe kapının boşluk rezonansı + gece yankısı
-      for(let i=0;i<3;i++){
-        const kt=t+i*0.245+(r()-0.5)*0.015;
-        spawnTone('sine',kt,134*(0.96+i*0.03),58,0.13,0.46,420,0.46,0.004);
-        spawnTone('triangle',kt,238,140,0.08,0.18,620,0.42,0.004);
-        spawnNoise(bufs.brown,kt,0.06,'bandpass',380,210,1.4,0.22,0.40,0.003);
       }
       return;
     }

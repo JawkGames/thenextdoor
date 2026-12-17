@@ -1,3 +1,4 @@
+import {tahtaTakibi} from './ahsap.js';
 import * as T from 'three';
 import {village} from './koy.js';
 import {lantern} from './lamba.js';
@@ -149,6 +150,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
 
   const ses3d=ses3dKur();
   const oyunSes=(tur,sec)=>ses3d.cal(tur,sec);
+  const tahtayaBas=tahtaTakibi(oyunSes);
 
   const ui=belgeUIOlustur(root,{
     ses:oyunSes,
@@ -263,6 +265,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
 
     const surface=yuzeyBul(p.x,p.z,world);
     const moved=Math.hypot(x-p.x,z-p.z);
+    if(moved>0)tahtayaBas(p.x,p.z);
     distance+=moved;
     const stride=slow?0.86:0.94;
     if(distance>nextStep){

@@ -132,9 +132,13 @@ export function yanikEvKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMat
   hinge.add(doorSlab);
 
   let doorOpen=false;
+  let bitisSesi=null;
   function update(t,dt){
     const target=doorOpen?-Math.PI*0.48:0.14; // kapalıyken bile hafif aralık ve çarpık
     hinge.rotation.y=T.MathUtils.damp(hinge.rotation.y,target,5.0,dt);
+    if(bitisSesi&&Math.abs(hinge.rotation.y-target)<0.018){
+      bitisSesi();bitisSesi=null;
+    }
     const arr=ashAttr.array;
     for(let i=0;i<ASH_COUNT;i++){
       let y=arr[i*3+1]+dt*0.14;
@@ -159,7 +163,8 @@ export function yanikEvKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMat
       getLabel:()=>doorOpen?'E &ensp; Yanık kapıyı ört':'E &ensp; Yanık ev kapısını it',
       onUse:({ses})=>{
         doorOpen=!doorOpen;
-        ses(doorOpen?'kapi-ac':'kapi-kapa');
+        if(doorOpen)ses('kapi-ac');
+        bitisSesi=()=>ses(doorOpen?'kapi-acildi':'kapi-kapa');
       }
     },
     {

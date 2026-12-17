@@ -219,11 +219,15 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   }
 
   let doorOpen=false;
+  let bitisSesi=null;
   let shopLampOn=true;
 
   function update(t,dt){
     const target=doorOpen?Math.PI*0.52:0;
     hinge.rotation.y=T.MathUtils.damp(hinge.rotation.y,target,6.5,dt);
+    if(bitisSesi&&Math.abs(hinge.rotation.y-target)<0.018){
+      bitisSesi();bitisSesi=null;
+    }
     const pulse=1+0.12*Math.sin(t*7.2)+0.08*Math.cos(t*13.1);
     stoveLight.intensity=4.6*pulse;
     mats.kozMat.emissiveIntensity=2.2*pulse;
@@ -243,7 +247,8 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
       getLabel:()=>doorOpen?'E &ensp; Bakkal kapısını kapat':'E &ensp; Arif’in Bakkalı’nı aç',
       onUse:({ses})=>{
         doorOpen=!doorOpen;
-        ses(doorOpen?'kapi-ac':'kapi-kapa');
+        if(doorOpen)ses('kapi-ac');
+        bitisSesi=()=>ses(doorOpen?'kapi-acildi':'kapi-kapa');
       }
     },
     {
