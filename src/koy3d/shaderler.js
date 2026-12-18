@@ -182,8 +182,9 @@ export function islakArnavutUygula(material,uniforms,mudMap,mudNormal){
   material.customProgramCacheKey=()=>'islak-arnavut-v2';
 }
 
-export function duvarEskitmeUygula(material,kimlik='genel'){
+export function duvarEskitmeUygula(material,kimlik,mask){
   material.onBeforeCompile=shader=>{
+    shader.uniforms.uGrime={value:mask};
     shader.vertexShader=`
       varying vec3 vDampWorldPos;
     `+shader.vertexShader.replace(
@@ -192,6 +193,7 @@ export function duvarEskitmeUygula(material,kimlik='genel'){
        vDampWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
     );
     shader.fragmentShader=`
+      uniform sampler2D uGrime;
       varying vec3 vDampWorldPos;
       ${NOISE_GLSL}
     `+shader.fragmentShader
@@ -200,7 +202,13 @@ export function duvarEskitmeUygula(material,kimlik='genel'){
         `#include <color_fragment>
          float nWall = kNoise(vDampWorldPos.xz * 1.4 + vDampWorldPos.y * 0.8);
          float damp = smoothstep(0.0, 0.95, vDampWorldPos.y + (nWall - 0.5) * 0.25);
-         diffuseColor.rgb *= mix(0.46, 1.0, damp);`
+         vec2 wall=vec2(vDampWorldPos.x+.83*vDampWorldPos.z,vDampWorldPos.y);
+         vec2 pores=texture2D(uGrime,wall*vec2(.37,.31)).rg;
+         float tracks=texture2D(uGrime,wall*vec2(1.62,.123)+pores.x*.008).g;
+         float grime=smoothstep(.46,.83,pores.r*.52+tracks*.28+.34*nWall);
+         float salt=(1.-smoothstep(.02,.19,abs(damp-.68+.36*(pores.r-.5))))*pores.g;
+         diffuseColor.rgb *= mix(.46,1.,damp)*(1.-.34*grime);
+         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.31,.27,.2),salt*.18);`
       )
       .replace(
         '#include <roughnessmap_fragment>',
@@ -365,53 +373,6 @@ export function isikliPencereMateryali(uniforms){
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
-      }
-    `
-  });
-}
-
-export function alevMateryali(uniforms){
-  return new T.ShaderMaterial({
-    transparent:true,
-    depthWrite:false,
-    side:T.DoubleSide,
-    blending:T.AdditiveBlending,
-    uniforms:{
-      uTime:uniforms.uTime,
-      uFlicker:uniforms.uFlicker
-    },
-    vertexShader:`
-      uniform float uTime;
-      varying vec2 vUv;
-      void main(){
-        vUv = uv;
-        vec3 p = position;
-        float tip = smoothstep(0.0, 1.0, uv.y);
-        p.x += sin(uTime * 14.0 + uv.y * 6.0) * 0.0022 * tip;
-        p.z += cos(uTime * 11.0 + uv.y * 5.0) * 0.0018 * tip;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-      }
-    `,
-    fragmentShader:`
-      uniform float uTime;
-      uniform float uFlicker;
-      varying vec2 vUv;
-      void main(){
-        float dx = abs(vUv.x - 0.5) * 2.0;
-        float y = vUv.y;
-        float width = sin(clamp(y, 0.0, 1.0) * 3.14159) * (1.0 - y * 0.42);
-        float shape = 1.0-smoothstep(max(0.0, width - 0.16),width + 0.06,dx);
-        float core = (1.0-smoothstep(0.0,max(.001,width*.62),dx)) * smoothstep(0.08, 0.35, y) * (1.0 - smoothstep(0.55, 0.92, y));
-        float blueBase = (1.0-smoothstep(0.0,0.24,y)) * shape;
-
-        vec3 orange = vec3(1.85, 0.55, 0.08);
-        vec3 whiteHot = vec3(3.6, 2.55, 1.35);
-        vec3 blueCol = vec3(0.35, 0.58, 1.65);
-
-        vec3 col = mix(orange, whiteHot, core) * uFlicker;
-        col = mix(col, blueCol, blueBase * 0.65);
-        float alpha = clamp(shape * smoothstep(0.0, 0.14, y) * (1.0 - smoothstep(0.76, 1.0, y)), 0.0, 1.0);
-        gl_FragColor = vec4(col * alpha, alpha);
       }
     `
   });

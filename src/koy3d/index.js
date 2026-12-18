@@ -1,3 +1,4 @@
+import {parcaIzleri} from './eskime.js';
 import {hatiraKur} from './hatira.js';
 import {tahtaTakibi} from './ahsap.js';
 import * as T from 'three';
@@ -155,6 +156,10 @@ export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
   const tahtayaBas=tahtaTakibi(oyunSes);
 
   const memory=hatiraKur({dosya,scene,camera,root,world,keys,ses:oyunSes,lib:dokuLib,lamp});
+  scene.traverse(o=>{
+    if(o.isMesh&&o.material.userData?.wood)
+      parcaIzleri(o.geometry,o.material,o.position.x,o.position.y,o.position.z,true);
+  });
   const ui=belgeUIOlustur(root,{
     memory,
     ses:oyunSes,

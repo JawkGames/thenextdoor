@@ -1,3 +1,5 @@
+import {akisHaritasi} from './ates.js';
+import {eskit} from './eskime.js';
 import {basim} from './evrak.js';
 import * as T from 'three';
 
@@ -157,33 +159,6 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
   }
 
   // --- Prosedürel 512px yüksek detaylı yüzey dokuları ---
-  function buildWainscot(){
-    const [c,ctx]=makeCanvas(512,512);
-    ctx.fillStyle='#2e1e13';
-    ctx.fillRect(0,0,512,512);
-    const cols=8,pw=512/cols;
-    for(let k=0;k<cols;k++){
-      const x0=k*pw;
-      const tone=0.88+hash2(k,17)*0.18;
-      for(let y=0;y<512;y+=2){
-        const g=Math.sin(y*0.18+k*1.7)*0.5+0.5;
-        const n=hash2(k*31,y)*8;
-        ctx.fillStyle=`rgb(${Math.round((46+g*10+n)*tone)},${Math.round((29+g*6+n*0.7)*tone)},${Math.round((17+g*4+n*0.4)*tone)})`;
-        ctx.fillRect(x0+1,y,pw-2,2);
-      }
-      // İnce dil-oluk derz çizgisi
-      const grad=ctx.createLinearGradient(x0,0,x0+5,0);
-      grad.addColorStop(0,'rgba(8,4,2,0.62)');
-      grad.addColorStop(0.5,'rgba(18,10,5,0.24)');
-      grad.addColorStop(1,'rgba(0,0,0,0)');
-      ctx.fillStyle=grad;
-      ctx.fillRect(x0,0,5,512);
-      ctx.fillStyle='rgba(8,4,2,0.58)';
-      ctx.fillRect(x0+pw-1.5,0,1.5,512);
-    }
-    return pbrFromCanvas(c,{strength:1.8,roughBase:0.72,roughVar:0.18,envMapIntensity:0.25,normalScale:0.65});
-  }
-
   function buildBrass(){
     const [c,ctx]=makeCanvas(256,256);
     ctx.fillStyle='#9b7137';
@@ -535,7 +510,12 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
   parmaklik.color.setHex(0x504844);
 
 
+  const mask=tex('asinma');
+  const wood=(name,tint,repeat,scale,kind,rotate=false)=>eskit(
+    surface(name,tint,repeat,1,{normalScale:scale,envMapIntensity:.48}),mask,kind,rotate);
   const mats={
+    akis:akisHaritasi(registerTex),
+    isliCam:registerMat(new T.MeshStandardMaterial({color:0xe4bb84,roughness:.42,roughnessMap:kir,transparent:true,depthWrite:false,opacity:.19})),
     tenRenk:tex('deri_Diffuse',1,true),
     kabuk:surface('bark_willow',0x977962,1,1,{normalScale:1.18}),
     cakil:surface('rock_pitted_mossy',0x898580,1,1,{normalScale:.86}),
@@ -546,12 +526,14 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     kir,
     tuglaSiva:surface('tugla_siva',0xd0c6bc,1,1,{normalScale:1.15,envMapIntensity:0.35}),
     siva:surface('damaged_plaster',0xb2a699,1,0.92,{normalScale:0.95,envMapIntensity:0.4}),
-    zeminMese:surface('zemin_mese',0xb89674,1.6,1,{normalScale:1.05,envMapIntensity:0.45}),
+    zeminMese:wood('weathered_brown_planks',0xc4af9f,.82,.87,'floor',true),
+    dukkanZemin:wood('wood_floor_worn',0x928985,.74,1.08,'floor'),
     ahsap:surface('old_planks_02',0x6c4f3d,1,0.86,{normalScale:0.85,envMapIntensity:0.45}),
-    citAhsap:surface('cit_ahsap',0xbcb6aa,1,1,{normalScale:1.05,envMapIntensity:0.42}),
-    kapiAhsap:surface('kapi_ahsap',0xc2b2a2,1,1,{normalScale:1.0,envMapIntensity:0.45}),
-    pencereAhsap:surface('pencere_ahsap',0xbabcb5,1,1,{normalScale:0.95,envMapIntensity:0.44}),
-    kirisAhsap:surface('kiris_ahsap',0xa69b90,1,1,{normalScale:1.1,envMapIntensity:0.38}),
+    citAhsap:wood('dark_planks',0xaa876b,1.09,.95,'outside',true),
+    kapiAhsap:wood('wood_planks_dirt',0xbda58a,1,1.08,'door'),
+    dukkanKapi:wood('worn_planks',0xb1a38f,1,.91,'shopDoor'),
+    pencereAhsap:wood('stained_pine',0xc3bcab,1.15,.82,'trim',true),
+    patinaMask:mask,
     cati:surface('clay_roof_tiles',0x694a3f,1,0.88,{normalScale:1.0,envMapIntensity:0.45}),
     tas:surface('old_stone_wall',0x8d877a,1,1,{normalScale:1.1,envMapIntensity:0.5}),
     komurTas:surface('old_stone_wall',0x423a35,1,1,{normalScale:1.25,envMapIntensity:0.25}),
@@ -563,8 +545,9 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     yanikAhsap:surface('yanik_ahsap',0xa89f9a,1,1,{normalScale:1.25,envMapIntensity:0.24}),
     mezarTasi:buildGravestone(),
     kozMat:registerMat(new T.MeshStandardMaterial({roughnessMap:kir,color:0x2b0a04,emissive:0xff3b0a,emissiveIntensity:2.4,roughness:0.75})),
-    masaMese:surface('mobilya_ceviz',0xc4b5a6,1,1,{normalScale:0.72,envMapIntensity:0.42}),
-    lambri:buildWainscot(),
+    masaMese:wood('wood_table_worn',0xe1d1bd,1.21,.77,'furniture',true),
+    lambri:wood('weathered_plank_siding',0xcdb49e,.97,.94,'panel',true),
+    dolap:wood('wood_cabinet_worn_long',0xd2c1ae,1.11,.83,'cabinet'),
     pirinc:buildBrass(),
     deri:buildGreenLeather(),
     mantar:buildCork(),
@@ -592,6 +575,10 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     tenRough
   };
 
+  mats.kirisAhsap=eskit(registerMat(mats.kapiAhsap.clone()),mask,'beam');
+  mats.kirisAhsap.color.setHex(0x988676);
+  mats.kirisAhsap.normalScale.setScalar(.95);
+  mats.disKapi=eskit(registerMat(mats.kapiAhsap.clone()),mask,'outside');
   return {
     mats,
     tex,

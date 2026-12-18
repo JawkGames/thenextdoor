@@ -1,3 +1,5 @@
+import {kandil,korYuzeyi} from './ates.js';
+import {parcaIzleri} from './eskime.js';
 import {kisAgaci} from './agac.js';
 import {atolye,masaDetay,dukkanDetay} from './zanaat.js';
 import {peyzaj,temaslar,yapraklar} from './peyzaj.js';
@@ -24,6 +26,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const walls=[],batches=new Map();
   const tools=atolye(batch);
+  korYuzeyi(mats.kozMat,mats.akis,uniforms.uTime);
 
   function block(x,z,w,d){
     walls.push([x,z,w/2+0.29,d/2+0.29]);
@@ -47,6 +50,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   }
 
   function batch(g,m,x=0,y=0,z=0,rx=0,ry=0,rz=0){
+    parcaIzleri(g,m,x,y,z);
     const ng=normalizeForBatch(g);
     ng.rotateX(rx);
     ng.rotateY(ry);
@@ -82,34 +86,19 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
 
   // --- Dış mekân materyalleri ve shader bağlantıları ---
   const disTas=mats.tas.clone();
-  duvarEskitmeUygula(disTas,'tas');
+  duvarEskitmeUygula(disTas,'tas',mats.patinaMask);
   registerMat(disTas);
 
   const disSiva=mats.siva.clone();
-  duvarEskitmeUygula(disSiva,'siva');
+  duvarEskitmeUygula(disSiva,'siva',mats.patinaMask);
   registerMat(disSiva);
 
   const disTuglaSiva=mats.tuglaSiva.clone();
-  duvarEskitmeUygula(disTuglaSiva,'tuglasiva');
+  duvarEskitmeUygula(disTuglaSiva,'tuglasiva',mats.patinaMask);
   registerMat(disTuglaSiva);
+  duvarEskitmeUygula(mats.tuglaSiva,'ic',mats.patinaMask);
 
-  const disKiris=mats.kirisAhsap.clone();
-  duvarEskitmeUygula(disKiris,'kiris');
-  registerMat(disKiris);
-
-  const disCit=mats.citAhsap.clone();
-  duvarEskitmeUygula(disCit,'cit');
-  registerMat(disCit);
-
-  const disPencere=mats.pencereAhsap.clone();
-  duvarEskitmeUygula(disPencere,'pencere');
-  registerMat(disPencere);
-
-  const disKapi=mats.kapiAhsap.clone();
-  duvarEskitmeUygula(disKapi,'kapi');
-  registerMat(disKapi);
-
-
+  const {kirisAhsap:disKiris,citAhsap:disCit,pencereAhsap:disPencere,disKapi}=mats;
 
   const roof=mats.cati;
   const dark=mats.koyuDemir;
@@ -336,6 +325,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   });
 
   const mezarlik=mezarlikKur({
+    uniforms,
     tools,
     scene,
     mats,
@@ -448,9 +438,8 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   box(dark,wx-0.96,2.26,wz+0.36,0.12,0.06,0.68);
   cyl(dark,lx,ly+0.16,lz,0.11,0.03,0.12,12);
   cyl(dark,lx,ly-0.14,lz,0.10,0.11,0.06,12);
-  const wellFlameMat=registerMat(new T.MeshBasicMaterial({color:new T.Color(2.6,1.45,0.48)}));
-  mesh(new T.CylinderGeometry(0.062,0.072,0.22,14),wellFlameMat,lx,ly,lz);
-  warm(lx,ly,lz,24,12.5);
+  kandil(scene,mats,registerMat,uniforms,lx,ly,lz,.22);
+  warm(lx,ly,lz,18,12.5);
   const wellHaloMat=registerMat(hacimselIsikMateryali(0xff9b44,0.075));
   const wellHalo=mesh(new T.SphereGeometry(0.85,16,12),wellHaloMat,lx,ly,lz);
   wellHalo.renderOrder=5;

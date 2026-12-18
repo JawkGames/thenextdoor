@@ -1,3 +1,5 @@
+import {kandil} from './ates.js';
+import {parcaIzleri} from './eskime.js';
 import * as T from 'three';
 import {yagmurluCamMateryali} from './shaderler.js';
 import {worldBoxGeo} from './geometri.js';
@@ -9,7 +11,7 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   const wallH=3.15;
 
   // Zemin, tavan, kirişler ve çatı
-  box(mats.zeminMese,cx,0.03,cz,w,0.08,d);
+  box(mats.dukkanZemin,cx,0.03,cz,w,0.08,d);
   box(disKiris,cx,wallH+0.06,cz,w+0.36,0.14,d+0.36,0,0,0,{yatay:true});
   ridge(cx,wallH+0.14,cz,w,d,disKiris);
 
@@ -75,9 +77,8 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   signMesh.rotation.y=-Math.PI/2;
 
   // Sundurma feneri
-  const porchFlame=registerMat(new T.MeshBasicMaterial({color:new T.Color(2.4,1.38,0.46)}));
   box(mats.koyuDemir,minX-0.38,2.45,7.6,0.48,0.05,0.05);
-  mesh(new T.CylinderGeometry(0.06,0.07,0.18,12),porchFlame,minX-0.58,2.30,7.6);
+  const porchFlame=kandil(scene,mats,registerMat,uniforms,minX-.58,2.30,7.6,.18);
   const porchLight=new T.PointLight(0xff9438,14,9.5,1.72);
   porchLight.position.set(minX-0.66,2.24,7.6);
   scene.add(porchLight);
@@ -91,6 +92,7 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
     o.position.set(x,y,z);
     o.castShadow=true;
     o.receiveShadow=true;
+    parcaIzleri(o.geometry,m,x,y,z,true);
     hinge.add(o);
     return o;
   }
@@ -99,14 +101,15 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
     o.position.set(x,y,z);
     o.rotation.set(rx,ry,rz);
     o.castShadow=true;
+    parcaIzleri(o.geometry,m,x,y,z,true);
     hinge.add(o);
     return o;
   }
   // Kesintisiz dünya UV hizalamalı meşe kapı kanadı + üst pencere boşluğu (z ∈ [0.42, 1.14], y ∈ [1.46, 2.02])
-  dPart(0.088,1.46,1.54,mats.kapiAhsap,0,0.73,0.78,{uOff:0,vOff:0});
-  dPart(0.088,0.34,1.54,mats.kapiAhsap,0,2.19,0.78,{uOff:0,vOff:2.02});
-  dPart(0.088,0.56,0.42,mats.kapiAhsap,0,1.74,0.21,{uOff:0,vOff:1.46});
-  dPart(0.088,0.56,0.40,mats.kapiAhsap,0,1.74,1.34,{uOff:1.14,vOff:1.46});
+  dPart(0.088,1.46,1.54,mats.dukkanKapi,0,0.73,0.78,{uOff:0,vOff:0});
+  dPart(0.088,0.34,1.54,mats.dukkanKapi,0,2.19,0.78,{uOff:0,vOff:2.02});
+  dPart(0.088,0.56,0.42,mats.dukkanKapi,0,1.74,0.21,{uOff:0,vOff:1.46});
+  dPart(0.088,0.56,0.40,mats.dukkanKapi,0,1.74,1.34,{uOff:1.14,vOff:1.46});
   for(const sx of [-0.048,0.048]){
     dPart(0.028,2.34,0.12,mats.masaMese,sx,1.18,0.08);
     dPart(0.028,2.34,0.12,mats.masaMese,sx,1.18,1.48);
@@ -150,8 +153,7 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   // Tezgâh feneri (açılıp kapatılabilir)
   const shopLampBase=mesh(new T.CylinderGeometry(0.08,0.11,0.06,16),mats.pirinc,7.42,1.04,6.12);
   shopLampBase.castShadow=true;
-  const shopBulbMat=registerMat(new T.MeshBasicMaterial({color:new T.Color(2.4,1.65,0.7)}));
-  mesh(new T.CylinderGeometry(0.06,0.08,0.18,16),shopBulbMat,7.42,1.16,6.12);
+  const shopFlame=kandil(scene,mats,registerMat,uniforms,7.42,1.16,6.12,.18);
   const shopLight=new T.PointLight(0xffac4b,14,8.5,1.65);
   shopLight.position.set(7.2,1.48,6.35);
   scene.add(shopLight);
@@ -160,7 +162,7 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   box(disKiris,6.92,0.22,7.75,0.46,0.36,0.62,0,0.12,0,{yatay:true});
 
   // Doğu duvarı rafları + kavanozlar + un çuvalları
-  box(mats.lambri,9.85,1.35,6.9,0.52,2.5,3.2);
+  box(mats.dolap,9.85,1.35,6.9,0.52,2.5,3.2);
   block(9.85,6.9,0.55,3.2);
   for(const ry of [0.85,1.42,1.98]){
     box(mats.masaMese,9.62,ry,6.9,0.42,0.05,3.1,0,0,0,{tile:1.4,yatay:true});
@@ -233,10 +235,10 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   function hatiraIsigi(t){
     const level=t===null?1:1-.96*T.MathUtils.smoothstep(t,2.85,3.62);
     porchLight.intensity=14*level;
-    porchFlame.color.setRGB(2.4*level,1.38*level,.46*level);
+    porchFlame(level);
     const lit=t===null?Number(shopLampOn):level;
     shopLight.intensity=14*lit;
-    shopBulbMat.color.setRGB(.15+2.25*lit,.12+1.53*lit,.08+.62*lit);
+    shopFlame(lit);
   }
 
   function update(t,dt){

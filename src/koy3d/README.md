@@ -43,5 +43,14 @@ Aşağıdaki dokular Poly Haven tarafından CC0 kapsamında sunulur. Oyun için 
 - https://polyhaven.com/a/rock_pitted_mossy
 - https://polyhaven.com/a/rusty_metal_04
 - https://polyhaven.com/a/fabric_leather_02
+- https://polyhaven.com/a/weathered_brown_planks
+- https://polyhaven.com/a/wood_floor_worn
+- https://polyhaven.com/a/wood_planks_dirt
+- https://polyhaven.com/a/worn_planks
+- https://polyhaven.com/a/weathered_plank_siding
+- https://polyhaven.com/a/wood_table_worn
+- https://polyhaven.com/a/wood_cabinet_worn_long
+- https://polyhaven.com/a/stained_pine
+- https://polyhaven.com/a/dark_planks
 
-Ten, tunç, hasır ip, ot ve kömür dokuları bu çalışma için üretildi. Belgelerin çizimleri `evrak.js` içindedir. Three.js MIT lisansı THREE-LICENSE.txt dosyasındadır.
+Aşınma maskesi, ten, tunç, hasır ip, ot ve kömür dokuları bu çalışma için üretildi. Belgelerin çizimleri `evrak.js` içindedir. Three.js MIT lisansı THREE-LICENSE.txt dosyasındadır.

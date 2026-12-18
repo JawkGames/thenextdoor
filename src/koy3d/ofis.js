@@ -1,3 +1,4 @@
+import {parcaIzleri} from './eskime.js';
 import * as T from 'three';
 import a from '../../varliklar/gorsel/portre/abdullah.webp';
 import b from '../../varliklar/gorsel/portre/fadime.webp';
@@ -134,6 +135,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
     o.castShadow=true;
     o.receiveShadow=true;
     o.position.set(x,y,z);
+    parcaIzleri(o.geometry,m,x,y,z,true);
     hinge.add(o);
     return o;
   }
@@ -143,6 +145,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
     o.receiveShadow=true;
     o.position.set(x,y,z);
     o.rotation.set(rx,ry,rz);
+    parcaIzleri(o.geometry,m,x,y,z,true);
     hinge.add(o);
     return o;
   }
@@ -384,6 +387,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
     o.position.set(x,y,z);
     o.castShadow=true;
     o.receiveShadow=true;
+    parcaIzleri(g,m,x,y,z,true);
     drawerGroup.add(o);
     return o;
   }
@@ -391,7 +395,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
     for(let j=0;j<3;j++){
       const cy=0.24+j*0.32,cz=16.99+i*0.59;
       if(i===1&&j===2){
-        dMesh(new T.BoxGeometry(0.08,0.28,0.54),lambri,2.065,cy,cz);
+        dMesh(worldBoxGeo(.08,.28,.54,{tile:2}),mats.dolap,2.065,cy,cz);
         dMesh(new T.BoxGeometry(0.03,0.052,0.16),brass,2.012,cy,cz);
         // Çekmece kasası ve içinde mühürlü 1936 Yangın Dosyası
         dMesh(new T.BoxGeometry(0.42,0.02,0.50),walnut,2.29,cy-0.11,cz);
@@ -401,7 +405,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
         folder.rotation.y=0.14;
         dMesh(new T.CylinderGeometry(0.028,0.028,0.012,12),mats.kirmiziRaptiye,2.20,cy-0.06,cz+0.08);
       }else{
-        box(lambri,2.065,cy,cz,0.08,0.28,0.54);
+        box(mats.dolap,2.065,cy,cz,0.08,0.28,0.54);
         box(brass,2.012,cy,cz,0.03,0.052,0.16);
         box(mats.bronz,2.016,cy+.078,cz,.018,.062,.18);
         box(paper,2.005,cy+.078,cz,.006,.043,.154);

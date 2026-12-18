@@ -1,7 +1,8 @@
+import {kandil} from './ates.js';
 import * as T from 'three';
 import {hacimselIsikMateryali} from './shaderler.js';
 
-export function mezarlikKur({tools,scene,mats,box,cyl,mesh,block,tabelaUret,registerMat,disTas}){
+export function mezarlikKur({uniforms,tools,scene,mats,box,cyl,mesh,block,tabelaUret,registerMat,disTas}){
   const minX=-12.6,maxX=-4.8,minZ=-20.0,maxZ=-11.6;
   const cx=(minX+maxX)*0.5,cz=(minZ+maxZ)*0.5;
   const w=maxX-minX,d=maxZ-minZ;
@@ -115,10 +116,9 @@ export function mezarlikKur({tools,scene,mats,box,cyl,mesh,block,tabelaUret,regi
 
   // Aile mezarlarının önünde hâlâ yanan sıcak yer feneri ve taş altındaki not
   const lx=-9.75,lz=-15.6;
-  const fGlassMat=registerMat(new T.MeshBasicMaterial({color:new T.Color(2.5,1.42,0.46)}));
   cyl(iron,lx,0.05,lz,0.11,0.12,0.08,12);
   cyl(iron,lx,0.34,lz,0.10,0.04,0.10,12);
-  mesh(new T.CylinderGeometry(0.065,0.075,0.20,12),fGlassMat,lx,0.18,lz);
+  kandil(scene,mats,registerMat,uniforms,lx,.18,lz,.2);
   for(const s of [-1,1])for(const j of [-1,1])cyl(iron,lx+s*.054,.185,lz+j*.054,.006,.006,.225,8);
   tools.halka(iron,lx,.44,lz,.068,.006,0);
   const graveLight=new T.PointLight(0xff9236,9.5,8.0,1.65);

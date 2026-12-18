@@ -1,7 +1,7 @@
 import {sabitParcalar} from './geometri.js';
 import {hand} from './el.js';
 import * as T from 'three';
-import {alevMateryali} from './shaderler.js';
+import {alev} from './ates.js';
 
 export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(65,1,0.01,3),rig=new T.Group();
@@ -149,20 +149,7 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
   const glassMesh=put(glassGeo,glassMat);
   glassMesh.renderOrder=3;
 
-  // Çapraz iki düzlemli hacimsel HDR gazyağı alevi (fitil ucuna oturtulmuş)
-  const flameMat=registerMat(alevMateryali(uniforms));
-  const flameGroup=new T.Group();
-  flameGroup.position.set(0,-0.250,0);
-  rig.add(flameGroup);
-  const flameGeo=new T.PlaneGeometry(0.028,0.048,4,8);
-  flameGeo.translate(0,0.024,0);
-  for(const ry of [0.18,Math.PI/2+0.18]){
-    const fp=new T.Mesh(flameGeo,flameMat);
-    fp.rotation.y=ry;
-    fp.renderOrder=1;
-    flameGroup.add(fp);
-  }
-
+  const flameGroup=alev(rig,registerMat,mats.akis,uniforms.uTime,0,-.25,0,.064,.081,.064);
   // Yumuşak iç sıcak hale (dikkat çekici ama alevi boğmayan)
   const c=document.createElement('canvas');c.width=c.height=128;
   const ctx=c.getContext('2d'),gradient=ctx.createRadialGradient(64,64,0,64,64,64);
@@ -232,8 +219,8 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
     rig.rotation.y=-0.32;
 
     flameGroup.visible=glow.visible=on;
-    flameGroup.scale.set(1,0.92+0.14*(flicker-0.9),1);
-    glowMat.opacity=0.44*flicker;
+
+    glowMat.opacity=0.27*flicker;
 
     // Fener kapalıyken ay ışığı elde hala seçilir; içeride sıcak, dışarıda soğuk ay kenar ışığı baskın
     rim.intensity=T.MathUtils.lerp(1.61,1.04,indoorFactor);
