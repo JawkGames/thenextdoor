@@ -127,35 +127,57 @@ export function kabukKur(){
   /* ---------- ana menü ---------- */
   function menuEkrani(){
     oyun.ekranTemizle(); ustYaz(null);
-    yonetici.gec('masa',sahneKur('masa',{karart:.45}));
+    yonetici.gec('ofis-menu',{});
     ortam('fotograf-masasi',{gecis:2});
     const kayit=kayitOku();
-    const baslik=el('h1',{},el('img',{sinif:'baslik-resmi',ozellik:{src:gorselYolu('arayuz/baslik'),alt:T.sayfa}}));
-    const kutu=el('div',{sinif:'acilis belir'},baslik,
-      el('p',{sinif:'alt-baslik'},T.koy,el('span',{sinif:'surum',yazi:typeof __SURUM__==='string'?__SURUM__:''})),
-      kayit?dugme(T.menu.devam,()=>oyun.devam(kayit),'ana tahta'):null,
-      kayit?el('p',{sinif:'kucuk',yazi:doldur(T.menu.devamBilgi,{gun:kayit.gun,zorluk:T.zorluk[kayit.zorluk]?.ad??''})}):null,
-      dugme(T.menu.yeni,async()=>{ if(kayit&&!await onaySor(T.menu.yeniSoru)) return; karart(()=>zorlukEkrani()); },kayit?'tahta':'ana tahta'),
-      dugme('3D Köy',async()=>{
-        kutu.inert=true;
-        try{
-          const {koySahnesi}=await import('../koy3d/index.js');
-          const koyAc=dosya=>{
-            const sahne=koySahnesi({ses,ortam,cikis:menuEkrani,dosya,baskaVaka:koyAc});
-            katman.replaceChildren();
-            yonetici.gec('koy3d',sahne);
-          };
-          koyAc(sonDosya());
-        }catch(e){
-          kutu.inert=false;
-          console.error(e);
-          kutu.append(el('p',{yazi:'Köy açılamadı. WebGL 2 desteğini ve bağlantını kontrol et.'}));
-        }
-      },'tahta'),
-      dugme(T.menu.ayar,()=>ayarAc(),'kucuk-dugme tahta'),
-      globalThis.masaustu?.cik?dugme(T.menu.cik,async()=>{ if(await onaySor(T.menu.cikSoru)) globalThis.masaustu.cik(); },'kucuk-dugme tahta'):null);
+    const nesne=(ad,etiket,eylem,bilgi='')=>{
+      const b=el('button',{sinif:'ofis-hedef '+ad,ozellik:{'aria-label':etiket},
+        tik:()=>{ses(ad==='kartlar'?'kart-al':ad==='kitaplar'?'sayfa':'dugme');eylem();}},
+        el('span',{sinif:'ofis-isaret'}),
+        el('span',{sinif:'ofis-etiket'},etiket,bilgi&&el('small',{yazi:bilgi})));
+      b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')ses(ad==='kartlar'?'kart-ustu':'dugme-ustu');});
+      return b;
+    };
+    const yeni=async()=>{
+      if(kayit&&!await onaySor(T.menu.yeniSoru))return;
+      karart(()=>zorlukEkrani());
+    };
+    const koyeGir=async()=>{
+      kutu.inert=true;
+      const bekle=el('p',{sinif:'ofis-bilgi',yazi:'Köy yükleniyor…'});
+      kutu.append(bekle);
+      try{
+        const {koySahnesi}=await import('../koy3d/index.js');
+        const koyAc=dosya=>{
+          const sahne=koySahnesi({ses,ortam,cikis:menuEkrani,dosya,baskaVaka:koyAc});
+          katman.replaceChildren();
+          yonetici.gec('koy3d',sahne);
+        };
+        koyAc(sonDosya());
+      }catch(e){
+        kutu.inert=false;
+        console.error(e);
+        bekle.textContent='Köy açılamadı. WebGL 2 desteğini ve bağlantını kontrol et.';
+        setTimeout(()=>bekle.remove(),5000);
+      }
+    };
+    const sahne=el('div',{sinif:'ofis-kadraj'},
+      el('img',{sinif:'ofis-fon',ozellik:{src:gorselYolu('arayuz/mufettislik'),alt:'',draggable:'false'}}),
+      kayit&&nesne('kitaplar',T.menu.devam,()=>oyun.devam(kayit),doldur(T.menu.devamBilgi,{gun:kayit.gun,zorluk:T.zorluk[kayit.zorluk]?.ad??''})),
+      nesne('kartlar',kayit?T.menu.yeni:'Oyuna başla',yeni),
+      nesne('kapi','3D Köy',koyeGir),
+      nesne('lamba',T.menu.ayar,ayarAc));
+    const kutu=el('nav',{sinif:'ofis-menu tik',ozellik:{'aria-label':T.menu.anaMenu}},
+      sahne,
+      el('h1',{},el('img',{ozellik:{src:gorselYolu('arayuz/baslik'),alt:T.sayfa}}),el('span',{yazi:T.koy})),
+      el('small',{sinif:'ofis-surum',yazi:typeof __SURUM__==='string'?__SURUM__:''}),
+      globalThis.masaustu?.cik?el('button',{sinif:'ofis-cik',yazi:T.menu.cik,tik:async()=>{if(await onaySor(T.menu.cikSoru))globalThis.masaustu.cik();}}):null);
+    if(document.fullscreenEnabled&&!globalThis.masaustu&&!globalThis.Capacitor?.isNativePlatform?.()){
+      const tam=el('button',{sinif:'ofis-tam',ozellik:{'aria-label':T.ayar.tamEkran,title:T.ayar.tamEkran},tik:()=>tamEkranDegistir()});
+      tam.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg>';
+      kutu.append(tam);
+    }
     katman.replaceChildren(kutu);
-    kutu.querySelector('button')?.focus({preventScroll:true});
   }
 
   /* ---------- zorluk ---------- */
@@ -200,9 +222,9 @@ export function kabukKur(){
   }
 
   // açılışta yalnız menünün resimleri; geri kalanı boş zamanda
-  gorselleriYukle('arayuz/baslik','masa/masa','arayuz/masa-zemini').then(()=>{
+  gorselleriYukle('arayuz/baslik','arayuz/mufettislik').then(()=>{
     menuEkrani();
-    setTimeout(()=>{ gorselleriYukle('masa/','portre/'); ornekleriYukle(); },300);
+    setTimeout(()=>{ gorselleriYukle('masa/','arayuz/masa-zemini','portre/'); ornekleriYukle(); },300);
   });
   return {oyun,yonetici};
 }
