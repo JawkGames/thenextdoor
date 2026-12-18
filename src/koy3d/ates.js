@@ -76,27 +76,45 @@ const fragmentShader=`
         float smoke=smoothstep(.15,.65,h)*(.19+.27*eddy.y+.12*hot.x)*envelope*fuel;
         float mist=exp(-abs(heat)*7.)*.19*fuel*envelope;
       #else
-        vec2 eddy=wind(vec2(.31*p.z+.08*t,h*.56-.45*t));
-        vec2 hot=wind(vec2(.5*p.x+.36*p.z,h-.87*t)+.13*eddy);
-        vec2 axis=p.xz+h*h*(.36*eddy+.16*hot+vec2(.061*sin(t*3.),0.));
-        float radius=length(axis*vec2(.96,1.04));
-        float column=.84+.18*eddy.x+.14*hot.y;
-        float taper=(.069+.086*smoothstep(0.,.22,h))*(1.-smoothstep(.19,column,h));
-        float heat=taper-radius+.016*hot.x;
-        float density=smoothstep(-.069,.053,heat)*(1.-smoothstep(column-.28,column,h));
-        float temp=smoothstep(-.029,.107,heat)*(.91-.57*h);
+        // Fitil üzerinde yükselen yakıt buharı. Yangınla aynı üç türbülans ölçeği.
+        vec2 q=vec2(p.x*1.94+p.z*.39,h*.82);
+        vec2 eddy=wind(q*.66+vec2(t*.071,-t*.46));
+        vec2 hot=wind(q*1.43+eddy*.225-vec2(t*.09,t*.98));
+        vec2 shred=wind(q*3.1+hot*.34-vec2(0.,t*1.43));
+        vec2 axis=p.xz+h*h*(.42*eddy+.19*hot+vec2(.067*sin(t*3.),0.));
+        float radius=length(axis*vec2(.91,1.19));
+        float column=.83+.24*eddy.x+.18*hot.y+.076*shred.x;
+        float taper=(.085+.105*smoothstep(0.,.26,h))*(1.-smoothstep(.17,column,h));
+        float heat=taper-radius+h*(.05*hot.x+.042*shred.y);
+        float density=smoothstep(-.053,.046,heat)*(1.-smoothstep(column-.22,column,h));
+        float vapor=1.-smoothstep(.08,.265,h+radius*.43+.022*hot.y);
+        float shell=exp(-abs(heat-.021)*37.);
+        density*=mix(1.,.33+.89*shell,vapor);
+        float temp=smoothstep(-.025,.108,heat)*(.96-.62*h);
         float smoke=0.;
-        float mist=.197*exp(-radius*8.)*(1.-smoothstep(.12,.98,h));
+        float mist=.156*exp(-radius*9.)*(1.-smoothstep(.12,.98,h));
       #endif
       float border=smoothstep(.0,.059,h)*(1.-smoothstep(.75,1.,h));
+      #ifndef SPILL
+        border*=1.-smoothstep(.31,.49,max(abs(p.x),abs(p.z)));
+      #endif
       vec3 light=mix(vec3(1.18,.116,.009),vec3(3.9,1.32,.115),smoothstep(.0,.55,temp));
       light=mix(light,vec3(5.8,4.37,2.1),smoothstep(.48,.94,temp));
-      light=mix(vec3(.32,.29,.85),light,smoothstep(.018,.128,h));
+      #ifdef SPILL
+        light=mix(vec3(.32,.29,.85),light,smoothstep(.018,.128,h));
+      #else
+        vec3 blue=mix(vec3(.045,.09,.82),vec3(.16,.85,2.95),shell);
+        light=mix(light,blue,vapor);
+        mist*=1.-vapor;
+      #endif
       float dr=dist*border/float(STEPS);
       radiance+=trans*(light*density*5.4+mist*vec3(3.,.89,.12))*dr;
       trans*=exp(-dr*(density*2.93+max(0.,smoke)*3.4));
       p+=stride;
     }
+    #ifndef SPILL
+      radiance*=smoothstep(.0,.007,max(radiance.r,radiance.b));
+    #endif
     gl_FragColor=vec4(radiance*power,(1.-trans)*min(power,1.));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -105,7 +123,7 @@ const fragmentShader=`
 export function alev(parent,registerMat,map,time,x,y,z,w,h,d,spill=false){
   const power={value:1};
   const material=registerMat(new T.ShaderMaterial({
-    vertexShader,fragmentShader,defines:spill?{SPILL:1,STEPS:14}:{STEPS:9},
+    vertexShader,fragmentShader,defines:spill?{SPILL:1,STEPS:14}:{STEPS:13},
     uniforms:{flow:{value:map},seconds:time,power,phase:{value:spill?0:Math.sin(x*47+z*64)*5}},
     transparent:true,depthWrite:false,premultipliedAlpha:true
   }));

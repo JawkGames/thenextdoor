@@ -149,7 +149,7 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
   const glassMesh=put(glassGeo,glassMat);
   glassMesh.renderOrder=3;
 
-  const flameGroup=alev(rig,registerMat,mats.akis,uniforms.uTime,0,-.25,0,.064,.081,.064);
+  const flameGroup=alev(rig,registerMat,mats.akis,uniforms.uTime,0,-.249,0,.084,.095,.078);
   // Yumuşak iç sıcak hale (dikkat çekici ama alevi boğmayan)
   const c=document.createElement('canvas');c.width=c.height=128;
   const ctx=c.getContext('2d'),gradient=ctx.createRadialGradient(64,64,0,64,64,64);
@@ -161,7 +161,7 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
   const glowMat=registerMat(new T.SpriteMaterial({map:glowTex,blending:T.AdditiveBlending,depthWrite:false,transparent:true,opacity:0.44}));
   const glow=new T.Sprite(glowMat);
   rig.add(glow);
-  glow.position.set(0,-0.226,0.055);
+  glow.position.set(0,-0.207,0.055);
   glow.scale.set(0.18,0.22,1);
   glow.renderOrder=2;
 
@@ -221,7 +221,7 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
 
     flameGroup.visible=glow.visible=on;
 
-    glowMat.opacity=0.27*flicker;
+    glowMat.opacity=0.146*flicker;
 
     // Fener kapalıyken ay ışığı elde hala seçilir; içeride sıcak, dışarıda soğuk ay kenar ışığı baskın
     rim.intensity=T.MathUtils.lerp(1.61,1.04,indoorFactor);

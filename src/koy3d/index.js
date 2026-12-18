@@ -548,6 +548,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
       for(const s of [scene,lamp.scene]){
         s.traverse(o=>{
           if(o.isInstancedMesh)o.dispose();
+          if(o.isSkinnedMesh&&o.material.depthWrite)o.skeleton.dispose();
           if(o.geometry)geometries.add(o.geometry);
           o.shadow?.dispose?.();
         });

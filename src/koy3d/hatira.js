@@ -2,7 +2,7 @@ import {vakaSec,delil} from './izler.js';
 import {sabitParcalar} from './geometri.js';
 import * as T from 'three';
 import {hatiraBedeni} from './golge.js';
-import {gazYaginiYak} from './ates.js';
+import {alev,gazYaginiYak} from './ates.js';
 
 const V=T.Vector3;
 const past=[
@@ -101,9 +101,12 @@ export function hatiraKur({dosya,scene,camera,root,world,keys,ses,lib,lamp}){
   root.append(layer);
   const q=s=>layer.querySelector(s),note=q('.izNot'),film=q('.izFilm');
   const stage=new T.Group();scene.add(stage);stage.visible=false;
-  const adult=hatiraBedeni(stage,lib.registerMat),other=hatiraBedeni(stage,lib.registerMat),boy=hatiraBedeni(stage,lib.registerMat,true);
-  const emberMat=lib.registerMat(new T.MeshBasicMaterial({color:0xffdc88}));
-  const spark=new T.Mesh(new T.SphereGeometry(.03,10,8),emberMat);adult.hand.add(spark);
+  const adult=hatiraBedeni(stage,lib),other=hatiraBedeni(stage,lib),boy=hatiraBedeni(stage,lib,true);
+  const fitilZamani={value:0};
+  const spark=new T.Group();
+  stage.add(spark);
+  const flame=alev(spark,lib.registerMat,lib.mats.akis,fitilZamani,0,0,0,.078,.106,.078);
+  const uc=new V(.095,0,0);
   const key=relic(3,lib.mats);stage.add(key);
   const chip=new T.Mesh(new T.BoxGeometry(.038,.016,.021),lib.mats.bronz);stage.add(chip);
   const particles=new T.BufferGeometry(),pos=new Float32Array(240*3);
@@ -111,7 +114,7 @@ export function hatiraKur({dosya,scene,camera,root,world,keys,ses,lib,lamp}){
   const ash=new T.Points(particles,lib.registerMat(new T.PointsMaterial({size:.018,color:0xffbd69,transparent:true,opacity:.74,depthWrite:false,blending:T.AdditiveBlending})));
   ash.frustumCulled=false;stage.add(ash);
   const whistle=relic(0,lib.mats);adult.hand.add(whistle);
-  const match=relic(1,lib.mats);adult.hand.add(match);spark.position.x=.095;
+  const match=relic(1,lib.mats);adult.hand.add(match);
   const glow=document.createElement('canvas');glow.width=glow.height=96;
   const pen=glow.getContext('2d'),rad=pen.createRadialGradient(48,48,0,48,48,48);
   for(const [at,a] of [[0,1],[.09,.69],[.28,.23],[1,0]])rad.addColorStop(at,'rgba(255,209,135,'+a+')');
@@ -121,7 +124,9 @@ export function hatiraKur({dosya,scene,camera,root,world,keys,ses,lib,lamp}){
     const sprite=new T.Sprite(lib.registerMat(new T.SpriteMaterial({map,blending:T.AdditiveBlending,transparent:true,depthWrite:false})));
     sprite.scale.setScalar(size);parent.add(sprite);return sprite;
   }
-  aura(spark,.56);
+  const halo=aura(spark,.22);
+  halo.position.y=.039;
+  halo.renderOrder=2;
   const fire=aura(stage,1),burn=gazYaginiYak(stage,lib);
   const list=new T.Mesh(new T.BoxGeometry(.146,.2,.004),lib.mats.zabit);
   other.hand.add(list);
@@ -132,6 +137,7 @@ export function hatiraKur({dosya,scene,camera,root,world,keys,ses,lib,lamp}){
     if(clue.route===2)return p.x>-4.8;
     return p.z<15||Math.abs(p.x)>3;
   }
+  const emberMat=lib.registerMat(new T.MeshBasicMaterial({color:0xffdc88}));
   const record=parts.map((part,i)=>{
     const item=part===clue?delil(clue.id,lib.mats):relic(i,lib.mats),p=new V(...part.pos);
     item.position.copy(p);item.rotation.y=.63+i;scene.add(item);
@@ -207,7 +213,17 @@ export function hatiraKur({dosya,scene,camera,root,world,keys,ses,lib,lamp}){
       fire.position.set(-.1,.12,-.56);
       const flare=move(5,8)*(1-move(12,15));
       fire.material.opacity=.37;fire.scale.set(2.1*flare,(1.8+.2*Math.sin(t*24))*flare,1);
-      spark.visible=t>3.36&&t<6.4;spark.scale.set(1,1.5+Math.sin(t*25)*.5,1);
+      spark.visible=t>3.36&&t<6.4;
+      if(spark.visible){
+        // Kıbrıt el ile döner, alev ise her zaman yukarı yükselir.
+        stage.worldToLocal(match.localToWorld(spark.position.copy(uc)));
+        fitilZamani.value=t;
+        const yanma=move(3.36,3.52)*(1-move(5.94,6.4));
+        const parlama=Math.exp(-((t-3.59)**2)/.021);
+        spark.scale.setScalar(.36+.64*yanma+.42*parlama);
+        flame.material.uniforms.power.value=yanma*(1+.75*parlama);
+        halo.material.opacity=yanma*(.26+.37*parlama);
+      }
       other.pose({...common,hat:1,x:.8-move(10,15)*1.77,z:.26,face:-1,phase:move(10,15)*11,walk:.7,bend:.42,fade:fade*move(9,11)});
     }else if(i===2){
       const knock=knocks.reduce((sum,[k])=>sum+Math.exp(-((t-k)**2)/.018),0);
@@ -347,7 +363,11 @@ export function hatiraKur({dosya,scene,camera,root,world,keys,ses,lib,lamp}){
   function illuminate(){
     if(!playing)return;
     const u=clock%span;
-    if(fire.visible){
+    if(spark.visible&&u<5.62){
+      spark.getWorldPosition(lamp.light.position);
+      lamp.light.position.y+=.055;
+      lamp.light.intensity=.23*flame.material.uniforms.power.value*(1-smooth(5,5.62,u));
+    }else if(fire.visible){
       lamp.light.position.set(0,.48,-.23).applyQuaternion(stage.quaternion).add(stage.position);
       lamp.light.intensity=(9+1.28*Math.sin(22*u)+1.09*Math.cos(15*u))*smooth(5,8,u)*(1-smooth(12,15,u));
     }else{
