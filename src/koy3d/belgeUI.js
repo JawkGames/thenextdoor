@@ -109,7 +109,7 @@ export const BELGE_SIRASI=[
   'mezarlik-tas'
 ];
 
-export function belgeUIOlustur(root,{ses,onModalChange}){
+export function belgeUIOlustur(root,{ses,onModalChange,memory}){
   const discovered=new Set();
   let activeDocId=null;
   let journalOpen=false;
@@ -170,6 +170,7 @@ export function belgeUIOlustur(root,{ses,onModalChange}){
         <span class="belge-tur">SORUŞTURMA DEFTERİ</span>
         <span class="belge-mekan">SARIKUYU · 1943</span>
       </div>
+      <section class="izDefter"></section>
       <h2 class="belge-baslik">Toplanan Köy İpuçları</h2>
       <div class="defter-liste"></div>
       <div class="belge-altbar">
@@ -227,6 +228,7 @@ export function belgeUIOlustur(root,{ses,onModalChange}){
   }
 
   function renderJournal(){
+    memory?.journal(journal.querySelector('.izDefter'),kapat);
     journalList.innerHTML='';
     for(const id of BELGE_SIRASI){
       const doc=BELGELER[id];
@@ -255,7 +257,7 @@ export function belgeUIOlustur(root,{ses,onModalChange}){
       ozet.innerHTML=`
         <div class="do-ust">DOSYA ÖZETİ · 1936 YANGINI</div>
         <h3>Sarıkuyu’nun Yedi Yıllık Sırrı Tamamlandı</h3>
-        <p>Bakkal Arif’in yangın gecesi 6 teneke gazyağı sattığı veresiye kayıtları, tezgâh altındaki mühürlü köy karar tutanağı ve 1936 kapatılmış yangın dosyası aynı gerçeği gösteriyor: Muhacir Salih’in ailesini hedef alan gece baskını kaza değil, köy ileri gelenlerinin göz yumduğu müşterek bir kundaktı.</p>
+        <p>Bakkal Arif’in yangından iki gün önce dört teneke gazyağı sattığı veresiye kayıtları, tezgâh altındaki mühürlü köy karar tutanağı ve 1936 kapatılmış yangın dosyası aynı gerçeği gösteriyor: Muhacir Salih’in ailesini hedef alan gece baskını kaza değil, köy ileri gelenlerinin göz yumduğu müşterek bir kundaktı.</p>
         <p>Meydan kuyusuna kazınmış 7 çentik ve Hacer, Zehra, Ali ile Salih’in başucunda hâlâ tüten sıcak yer feneri, bu gece yedi kapıyı çalacak olan meçhul elin izini taşıyor.</p>
       `;
       journalList.appendChild(ozet);
@@ -327,7 +329,8 @@ export function belgeUIOlustur(root,{ses,onModalChange}){
       renderJournal();
       ses('sayfa');
       onModalChange(true);
-      journalCloseBtn.focus();
+      journalCloseBtn.focus({preventScroll:true});
+      journal.querySelector('.defter-kagit').scrollTop=0;
     }else{
       onModalChange(false);
     }

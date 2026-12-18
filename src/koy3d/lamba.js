@@ -1,3 +1,4 @@
+import {sabitParcalar} from './geometri.js';
 import {hand} from './el.js';
 import * as T from 'three';
 import {alevMateryali} from './shaderler.js';
@@ -10,9 +11,17 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
     scene.environmentIntensity=0.72;
   }
 
-  const iron=mats.pasliDemir;
-  const darkIron=mats.koyuDemir;
-  const brass=mats.pirinc;
+  const iron=registerMat(mats.koyuDemir.clone());
+  iron.color.setHex(0xb5a094);
+  iron.envMapIntensity=1.35;
+  iron.roughness=.71;
+  iron.metalness=.72;
+  iron.normalScale.set(.34,.34);
+  const darkIron=mats.komur;
+  const brass=registerMat(mats.bronz.clone());
+  brass.color.setHex(0xffe0ba);
+  brass.envMapIntensity=1.32;
+  brass.roughness=.86;
 
   function put(g,m,x=0,y=0,z=0,parent=rig){
     const o=new T.Mesh(g,m);
@@ -56,6 +65,15 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
   put(new T.TorusGeometry(0.014,0.0028,8,20),brass,0,-0.071,0);
   put(new T.CylinderGeometry(0.024,0.028,0.016,24),darkIron,0,-0.084,0);
 
+  // Preslenmiş havalandırma yarıkları tek çizim çağrısında.
+  const vents=new T.InstancedMesh(new T.SphereGeometry(1,8,6),darkIron,18);
+  for(let j=0;j<18;j++){
+    const a=j*Math.PI/9;
+    const matrix=new T.Matrix4().makeRotationY(a).scale(new T.Vector3(.003,.006,.0017));
+    matrix.setPosition(.052*Math.sin(a),-.117,.052*Math.cos(a));
+    vents.setMatrixAt(j,matrix);
+  }
+  rig.add(vents);
   // Pirinç bilezik halkaları
   for(const [y,r] of [[-0.342,0.083],[-0.311,0.075],[-0.286,0.055],[-0.272,0.041],[-0.150,0.076],[-0.128,0.054],[-0.091,0.046]]){
     put(new T.TorusGeometry(r,0.0026,8,48),brass,0,y).rotation.x=Math.PI/2;
@@ -66,6 +84,15 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
   cap.rotation.set(0.35,0,-0.28);
   const capKnurl=put(new T.CylinderGeometry(0.0115,0.0115,0.004,16),brass,0.045,-0.281,0.038);
   capKnurl.rotation.copy(cap.rotation);
+  const teeth=new T.InstancedMesh(new T.BoxGeometry(.0014,.004,.0013),brass,22);
+  for(let i=0;i<22;i++){
+    const a=i*Math.PI/11;
+    const m=new T.Matrix4().makeRotationY(a);
+    m.setPosition(.0113*Math.sin(a),0,.0113*Math.cos(a));
+    teeth.setMatrixAt(i,m);
+  }
+  capKnurl.add(teeth);
+  put(new T.BoxGeometry(.013,.0009,.0021),darkIron,0,.002,0,capKnurl);
 
   const wickStem=put(new T.CylinderGeometry(0.0022,0.0022,0.032,8),brass,-0.054,-0.279,0.012);
   wickStem.rotation.z=Math.PI/2;
@@ -77,18 +104,15 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
     wire([[s*0.053,-0.311,0],[s*0.094,-0.270,0],[s*0.094,-0.153,0],[s*0.080,-0.115,0],[s*0.043,-0.112,0]],0.012,iron,12);
     put(new T.SphereGeometry(0.0085,12,10),brass,s*0.094,-0.165,0.008);
     put(new T.CylinderGeometry(0.0145,0.0145,0.012,14),brass,s*0.094,-0.260,0);
-    // Cam koruyucu kafes telleri (ön ve arka ince teller)
-    for(const zSign of [-1,1]){
-      wire([
-        [s*0.060,-0.288,zSign*0.012],
-        [s*0.046,-0.248,zSign*0.058],
-        [-s*0.036,-0.172,zSign*0.046],
-        [-s*0.049,-0.148,zSign*0.005]
-      ],0.0014,iron,7);
-    }
+    // Tel, cam yüzeyini kesmeden brülörden baca bileziğine sarılır.
+    wire([
+      [s*.051,-.287,.018],[s*.047,-.259,.051],
+      [s*.025,-.236,.066],[-s*.024,-.192,.057],
+      [-s*.045,-.164,.036],[-s*.051,-.149,.016]
+    ],.00165,brass,8);
+    put(new T.SphereGeometry(.0037,10,8),iron,s*.051,-.149,.016);
   }
-  // Yatay cam koruma halkası
-  put(new T.TorusGeometry(0.065,0.0014,8,36),iron,0,-0.228,0).rotation.x=Math.PI/2;
+  put(new T.TorusGeometry(.058,.0018,8,40),brass,0,-.265,0).rotation.x=Math.PI/2;
 
   // İçi boş brülör başlığı ve kömürleşmiş fitil
   turn([[0.012,-0.270],[0.028,-0.268],[0.032,-0.258],[0.014,-0.254],[0.008,-0.252]],brass,2);
@@ -112,7 +136,8 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
     color:0xffebd2,
     vertexColors:true,
     transparent:true,
-    opacity:0.14,
+    opacity:0.19,
+    roughnessMap:mats.kir,
     roughness:0.12,
     metalness:0.04,
     clearcoat:1.0,
@@ -153,17 +178,19 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
   glow.scale.set(0.18,0.22,1);
   glow.renderOrder=2;
 
+  sabitParcalar(rig);
+
   // Elde tutulan fenerin iç el-fener aydınlatması
-  const fire=new T.PointLight(0xff8e32,0.23,0.88,2.0);
+  const fire=new T.PointLight(0xffb45f,0.23,0.88,2.0);
   fire.position.set(0,-0.224,0.036);
   rig.add(fire);
 
-  const sleeveBounce=new T.PointLight(0xff7422,0.12,1.2,1.6);
+  const sleeveBounce=new T.PointLight(0xff9750,0.12,1.2,1.6);
   sleeveBounce.position.set(0.06,-0.28,-0.02);
   rig.add(sleeveBounce);
 
-  const rim=new T.DirectionalLight(0x88bef2,1.1);
-  rim.position.set(-1.1,1.8,-1.1);
+  const rim=new T.DirectionalLight(0xb4ccea,1.1);
+  rim.position.set(-1.1,1.8,-.35);
   const hemi=new T.HemisphereLight(0x52769c,0x2a180d,0.32);
   scene.add(rim,hemi);
 
@@ -198,7 +225,7 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
     swingVelX+=(kSpring*(targetX-swingX)-damp*swingVelX)*dt;
     swingX+=swingVelX*dt;
 
-    grip.position.set(Math.min(0.339,aspect*0.199)+step*0.014,0.018+bob*0.018+Math.sin(t*1.9)*0.004,-0.665);
+    grip.position.set(Math.min(0.319,aspect*0.19)+step*0.014,0.018+bob*0.018+Math.sin(t*1.9)*0.004,-0.665);
     rig.position.copy(grip.position);
     rig.rotation.z=T.MathUtils.clamp(swingZ,-0.28,0.28);
     rig.rotation.x=T.MathUtils.clamp(swingX,-0.16,0.16);
@@ -209,10 +236,10 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
     glowMat.opacity=0.44*flicker;
 
     // Fener kapalıyken ay ışığı elde hala seçilir; içeride sıcak, dışarıda soğuk ay kenar ışığı baskın
-    rim.intensity=T.MathUtils.lerp(1.25,0.34,indoorFactor);
-    hemi.intensity=T.MathUtils.lerp(0.34,0.18,indoorFactor);
-    fire.intensity=on?0.23*flicker:0;
-    sleeveBounce.intensity=on?0.12*flicker:0;
+    rim.intensity=T.MathUtils.lerp(1.61,1.04,indoorFactor);
+    hemi.intensity=T.MathUtils.lerp(0.54,0.4,indoorFactor);
+    fire.intensity=on?0.119*flicker:0;
+    sleeveBounce.intensity=on?0.063*flicker:0;
     light.intensity=on?22*flicker:0;
   }
 

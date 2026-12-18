@@ -1,3 +1,4 @@
+import {hatiraKur} from './hatira.js';
 import {tahtaTakibi} from './ahsap.js';
 import * as T from 'three';
 import {village} from './koy.js';
@@ -152,7 +153,9 @@ export function koySahnesi({cikis,ortam=()=>{}}){
   const oyunSes=(tur,sec)=>ses3d.cal(tur,sec);
   const tahtayaBas=tahtaTakibi(oyunSes);
 
+  const memory=hatiraKur({scene,camera,root,world,keys,ses:oyunSes,lib:dokuLib,lamp});
   const ui=belgeUIOlustur(root,{
+    memory,
     ses:oyunSes,
     onModalChange:open=>{
       modalOpen=open;
@@ -226,7 +229,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
 
     const p=camera.position,x=p.x,z=p.z;
     const slow=keys.has('ShiftLeft')||keys.has('ShiftRight');
-    if(!modalOpen){
+    if(!modalOpen&&!memory.full){
       const down=k=>Number(keys.has(k));
       const keyYaw=(down('ArrowLeft')-down('ArrowRight'))*dt*1.8;
       camera.rotation.y+=keyYaw;
@@ -279,12 +282,16 @@ export function koySahnesi({cikis,ortam=()=>{}}){
 
     world.sky.position.copy(p);
 
-    const indoorFactor=atmos.guncelle(t,dt,p,inside,inOffice?world.door.rotation.y:0.9,cfg);
+    if(!modalOpen)memory.update(dt,t);
+    const eye=memory.viewpoint();
+    const room=eye===p?inside:world.indoorBoxes.some(b=>eye.x>=b.minX&&eye.x<=b.maxX&&eye.z>=b.minZ&&eye.z<=b.maxZ);
+    const indoorFactor=atmos.guncelle(t,dt,eye,room,eye===p&&inOffice?world.door.rotation.y:.9,cfg);
     ses3d.guncelle({
-      inside,
-      inBakkal,
-      inYanik,
-      inMezarlik,
+      inside:room,
+      inBakkal:eye===p&&inBakkal,
+      fire:memory.heat,
+      inYanik:eye===p&&inYanik,
+      inMezarlik:eye===p&&inMezarlik,
       surface,
       rainEnabled:Boolean(cfg.yagmur),
       doorOpen:inOffice?world.door.rotation.y>0.25:true,
@@ -296,9 +303,10 @@ export function koySahnesi({cikis,ortam=()=>{}}){
 
     lamp.update(t,dt,bob,step,yawRate*0.02,on,camera.aspect,indoorFactor);
     lamp.light.position.set(0.28+0.06*step,-0.34,-0.38).applyQuaternion(camera.quaternion).add(p);
+    memory.illuminate();
     uniforms.uLampPos.value.copy(lamp.light.position);
 
-    if(modalOpen){
+    if(modalOpen||memory.playing){
       hint.hidden=true;
       reticle.classList.remove('aktif');
     }else{
@@ -312,7 +320,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
     last=ms;
     if(!active||!ready)return;
     stepSimulation(dt);
-    pipeline.renderFrame(t);
+    memory.draw(()=>pipeline.renderFrame(t));
   }
 
   return {
@@ -352,12 +360,17 @@ export function koySahnesi({cikis,ortam=()=>{}}){
       listen(window,'keydown',e=>{
         ses3d.etkinlestir();
         if(ui.isOpen()){
+          if(e.code==='KeyB'&&!e.repeat&&!ui.isDocOpen()&&memory.press(e.code)){
+            e.preventDefault();ui.kapat();return;
+          }
           if(e.code==='Escape'||e.code==='KeyJ'||e.code==='Tab'||(e.code==='KeyE'&&ui.isDocOpen())){
             e.preventDefault();
             ui.kapat();
           }
           return;
         }
+        if(active&&!e.repeat&&memory.press(e.code)){e.preventDefault();return;}
+        if(memory.playing&&['Tab','KeyJ','KeyE','KeyF','Space'].includes(e.code)){e.preventDefault();return;}
         if(e.code==='Escape'){
           if(active)stop();
           else lock();
@@ -383,7 +396,8 @@ export function koySahnesi({cikis,ortam=()=>{}}){
       });
       listen(window,'keyup',e=>keys.delete(e.code));
       listen(document,'mousemove',e=>{
-        if(!active||modalOpen||(!locked&&!(e.buttons&1)))return;
+        if(!active||modalOpen||memory.full||(!locked&&!(e.buttons&1)))return;
+        if(Math.abs(e.movementX)+Math.abs(e.movementY)>2)memory.release();
         const dy=-e.movementX*0.0022;
         camera.rotation.y+=dy;
         yawDeltaAccum+=dy;
@@ -445,7 +459,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
           const n=Math.max(1,Number(steps)||1);
           const dt=n>1?0.05:0.016;
           for(let i=0;i<n;i++)stepSimulation(dt);
-          pipeline.renderFrame(t);
+          memory.draw(()=>pipeline.renderFrame(t));
         },
         getMetrics(){
           return {
@@ -488,6 +502,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
       const geometries=new Set();
       for(const s of [scene,lamp.scene]){
         s.traverse(o=>{
+          if(o.isInstancedMesh)o.dispose();
           if(o.geometry)geometries.add(o.geometry);
           o.shadow?.dispose?.();
         });

@@ -41,8 +41,8 @@ const CinematicGradeShader={
       c.rgb *= mix(coolShadow, warmHigh, smoothstep(0.15, 0.78, lum));
 
       float d = distance(vUv, vec2(0.5));
-      float vig = mix(1.0, smoothstep(0.92, 0.36, d), uVignette);
-      c.rgb *= vig;
+      float vig = mix(1.0, 1.0 - smoothstep(0.36, 0.92, d), uVignette);
+      c.rgb = mix(vec3(lum),c.rgb,.91)*vig;
 
       float grain = (gHash(vUv * 960.0 + fract(uTime * 19.3) * 137.0) - 0.5) * uGrain;
       c.rgb = clamp(c.rgb + grain, 0.0, 1.0);
@@ -109,7 +109,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
     };
     composer.addPass(lampPass);
 
-    bloomPass=new UnrealBloomPass(new T.Vector2(width,height),0.32,0.28,1.08);
+    bloomPass=new UnrealBloomPass(new T.Vector2(width,height),0.214,0.245,1.16);
     composer.addPass(bloomPass);
 
     composer.addPass(new OutputPass());

@@ -139,7 +139,7 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   const ledger=mesh(new T.BoxGeometry(0.32,0.035,0.44),mats.kitapBordo,7.14,1.03,6.85);
   ledger.rotation.y=0.18;
   ledger.castShadow=true;
-  mesh(new T.BoxGeometry(0.28,0.012,0.40),mats.kagit,7.14,1.05,6.85).rotation.y=0.18;
+  mesh(new T.BoxGeometry(0.28,0.012,0.40),mats.hesap,7.14,1.05,6.85).rotation.y=0.18;
 
   // Pirinç terazi
   cyl(mats.pirinc,7.25,1.06,7.65,0.08,0.10,0.08,12);
@@ -170,20 +170,22 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
     }
   }
   for(const [sx,sz,sy] of [[8.8,5.15,0.32],[9.25,5.15,0.32],[9.05,5.20,0.72]]){
-    cyl(mats.keten,sx,sy,sz,0.22,0.25,0.56,12);
+    const profile=[[.18,-.28],[.223,-.24],[.243,-.13],[.209,.12],[.14,.199],[.048,.25],[.094,.316],[0,.312]];
+    const sack=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),26);
+    const attr=sack.attributes.position;
+    for(let j=0;j<attr.count;j++){
+      const t=j*Math.PI*2/profile.length/26;
+      const v=1+.038*Math.sin(t*7)+.036*Math.cos(t*11);
+      attr.setXYZ(j,attr.getX(j)*v,attr.getY(j),attr.getZ(j)*v);
+    }
+    sack.computeVertexNormals();mesh(sack,mats.keten,sx,sy,sz).castShadow=true;
+    cyl(mats.ip,sx,sy+.25,sz,.055,.056,.024,14);
   }
 
   // Kuzey duvarda "VERESİYE YOKTUR" tebeşir tahtası
   box(mats.masaMese,7.85,2.02,4.73,0.96,0.44,0.04,0,0,0,{tile:1.4,yatay:true});
   const chalkMat=tabelaUret('VERESİYE\nYOKTUR',{stil:'tebesir',genislik:768,yukseklik:320});
   mesh(new T.PlaneGeometry(0.86,0.36),chalkMat,7.85,2.02,4.755);
-
-  // Doğu rafları dibinde iki teneke gazyağı bidonu
-  for(const [kx,kz,kry] of [[9.10,5.84,0.18],[8.76,6.18,-0.25]]){
-    box(mats.pasliDemir,kx,0.22,kz,0.24,0.38,0.24,0,kry,0);
-    cyl(mats.pirinc,kx,0.43,kz,0.028,0.032,0.04,10);
-    box(mats.koyuDemir,kx,0.44,kz+0.05,0.12,0.025,0.02,0,kry,0);
-  }
 
   // --- KÖY ODASI KÖŞESİ: DÖKÜM SOBA & ÇAY MASASI (z ≈ 9.4) ---
   const sx=9.35,sz=9.55;
@@ -193,7 +195,8 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   cyl(mats.koyuDemir,sx,2.02,sz,0.07,0.07,2.24,12); // soba bacası
   // Soba yanında istiflenmiş odun kütükleri
   for(const [ox,oy,oz] of [[8.52,0.07,9.72],[8.66,0.07,9.74],[8.80,0.07,9.72],[8.59,0.19,9.73],[8.73,0.19,9.73],[8.66,0.31,9.73]]){
-    cyl(disKiris,ox,oy,oz,0.06,0.065,0.44,10,Math.PI/2,0.14);
+    cyl(mats.kabuk,ox,oy+.062,oz,.063,.068,.44,11,Math.PI/2,.14);
+    cyl(mats.ahsap,ox-.031,oy+.062,oz-.219,.058,.058,.004,11,Math.PI/2,.14);
   }
   // Parlayan köz penceresi
   const emberMesh=mesh(new T.BoxGeometry(0.06,0.16,0.20),mats.kozMat,sx-0.25,0.38,sz);
@@ -207,21 +210,34 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   cyl(mats.masaMese,mtX,0.56,mtZ,0.52,0.52,0.06,20);
   cyl(mats.masaMese,mtX,0.28,mtZ,0.09,0.14,0.52,12);
   cyl(mats.pirinc,mtX,0.60,mtZ,0.34,0.32,0.02,20); // bakır sini
-  cyl(mats.pirinc,mtX+0.02,0.68,mtZ-0.03,0.055,0.08,0.16,12); // demlik
+
   const teaGlassMat=registerMat(new T.MeshPhysicalMaterial({color:0x6d220a,roughness:0.12,metalness:0.05,transparent:true,opacity:0.86,clearcoat:1,envMapIntensity:1.1}));
   for(const [gx,gz] of [[mtX+0.16,mtZ+0.13],[mtX-0.16,mtZ-0.15]]){
     cyl(mats.kagit,gx,0.616,gz,0.042,0.032,0.012,14);
-    mesh(new T.CylinderGeometry(0.026,0.021,0.075,14),teaGlassMat,gx,0.658,gz);
+    const tulip=[[0,0],[.026,0],[.027,.007],[.032,.026],[.022,.06],[.03,.095],[.027,.096],[.019,.06],[.029,.025],[0,.009]];
+    mesh(new T.LatheGeometry(tulip.map(p=>new T.Vector2(...p)),22),teaGlassMat,gx,.623,gz);
+    cyl(mats.pirinc,gx,.718,gz,.03,.03,.002,18);
+    box(mats.pirinc,gx+.014,.691,gz,.004,.122,.003,0,0,-.23);
   }
   block(mtX,mtZ,0.95,0.95);
   for(const [tx,tz] of [[mtX+0.80,mtZ],[mtX,mtZ-0.78],[mtX+0.64,mtZ-0.62]]){
     cyl(mats.masaMese,tx,0.38,tz,0.19,0.19,0.06,12);
-    cyl(disKiris,tx,0.19,tz,0.05,0.07,0.36,8);
+
   }
 
   let doorOpen=false;
   let bitisSesi=null;
   let shopLampOn=true;
+
+  // Anıda kepenk karardığında mevcut oyun durumunu değiştirmeden yalnızca ışığı kıs.
+  function hatiraIsigi(t){
+    const level=t===null?1:1-.96*T.MathUtils.smoothstep(t,2.85,3.62);
+    porchLight.intensity=14*level;
+    porchFlame.color.setRGB(2.4*level,1.38*level,.46*level);
+    const lit=t===null?Number(shopLampOn):level;
+    shopLight.intensity=14*lit;
+    shopBulbMat.color.setRGB(.15+2.25*lit,.12+1.53*lit,.08+.62*lit);
+  }
 
   function update(t,dt){
     const target=doorOpen?Math.PI*0.52:0;
@@ -276,8 +292,7 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
       getLabel:()=>shopLampOn?'E &ensp; Tezgâh lambasını söndür':'E &ensp; Tezgâh lambasını yak',
       onUse:({ses})=>{
         shopLampOn=!shopLampOn;
-        shopLight.intensity=shopLampOn?14:0;
-        shopBulbMat.color.setRGB(shopLampOn?2.4:0.15,shopLampOn?1.65:0.12,shopLampOn?0.7:0.08);
+        hatiraIsigi(null);
         ses('dugme');
       }
     },
@@ -293,6 +308,7 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
 
   return {
     door:hinge,
+    hatiraIsigi,
     indoorBox:{minX,maxX,minZ,maxZ},
     setDoorOpen:v=>{doorOpen=Boolean(v);hinge.rotation.y=doorOpen?Math.PI*0.52:0;},
     update,

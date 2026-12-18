@@ -1,15 +1,34 @@
 # Sarıkuyu 3D
 
-Ana menüde 3D Köy ile açılır. Kayda erişmez. İleride hikâyeden çağırmak için
-koySahnesi({ses,ortam,cikis}) sonucunu sahne yöneticisine verin.
+Ana menüde **3D Köy** ile açılır. Hikâyeden çağırmak için
+`koySahnesi({cikis,ortam})` sonucunu sahne yöneticisine verin.
 Çıkış işlevi yeni sahneye geçmelidir.
 
-WASD ile yürü, sol Shift ile koş, fareyle bak, F ile lambayı aç/kapat. Kapıya yaklaşınca E ile aç.
-Fare kilidi engellenirse sol tuş basılı sürükleyin. Esc ile duraklatın.
+WASD ile yürü, sol Shift ile yavaşla, fareyle bak, F ile lambayı açıp kapat.
+E ile etkileşime gir. J veya Tab ile defteri aç. Fare kilidi engellenirse sol tuşu basılı tutarak sürükle. Esc ile duraklat.
 
-Proje kökünde npm ci ve npm run dev ile çalışır.
+## Eşyaların hafızası
 
-Doku kaynakları Poly Haven, CC0. WebP biçimine dönüştürüldü.
+| Eşya | Bulunduğu yer |
+| --- | --- |
+| Pirinç düdük | Müfettişlikte masanın yanı |
+| Yanmış kibrit | Yanık evin kapısının önü |
+| Üniforma düğmesi | Bakkalın sundurması |
+| Kırık anahtar | Kuyunun güneyi |
+
+Eşyalar herhangi bir sırayla alınabilir. Toplanan eşyalar tarayıcıda `sarikuyu.hatira.v1` altında saklanır. Ana oyunun hikâye kaydı ve köydeki sekiz belge bu listeden bağımsızdır.
+
+- E ile eşyayı al, yakınındayken R ile anıyı başlat. R ile kapat veya alandan ayrıl.
+- T ve Y basılıyken geri ve ileri sar. Boşluk ile duraklat veya devam et.
+- Dördünü bulduğunda B ile bütün sahneleri ve son bölümü izle. Aynı gösterim defterden de başlatılabilir.
+
+Anılar `hatira.js` içindeki ortak zaman çizelgesini kullanır. `golge.js` bedenleri, kıyafetleri ve alevleri bu zamana göre canlandırır. Gösterim kamerası oyuncunun kayıtlı konumunu değiştirmez. Ahşap gıcırtısı `ahsap.js` içindeki her bölgeye girişte bir kez %25 olasılıkla tetiklenir.
+
+Proje kökünde `npm ci` ve `npm run dev` ile çalışır.
+
+## Kaynaklar
+
+Aşağıdaki dokular Poly Haven tarafından CC0 kapsamında sunulur. Oyun için WebP biçimine dönüştürüldüler.
 
 - https://polyhaven.com/a/forest_ground_04
 - https://polyhaven.com/a/cobblestone_floor_08
@@ -17,5 +36,9 @@ Doku kaynakları Poly Haven, CC0. WebP biçimine dönüştürüldü.
 - https://polyhaven.com/a/old_planks_02
 - https://polyhaven.com/a/clay_roof_tiles
 - https://polyhaven.com/a/old_stone_wall
+- https://polyhaven.com/a/bark_willow
+- https://polyhaven.com/a/rock_pitted_mossy
+- https://polyhaven.com/a/rusty_metal_04
+- https://polyhaven.com/a/fabric_leather_02
 
-Gökyüzü bu çalışma için üretildi. Three.js MIT lisansı THREE-LICENSE.txt içinde.
+Ten, tunç, hasır ip, ot ve kömür dokuları bu çalışma için üretildi. Belgelerin çizimleri `evrak.js` içindedir. Three.js MIT lisansı THREE-LICENSE.txt dosyasındadır.

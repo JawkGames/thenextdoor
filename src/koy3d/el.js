@@ -6,10 +6,11 @@ import {tenSssUygula} from './shaderler.js';
 export function hand(grip,{mats,uniforms,registerMat}){
   const skin=registerMat(new T.MeshStandardMaterial({
     color:0xffffff,
-    roughness:0.90,
+    map:mats.tenRenk,
+    roughness:0.93,
     metalness:0.0,
     normalMap:mats.tenNormal,
-    normalScale:new T.Vector2(0.78,0.78),
+    normalScale:new T.Vector2(0.43,0.43),
     roughnessMap:mats.tenRough,
     envMapIntensity:0.25,
     vertexColors:true
@@ -30,20 +31,28 @@ export function hand(grip,{mats,uniforms,registerMat}){
   function form(material,rows,axis=[0,0,1]){
     const points=rows.map(r=>new T.Vector3(...r.slice(0,3)));
     const path=new T.CatmullRomCurve3(points,false,'catmullrom',0.4);
-    const pos=[],uv=[],rgb=[],idx=[],n=28,end=(rows.length-1)*4;
+    const pos=[],uv=[],rgb=[],idx=[],n=56,end=(rows.length-1)*4;
     const side=new T.Vector3(...axis);
+    let distance=0;
+    const last=points[0].clone();
     for(let i=0;i<=end;i++){
       const t=i/end,center=path.getPoint(t),dir=path.getTangent(t);
+      distance+=center.distanceTo(last);last.copy(center);
       side.addScaledVector(dir,-side.dot(dir)).normalize();
       const up=dir.clone().cross(side);
       const j=Math.min(rows.length-2,Math.floor(i/4)),u=i/4-j;
       const val=k=>T.MathUtils.lerp(rows[j][k]??1,rows[j+1][k]??1,u);
       for(let a=0;a<n;a++){
         const angle=a*2*Math.PI/n;
-        const v=center.clone().addScaledVector(side,val(3)*Math.cos(angle)).addScaledVector(up,val(4)*Math.sin(angle));
+        // Kumaş bilekten dirseğe doğru sıkışır. Kırışıklıklar ön kolu çevreler.
+        const cloth=material===fabric;
+        const ripple=cloth?Math.sin(5*angle+distance*.044)+.56*Math.cos(angle*9-distance*.036):0;
+        const crease=cloth?Math.max(0,Math.cos(angle*3.0+distance*.092))**6:0;
+        const shift=cloth?Math.min(1,distance/62)*(1.34*ripple-3.6*crease):0;
+        const v=center.clone().addScaledVector(side,(val(3)+shift)*Math.cos(angle)).addScaledVector(up,(val(4)+shift)*Math.sin(angle));
         pos.push(v.x*0.001,v.y*0.001,v.z*0.001);
-        uv.push((a/n)*2.2,t*2.4);
-        const fold=material===fabric?0.88+0.12*Math.sin(a*3+i*0.9):0.94+0.06*Math.sin(a*2);
+        uv.push(a/n,distance/340);
+        const fold=material===fabric?1.0+.08*ripple-.33*crease:0.94+0.06*Math.sin(a*2);
         const shade=val(5)*fold;
         rgb.push(shade,shade,shade);
         const k=i*n+a,l=i*n+(a+1)%n;
@@ -75,11 +84,27 @@ export function hand(grip,{mats,uniforms,registerMat}){
     [348,-139,131,77,76,0.92]
   ]);
 
+  // Sık dikişli biye ve ilik ipliği
+  const thread=new T.LineBasicMaterial({color:0x574d3e});
+  registerMat(thread);
+  const seam=[];
+  for(let j=0;j<74;j++){
+    for(const k of [0,.61]){
+      const a=(j+k)*Math.PI*2/74;
+      seam.push(new T.Vector3(.101+.017*Math.cos(a)-.016*Math.sin(a),-.006+.049*Math.cos(a),.021+.051*Math.sin(a)));
+    }
+  }
+  grip.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(seam),thread));
   // Palto kolu dış düğmesi
-  const btn=new T.Mesh(new T.CylinderGeometry(0.008,0.008,0.0035,16),mats.koyuDemir);
-  btn.position.set(0.118,-0.025,0.068);
-  btn.rotation.set(0.7,0.2,0.4);
-  grip.add(btn);
+  const btnGeo=new T.LatheGeometry([[0,-.0016],[.008,-.0016],[.009,0],[.008,.0019],[.0064,.0022],[.005,.0011],[0,.0011]].map(a=>new T.Vector2(...a)),22);
+  for(let j=0;j<2;j++){
+    const btn=new T.Mesh(btnGeo,mats.bronz);
+    btn.position.set(.104+j*.024,-.015-j*.012,.073+j*.012);
+    btn.rotation.set(1.69,-.14,.49);
+    grip.add(btn);
+    const knot=new T.Mesh(new T.BoxGeometry(.005,.0009,.001),mats.kumas);
+    knot.position.y=.0017;btn.add(knot);
+  }
 
   // Keten gömlek manşeti
   form(linen,[
@@ -97,16 +122,28 @@ export function hand(grip,{mats,uniforms,registerMat}){
   const masks=new Uint8Array(data,4+count*6,count*2);
   const colors=new Float32Array(count*3);
   const uvs=new Float32Array(count*2);
-  const flesh=new T.Color(0xb67e63),nail=new T.Color(0xd6a597),color=new T.Color();
+  const nails=new Float32Array(count);
+  const flesh=new T.Color(0xd5997c),nail=new T.Color(0xe7b6a5),color=new T.Color();
   for(let i=0;i<count;i++){
+    nails[i]=masks[2*i+1]/255;
     const occlusion=masks[2*i]/255;
     color.copy(flesh).lerp(nail,masks[2*i+1]/255);
     color.multiplyScalar(0.18+0.82*occlusion**1.28).toArray(colors,i*3);
     const px=pos[i*3],py=pos[i*3+1],pz=pos[i*3+2];
+    const x=1000*(px+.52*pz),y=1000*py;
+    // Boğumların kızarıklığı ve bilekten başparmağa inen ince damarlar.
+    const knuckle=Math.exp(-(((x+9)/12)**2+((y+10)/11)**2));
+    const vein=Math.exp(-(((y-11-2*Math.sin(x*.155)-.09*x)/1.4)**2+((x-55)/22)**2));
+    // Avuç kıvrımında ve manşet altında temas gölgesi.
+    const occlude=1-.27*Math.exp(-(((x-89)/11)**2))-.11*Math.exp(-(((1000*pz)/13)**2+(y/7)**2+(x/25)**2));
+    colors[i*3]*=occlude*(1-.16*vein);
+    colors[i*3+1]*=occlude*(1-.19*knuckle);
+    colors[i*3+2]*=occlude*(1-.14*knuckle);
     uvs[i*2]=px*13.0+pz*9.0;
     uvs[i*2+1]=py*13.0+px*3.0;
   }
   const geometry=new T.BufferGeometry();
+  geometry.setAttribute('aNail',new T.BufferAttribute(nails,1));
   geometry.setAttribute('position',new T.BufferAttribute(pos,3));
   geometry.setAttribute('uv',new T.BufferAttribute(uvs,2));
   geometry.setAttribute('color',new T.BufferAttribute(colors,3));

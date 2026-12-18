@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {hacimselIsikMateryali} from './shaderler.js';
 
-export function mezarlikKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMat,disTas}){
+export function mezarlikKur({tools,scene,mats,box,cyl,mesh,block,tabelaUret,registerMat,disTas}){
   const minX=-12.6,maxX=-4.8,minZ=-20.0,maxZ=-11.6;
   const cx=(minX+maxX)*0.5,cz=(minZ+maxZ)*0.5;
   const w=maxX-minX,d=maxZ-minZ;
@@ -99,7 +99,18 @@ export function mezarlikKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMa
     ep.rotation.y=Math.PI/2;
     ep.receiveShadow=true;
     // Toprak tümsek
-    box(mats.toprak,-10.45,0.09,gz,1.35,0.18,0.52);
+    const mound=new T.SphereGeometry(1,18,8,0,Math.PI*2,0,Math.PI/2);
+    mound.scale(.722,.205,.31);
+    const soil=mesh(mound,mats.komurTas,-10.45,.005,gz);
+    soil.receiveShadow=true;
+    for(const side of [-1,1])for(let j=0;j<9;j++){
+      tools.tas(mats.cakil,-11.04+j*.152,.038,gz+side*(.256+rnd()*.04),.084,.074*rnd()+.039,.067,rnd());
+    }
+    for(let j=0;j<3;j++){
+      const x=-10.7+rnd()*.31;
+      tools.buk(mats.ip,[[x,.201,gz+.13],[x-.058,.213,gz],[x-.13,.215,gz-.09]],.0035,4);
+      tools.tas(mats.kirmiziRaptiye,x-.13,.215,gz-.09,.027,.018,.032,rnd()*2);
+    }
   }
 
   // Aile mezarlarının önünde hâlâ yanan sıcak yer feneri ve taş altındaki not
@@ -108,6 +119,8 @@ export function mezarlikKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMa
   cyl(iron,lx,0.05,lz,0.11,0.12,0.08,12);
   cyl(iron,lx,0.34,lz,0.10,0.04,0.10,12);
   mesh(new T.CylinderGeometry(0.065,0.075,0.20,12),fGlassMat,lx,0.18,lz);
+  for(const s of [-1,1])for(const j of [-1,1])cyl(iron,lx+s*.054,.185,lz+j*.054,.006,.006,.225,8);
+  tools.halka(iron,lx,.44,lz,.068,.006,0);
   const graveLight=new T.PointLight(0xff9236,9.5,8.0,1.65);
   graveLight.position.set(lx,0.28,lz);
   scene.add(graveLight);
@@ -119,9 +132,13 @@ export function mezarlikKur({scene,mats,box,cyl,mesh,block,tabelaUret,registerMa
   box(stone,-9.92,0.22,-15.22,0.10,0.06,0.08,0,0.3);
 
   // Mezarlık servi siluetleri
+  const servi=registerMat(mats.kabuk.clone());servi.color.setHex(0x223726);
   for(const [cxT,czT,ch] of [[-12.1,-19.4,7.2],[-12.0,-12.1,6.8],[-7.2,-19.4,6.4]]){
-    cyl(mats.ahsap,cxT,1.0,czT,0.12,0.18,2.0,8);
-    cyl(registerMat(new T.MeshStandardMaterial({color:0x0a1314,roughness:0.95})),cxT,ch*0.58,czT,0.06,0.78,ch*0.78,10);
+    cyl(mats.kabuk,cxT,1.0,czT,0.12,0.18,2.0,8);
+    for(let i=0;i<17;i++){
+      const radius=.71*(1-i/19);
+      tools.tas(servi,cxT+.15*Math.sin(i*3),ch*(.24+.044*i),czT+.15*Math.cos(i*3),radius,.92,radius,i*2.1);
+    }
   }
 
   let doorOpen=false;

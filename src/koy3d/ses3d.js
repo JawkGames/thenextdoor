@@ -465,6 +465,40 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
 
     const t=ctx.currentTime+0.005;
 
+    // Kısa parçalar imleç geçerken ayrı ayrı başlar, geri sarınca kuyruk birikmez.
+    if(tur==='duduk'||tur==='duduk-uzun'){
+      const d=tur==='duduk'?.21:.79;
+      spawnTone('sine',t,1080,1014,d,.083,1800,.63,.033);
+      spawnNoise(bufs.pink,t,d,'bandpass',2300,1950,3,.106,.54,.015);
+      return;
+    }
+    if(tur==='kibrit'){
+      spawnNoise(bufs.pink,t,.15,'bandpass',1540,6600,1.5,.46,.18,.006);
+      spawnNoise(bufs.pink,t+.09,.84,'bandpass',3400,500,.8,.25,.33,.015);
+      return;
+    }
+    if(tur==='tutusma'){
+      spawnNoise(bufs.brown,t,.93,'bandpass',310,1480,.8,.34,.35,.09);
+      spawnNoise(bufs.pink,t+.13,1.16,'bandpass',640,3250,1.2,.18,.48,.27);
+      return;
+    }
+    if(tur==='dugme-dustu'){
+      spawnTone('triangle',t,1200,670,.086,.065,1850,.38,.002);
+      spawnTone('sine',t+.104,1872,1730,.21,.058,2750,.47,.002);
+      return;
+    }
+    if(tur==='vur'||tur==='vur-uzun'){
+      if(tur==='vur-uzun')spawnNoise(bufs.brown,t+.07,.59,'bandpass',560,147,2.1,.25,.49,.013);
+      spawnTone('triangle',t,137,61,.23,.26,480,.54,.004);
+      spawnNoise(bufs.brown,t,.14,'bandpass',650,285,1.2,.16,.46,.006);
+      return;
+    }
+    if(tur==='anahtar'){
+      spawnTone('sine',t,1830,1720,.31,.1,2800,.64,.003);
+      spawnNoise(bufs.pink,t+.13,.55,'bandpass',1350,380,1.1,.36,.74,.013);
+      spawnTone('sine',t+.14,268,69,.29,.22,790,.81,.008);
+      return;
+    }
     if(kayitlar.has(tur)){
       kayitlar.get(tur).then(buffer=>{
         if(!buffer||disposed)return;
@@ -566,6 +600,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
   function guncelle({
     inside=false,
     inBakkal=false,
+    fire=0,
     inYanik=false,
     inMezarlik=false,
     surface='toprak',
@@ -580,7 +615,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     const targetRain=rainFactor*(inside?(0.065+0.075*(1-indoorFactor)*openLeak):0.24);
     const targetRainLp=inside?(310+260*openLeak):1950;
     const targetWind=inside?(0.03*openLeak):(inYanik||inMezarlik?0.18:0.11);
-    const targetStove=inBakkal?0.13:0;
+    const targetStove=inBakkal?.13:.29*fire;
 
     diag.rainLevel=Number(targetRain.toFixed(4));
     diag.windLevel=Number(targetWind.toFixed(4));
@@ -594,10 +629,10 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     amb.stoveGain.gain.setTargetAtTime(Math.max(0.0001,targetStove),now,0.30);
 
     // Bakkal sobası köz çıtırtısı
-    if(inBakkal&&bufs){
+    if((inBakkal||fire>.1)&&bufs){
       crackleTimer-=dt;
       if(crackleTimer<=0){
-        crackleTimer=0.45+r()*1.15;
+        crackleTimer=(.45+r()*1.15)/(1+4*fire);
         spawnNoise(bufs.pink,now+0.01,0.045,'bandpass',620+r()*360,340,3.0,0.06+r()*0.05,0.24,0.002);
       }
     }

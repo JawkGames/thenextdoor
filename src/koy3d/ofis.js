@@ -185,7 +185,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
     for(const dy of [0.22,0.45,0.68]){
       box(walnut,px,dy,dz+0.46,0.48,0.20,0.05);
       // Pirinç çekmece kulpu
-      box(brass,px,dy,dz+0.50,0.15,0.026,0.036);
+      box(brass,px,dy,dz+0.50,0.15,0.018,0.018);
     }
   }
 
@@ -194,9 +194,9 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
 
   // Kıvrılmış 1943 tutanak kağıtları ve köy haritası
   const curledPages=[
-    [dx-0.18,0.922,dz+0.12,0.29,0.39,0.24,paper],
+    [dx-0.18,0.922,dz+0.12,0.29,0.39,0.24,mats.zabit],
     [dx+0.06,0.925,dz+0.08,0.34,0.42,-0.14,mapPaper],
-    [dx+0.26,0.928,dz+0.14,0.26,0.35,0.42,paper]
+    [dx+0.26,0.928,dz+0.14,0.26,0.35,0.42,mats.mektup]
   ];
   for(const [px,py,pz,pw,ph,ry,mat] of curledPages){
     const pg=new T.PlaneGeometry(pw,ph,4,4);
@@ -238,6 +238,10 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
       o.receiveShadow=true;
       grp.add(o);
     }
+    for(const end of [-.155,-.122,.122,.155]){
+      const band=new T.Mesh(new T.CylinderGeometry(.033,.033,.007,12),mats.bronz);
+      band.position.set(-.15,0,end);band.rotation.x=Math.PI/2;grp.add(band);
+    }
     scene.add(grp);
   }
 
@@ -265,11 +269,11 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   box(walnut,clkX+0.01,clkY-0.50,clkZ,0.16,0.10,0.44,0,0,0,{yatay:true});
   cyl(paper,clkX+0.072,clkY+0.20,clkZ,0.14,0.14,0.02,24,0,0,Math.PI/2);
   cyl(brass,clkX+0.068,clkY+0.20,clkZ,0.152,0.152,0.015,24,0,0,Math.PI/2);
-  box(iron,clkX+0.084,clkY+0.24,clkZ+0.02,0.006,0.095,0.010,0.32,0,0);
-  box(iron,clkX+0.084,clkY+0.20,clkZ+0.055,0.006,0.012,0.11,0,0,0);
-  box(mats.sogukCam,clkX+0.062,clkY-0.14,clkZ,0.016,0.40,0.26);
+  box(iron,clkX+0.088,clkY+0.218,clkZ-0.039,0.006,0.095,0.010,-1.18,0,0);
+  box(iron,clkX+0.088,clkY+0.20,clkZ-0.055,0.006,0.012,0.11,0,0,0);
+  box(mats.sogukCam,clkX+0.077,clkY-0.14,clkZ,0.016,0.40,0.26);
   const pendulumGroup=new T.Group();
-  pendulumGroup.position.set(clkX+0.045,clkY+0.04,clkZ);
+  pendulumGroup.position.set(clkX+0.097,clkY+0.04,clkZ);
   scene.add(pendulumGroup);
   const pRod=new T.Mesh(new T.CylinderGeometry(0.006,0.006,0.32,8),brass);
   pRod.position.set(0,-0.16,0);
@@ -314,7 +318,9 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   const lampX=-0.84,lampZ=17.98;
   const bankerProfile=[
     [0,0],[0.135,0],[0.135,0.014],[0.115,0.028],[0.095,0.038],[0.046,0.048],
-    [0.024,0.062],[0.020,0.22],[0.018,0.40],[0,0.42]
+    [.041,.057],[.032,.064],[.031,.077],[.037,.081],[.036,.092],[.023,.098],
+    [.019,.115],[.025,.122],[.025,.129],[.018,.135],[.014,.28],[.014,.336],
+    [.02,.339],[.02,.352],[.014,.357],[.014,.40],[0,.42]
   ].map(p=>new T.Vector2(p[0],p[1]));
   const bankerBase=mesh(new T.LatheGeometry(bankerProfile,28),brass,lampX,0.905,lampZ);
   bankerBase.castShadow=true;
@@ -332,7 +338,9 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   mesh(new T.SphereGeometry(0.011,10,8),brass,lampX+0.10,1.15,lampZ+0.06);
 
   const shadeMat=registerMat(new T.MeshPhysicalMaterial({
-    color:0x0f5d38,
+    color:0x156942,
+    roughnessMap:mats.kir,
+    clearcoatRoughnessMap:mats.kir,
     emissive:0x148248,
     emissiveIntensity:0.95,
     roughness:0.16,
@@ -344,6 +352,11 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   }));
   const shade=mesh(new T.CylinderGeometry(0.124,0.124,0.38,32,1,false,0,Math.PI),shadeMat,lampX,1.375,lampZ+0.10);
   shade.rotation.z=Math.PI/2;
+  for(const side of [-1,1]){
+    cyl(brass,lampX+side*.198,1.38,lampZ+.1,.019,.022,.016,16,0,0,Math.PI/2);
+    cyl(iron,lampX+side*.209,1.38,lampZ+.1,.009,.009,.009,12,0,0,Math.PI/2);
+    box(brass,lampX,1.375,lampZ+.10+side*.123,.381,.005,.006);
+  }
   shade.castShadow=true;
 
   const bulbMat=registerMat(new T.MeshBasicMaterial({color:new T.Color(2.2,1.65,0.82)}));
@@ -390,6 +403,9 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
       }else{
         box(lambri,2.065,cy,cz,0.08,0.28,0.54);
         box(brass,2.012,cy,cz,0.03,0.052,0.16);
+        box(mats.bronz,2.016,cy+.078,cz,.018,.062,.18);
+        box(paper,2.005,cy+.078,cz,.006,.043,.154);
+        for(const dz of [-.22,.22])cyl(mats.bronz,2.021,cy,cz+dz,.009,.009,.014,9,0,0,Math.PI/2);
       }
     }
   }
@@ -417,7 +433,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   }
 
   // Panodaki ekstra el yazısı notlar ve raptiyeler
-  for(const [ny,nz,rx,mat] of [[2.38,17.54,0.12,paper],[1.78,16.84,-0.08,paper],[2.28,18.22,-0.15,mapPaper],[1.76,18.78,0.1,paper]]){
+  for(const [ny,nz,rx,mat] of [[2.38,17.54,0.12,mats.zabit],[1.78,16.84,-0.08,mats.mektup],[2.28,18.22,-0.15,mapPaper],[1.76,18.78,0.1,mats.hesap]]){
     const slip=mesh(new T.PlaneGeometry(0.30,0.36),mat,2.702,ny,nz);
     slip.rotation.y=-Math.PI/2;
     slip.rotation.x=rx;

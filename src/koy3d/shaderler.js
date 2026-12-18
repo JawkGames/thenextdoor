@@ -107,8 +107,8 @@ export function islakArnavutUygula(material,uniforms,mudMap,mudNormal){
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-         roughnessFactor = mix(0.74, roughnessFactor * 0.46, roadBlend);
-         roughnessFactor = mix(roughnessFactor, 0.04, puddle);`
+         roughnessFactor = mix(0.74, roughnessFactor * 0.58, roadBlend);
+         roughnessFactor = mix(roughnessFactor, 0.135, puddle);`
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -122,13 +122,13 @@ export function islakArnavutUygula(material,uniforms,mudMap,mudNormal){
          vec2 rGrad = kRainRipples(vWetWorldPos.xz, uTime) * uRain * puddle;
          vec3 worldWaterN = normalize(vec3(rGrad.x, 1.0, rGrad.y) + vec3(1e-5));
          vec3 viewWaterN = normalize((viewMatrix * vec4(worldWaterN, 0.0)).xyz + vec3(1e-5));
-         normal = normalize(mix(normal, viewWaterN, puddle * 0.90) + vec3(1e-5));`
+         normal = normalize(mix(normal, viewWaterN, puddle * 0.84) + vec3(1e-5));`
       )
       .replace(
         '#include <clearcoat_normal_fragment_maps>',
         `#include <clearcoat_normal_fragment_maps>
          #ifdef USE_CLEARCOAT
-           clearcoatNormal = normalize(mix(clearcoatNormal, viewWaterN, puddle * 0.90) + vec3(1e-5));
+           clearcoatNormal = normalize(mix(clearcoatNormal, viewWaterN, puddle * 0.84) + vec3(1e-5));
          #endif`
       )
       .replace(
@@ -170,6 +170,13 @@ export function islakArnavutUygula(material,uniforms,mudMap,mudNormal){
          refl += vec3(1.65, 0.80, 0.22) * pow(max(0.0001, dot(Rw, toLamp / dL)), mix(12.0, 48.0, puddle)) * (2.4 / (1.0 + dL * dL * 0.18)) * uLampOn * uFlicker;
 
          totalEmissiveRadiance += refl * wetGlint;`
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `// Merkezdeki ıslak taşın albedosunu parlak gök yansımasında da koru.
+         float peakStone = max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b);
+         outgoingLight /= 1.0 + .66*max(0.,peakStone-.24);
+         #include <opaque_fragment>`
       );
   };
   material.customProgramCacheKey=()=>'islak-arnavut-v2';
@@ -210,26 +217,31 @@ export function tenSssUygula(material,uniforms){
     shader.uniforms.uLampOn=uniforms.uLampOn;
     shader.uniforms.uFlicker=uniforms.uFlicker;
     shader.vertexShader=`
+      attribute float aNail;
+      varying float nailMask;
       varying vec3 vTenWorldPos;
       varying vec3 vTenWorldNormal;
     `+shader.vertexShader.replace(
       '#include <project_vertex>',
       `#include <project_vertex>
+       nailMask = aNail;
        vTenWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
        vTenWorldNormal = normalize(mat3(modelMatrix) * objectNormal + vec3(1e-5));`
     );
     shader.fragmentShader=`
       uniform float uLampOn;
       uniform float uFlicker;
+      varying float nailMask;
       varying vec3 vTenWorldPos;
       varying vec3 vTenWorldNormal;
     `+shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
+       roughnessFactor=mix(roughnessFactor,.31,nailMask);
        vec3 nTen = normalize(vTenWorldNormal + vec3(1e-5));
        vec3 flameDir = normalize(vec3(0.0, -0.95, 0.12));
        float wrap = clamp((dot(nTen, flameDir) + 0.35) / 1.35, 0.0, 1.0);
-       totalEmissiveRadiance += vec3(0.88, 0.28, 0.07) * pow(max(0.0001, wrap), 1.65) * 0.16 * uLampOn * uFlicker;`
+       totalEmissiveRadiance += vec3(0.88, 0.28, 0.07) * pow(max(0.0001, wrap), 1.65) * 0.084 * uLampOn * uFlicker;`
     );
   };
   material.customProgramCacheKey=()=>'ten-sss-v2';
@@ -334,9 +346,17 @@ export function isikliPencereMateryali(uniforms){
       varying vec2 vUv;
       varying vec3 vWPos;
       void main(){
-        vec2 c = vUv - vec2(0.5, 0.44);
+        vec2 pane=vUv*vec2(2.0/.96,2.0/1.32);
+        float spots=fract(sin(dot(floor(vUv*420.),vec2(73.4,32.7)))*43758.5);
+        vec2 c = pane - vec2(0.5, 0.44);
         float radial = 1.0 - smoothstep(0.05, 0.68, length(c * vec2(1.0, 0.85)));
-        float curtain = 0.82 + 0.18 * sin(vUv.x * 16.0 + vWPos.x);
+        float r=abs(pane.x-.5);
+        float pleat=.71+.21*sin(pane.x*47.+vWPos.x+.46*sin(pane.y*5.))+.07*spots;
+        float crease=smoothstep(.17,.23,r+.061*cos(pane.y*5.));
+        float curtain=mix(.94,pleat*.71,crease);
+        curtain*=mix(.51,1.,smoothstep(.005,.055,min(.5-r,min(pane.y,1.-pane.y))));
+        float salt=fract(sin(dot(floor(pane*vec2(134.,1.)),vec2(9.71,11.1)))*2457.71);
+        curtain*=1.-.21*smoothstep(.86,.98,salt)*smoothstep(.08,.61,pane.y);
         float phase = vWPos.x * 1.7 + vWPos.z * 2.3;
         float flicker = 0.94 + 0.06 * sin(uTime * 6.5 + phase) * cos(uTime * 11.2 + phase);
         vec3 outerCol = vec3(0.18, 0.07, 0.02);
@@ -380,9 +400,9 @@ export function alevMateryali(uniforms){
         float dx = abs(vUv.x - 0.5) * 2.0;
         float y = vUv.y;
         float width = sin(clamp(y, 0.0, 1.0) * 3.14159) * (1.0 - y * 0.42);
-        float shape = smoothstep(width + 0.06, max(0.0, width - 0.16), dx);
-        float core = smoothstep(width * 0.62, 0.0, dx) * smoothstep(0.08, 0.35, y) * (1.0 - smoothstep(0.55, 0.92, y));
-        float blueBase = smoothstep(0.24, 0.0, y) * shape;
+        float shape = 1.0-smoothstep(max(0.0, width - 0.16),width + 0.06,dx);
+        float core = (1.0-smoothstep(0.0,max(.001,width*.62),dx)) * smoothstep(0.08, 0.35, y) * (1.0 - smoothstep(0.55, 0.92, y));
+        float blueBase = (1.0-smoothstep(0.0,0.24,y)) * shape;
 
         vec3 orange = vec3(1.85, 0.55, 0.08);
         vec3 whiteHot = vec3(3.6, 2.55, 1.35);
@@ -431,7 +451,7 @@ export function gokyuzuMateryali(geceTex,moonDir,uniforms){
 
         // Derin gece atmosferi + gece yıldız dokusu
         vec3 starTex = texture2D(uNightTex, vUv).rgb * 0.65;
-        vec3 skyGrad = mix(vec3(0.045, 0.085, 0.125), vec3(0.012, 0.022, 0.042), pow(max(0.0001, h), 0.65));
+        vec3 skyGrad = mix(vec3(0.034, 0.067, 0.089), vec3(0.009, 0.018, 0.027), pow(max(0.0001, h), 0.65));
         vec3 col = skyGrad + starTex * smoothstep(0.08, 0.45, h);
 
         // Sürüklenen gece fırtına bulutları
@@ -442,14 +462,21 @@ export function gokyuzuMateryali(geceTex,moonDir,uniforms){
         // Ay diski ve atmosferik hale (HDR > 1.3 bloom için)
         float mDot = max(0.0, dot(d, mDir));
         float moonHalo = pow(max(0.0001, mDot), 10.0) * 0.38 + pow(max(0.0001, mDot), 70.0) * 0.62;
-        float moonDisc = smoothstep(0.9972, 0.9986, mDot);
+        float moonDisc = smoothstep(.99811,.99842,mDot);
+        if(mDot>.99811){
+          vec2 craters=(d.xy-mDir.xy)*39.;
+          float maria=.54*kNoise(craters*3.)+.32*kNoise(craters*9.)+.14*kNoise(craters*22.);
+          moonDisc *= .43+.64*smoothstep(.31,.68,maria);
+        }
         vec3 moonCol = vec3(1.55, 1.72, 2.05) * moonDisc;
-        vec3 haloCol = vec3(0.42, 0.62, 0.88) * moonHalo;
+        vec3 haloCol = vec3(0.23, 0.36, 0.48) * moonHalo;
 
         // Bulutların ay ışığıyla kenar aydınlanması
-        vec3 cloudLit = mix(vec3(0.018, 0.030, 0.048), vec3(0.28, 0.44, 0.62), pow(max(0.0001, mDot), 4.0) * 0.9);
+        vec3 cloudLit = mix(vec3(0.018, 0.030, 0.048), vec3(0.22, 0.35, 0.44), pow(max(0.0001, mDot), 4.0) * 0.9);
         col += haloCol;
-        col = mix(col, cloudLit, cMask * 0.68);
+        col = mix(col, cloudLit, cMask * 0.75);
+        col *= .84+.16*smoothstep(.24,.64,cDensity);
+        col *= 1.0-.26*smoothstep(.34,.64,cDensity);
         col += moonCol * (1.0 - cMask * 0.42);
 
         gl_FragColor = vec4(col, 1.0);

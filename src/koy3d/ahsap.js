@@ -1,8 +1,8 @@
-// Her tahta bölgesi, oyuncu dışarı çıkana kadar basılı kalır.
+// Eşiklerden içerideki aşınmış döşemeler. Her girişte tek zar.
 const alanlar=[
-  [-.95,.95,15,16.18],[-2.62,-.38,18.94,20.12], // ofis eşiği ve masa yanı
-  [4.2,5.34,6.73,8.47],[5.83,6.78,5.96,8.19], // bakkal eşiği ve tezgâh önü
-  [-5.62,-4.4,-7.07,-5.36] // yanık ev eşiği
+  [-.9,.9,16.42,17.47],[-2.62,-.38,18.94,20.12],
+  [5.65,6.65,7.28,8.55],[5.88,6.78,5.74,6.79],
+  [-7.04,-5.93,-7.07,-5.36]
 ];
 export function tahtaTakibi(ses){
   const aktif=new Set();
@@ -12,7 +12,7 @@ export function tahtaTakibi(ses){
       if(x<sol||x>sag||z<ust||z>alt)aktif.delete(alan);
       else if(!aktif.has(alan)){
         aktif.add(alan);
-        ses('tahta');
+        if(Math.random()<.25)ses('tahta');
       }
     }
   };
