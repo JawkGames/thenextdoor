@@ -22,8 +22,8 @@ export function hatiraBedeni(parent,registerMat,child=false){
         float rim=pow(1.-abs(dot(normalize(vN),normalize(-vP))),2.);
         float soot=grain(floor((vW.xy+vW.zy*.65)*115.-vec2(0.,time*7.)));
         float dust=grain(floor(gl_FragCoord.xy)+floor(time*10.));
-        if(dust>fade*(.82+.18*rim)||soot<.045)discard;
-        gl_FragColor=vec4(tint*(.18+.25*soot+1.7*rim+step(.981,soot)*1.6),1.);
+        if(dust>.75*fade*(.82+.18*rim)||soot<.045)discard;
+        gl_FragColor=vec4(.85*tint*(.18+.25*soot+1.7*rim+step(.981,soot)*1.6),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`
@@ -51,7 +51,7 @@ export function hatiraBedeni(parent,registerMat,child=false){
   oval(head,.121,.125,0,.028,.032,.021);
   oval(head,-.014,.203,0,.123,.112,.108);
   const hats=[],scarf=group(body);
-  let tails;
+  let tails,skirt;
   scarf.position.set(-.069,.518,0);
   if(child){
     // Boynunda kışlık atkı ve enseden dışarı taşan iki uç
@@ -63,7 +63,7 @@ export function hatiraBedeni(parent,registerMat,child=false){
     for(let i=0;i<8;i++)oval(head,.091*Math.cos(i*.785),.22+.013*Math.sin(i*4),.084*Math.sin(i*.785),.044,.073,.038);
   }else{
     // Müfettişin fötrü, Salih’in kasketi, babanın siperlikli üniforma şapkası
-    for(let j=0;j<3;j++)hats.push(group(head));
+    for(let j=0;j<4;j++)hats.push(group(head));
     oval(hats[0],.018,.237,0,.188,.016,.15);
     cloth(hats[0],[[.119,.235],[.106,.32],[.091,.334],[0,.326]],.96);
     oval(hats[1],.068,.221,0,.116,.014,.092);
@@ -72,6 +72,11 @@ export function hatiraBedeni(parent,registerMat,child=false){
     oval(hats[2],.105,.224,0,.099,.016,.096);
     cloth(hats[2],[[.112,.218],[.119,.251],[.155,.306],[.15,.323],[0,.336]],.93);
     oval(hats[2],.142,.28,0,.011,.023,.019);
+    oval(hats[3],-.035,.18,0,.13,.159,.121);
+    oval(hats[3],-.115,.081,0,.077,.075,.086);
+    cloth(hats[3],[[.15,-.065],[.12,.082],[.092,.129]],1.15);
+    skirt=group(body);
+    cloth(skirt,[[0,-.59],[.231,-.582],[.191,-.298],[.151,.037]],1.24);
     for(const hat of hats)sabitParcalar(hat);
     tails=group(body);
     cloth(tails,[[0,-.365],[.219,-.36],[.193,-.157],[.142,.081]],1.32);
@@ -80,6 +85,14 @@ export function hatiraBedeni(parent,registerMat,child=false){
     sabitParcalar(tails);
   }
   sabitParcalar(scarf);
+  // Kaş kemiği, elmacıklar, ceket yakası ve düğmeler.
+  for(const side of [-1,1]){
+    oval(head,.091,.159,.058*side,.019,.012,.036);
+    oval(head,.071,.113,.069*side,.029,.033,.023);
+    const lapel=add(body,new T.BoxGeometry(.027,.247,.056),.145,.376,side*.078);
+    lapel.rotation.x=side*.38;
+  }
+  if(!child)for(let j=0;j<5;j++)oval(body,.144,.30-.064*j,.021,.014,.012,.012);
   const limbs=[];
   for(const s of [-1,1]){
     oval(head,0,.14,s*.093,.025,.039,.017);
@@ -94,6 +107,10 @@ export function hatiraBedeni(parent,registerMat,child=false){
     cloth(leg,[[0,-.475],[.078,-.44],[.077,-.34],[.101,-.12],[.1,0],[0,.05]]);
     cloth(shin,[[0,-.43],[.066,-.414],[.073,-.24],[.086,-.11],[.076,0],[0,.04]]);
     oval(shin,.059,-.419,0,.142,.054,.068);
+    cloth(fore,[[.053,-.277],[.061,-.27],[.062,-.229],[.054,-.225]]);
+    for(let j=0;j<4;j++)oval(fore,.024-j*.013,-.368+.005*Math.abs(j-1),.011*s,.009,.034,.017);
+    cloth(shin,[[.073,-.364],[.079,-.299],[.084,-.15],[.078,-.142]]);
+    oval(shin,.054,-.459,0,.148,.018,.074);
     limbs.push({s,arm,fore,leg,shin});
   }
   sabitParcalar(body);sabitParcalar(head);
@@ -107,8 +124,8 @@ export function hatiraBedeni(parent,registerMat,child=false){
     if(!root.visible)return;
     if(child)scarf.rotation.z=-.12-.88*walk+.09*Math.sin(phase+time*3);
     else{
-      for(let i=0;i<3;i++)hats[i].visible=hat===i;
-      tails.visible=hat===2;
+      for(let i=0;i<hats.length;i++)hats[i].visible=hat===i;
+      tails.visible=hat===2;skirt.visible=hat===3;
     }
     mat.uniforms.time.value=time;mat.uniforms.fade.value=fade;
     mat.uniforms.tint.value.setHex(color);

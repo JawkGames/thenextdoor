@@ -85,7 +85,7 @@
 .gece3d .izHat i:after{content:"";position:absolute;right:-4px;top:-3px;background:#ffe4ad;width:8px;height:8px;transform:rotate(45deg);box-shadow:0 0 12px #ff9d3b}
 .gece3d .izHat{position:relative;width:72%}
 .gece3d .izHat:before{content:"";position:absolute;inset:-2px 0;background:repeating-linear-gradient(90deg,#c3aa8277 0 1px,transparent 1px 6.25%)}
-.gece3d .birlesik .izHat:before{inset:-4px 0;background:repeating-linear-gradient(90deg,#ffe5b4 0 1px,transparent 1px 20%)}
+.gece3d .birlesik .izHat:before{inset:-4px 0;background:repeating-linear-gradient(90deg,#ffe5b4 0 1px,transparent 1px 16.66667%)}
 .gece3d .izSure{position:absolute;left:102%;top:50%;transform:translateY(-50%);white-space:nowrap;font:12px Georgia;font-variant-numeric:tabular-nums}
 .gece3d .izFilm:is([data-hiz=geri],[data-hiz=ileri]) .izHat i:after{background:#fff;box-shadow:0 0 15px 4px #ff952e}
 .gece3d .izFilm[data-hiz=dur] .izHat i:after{transform:none;background:linear-gradient(90deg,#ffe4ad 0 35%,transparent 35% 65%,#ffe4ad 65%)}
@@ -97,7 +97,7 @@
 }
 .gece3d .izDefter{padding:18px 0;border-bottom:1px solid #624930;text-align:center;margin-bottom:22px}
 .gece3d .izBaslik{letter-spacing:.16em;font-size:12px;color:#dfc09b}
-.gece3d .izDizi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px auto}
+.gece3d .izDizi{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px auto}
 .gece3d .izDizi div{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:#a89278}
 .gece3d .izDizi .alinmis{color:#f0cd91}
 .gece3d .izDizi svg{width:68px;height:41px;stroke:currentColor;stroke-width:1.55;fill:none;stroke-linejoin:round;filter:drop-shadow(0 1px 3px #090703)}

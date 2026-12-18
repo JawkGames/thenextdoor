@@ -1,9 +1,10 @@
+import {vakaSec,delil} from './izler.js';
 import {sabitParcalar} from './geometri.js';
 import * as T from 'three';
 import {hatiraBedeni,gazYaginiYak} from './golge.js';
 
 const V=T.Vector3;
-const parts=[
+const past=[
   {name:'Pirinç düdük',where:'Müfettişlik · masanın yanı',pos:[.15,.088,18.4],origin:[.41,.07,16.78],yaw:0,
     title:'İki kısa, bir uzun',date:'1923  /  Kış',
     lines:['Bu eşiği hatırlıyorum. O zamanlar burası bir karakoldu.','Tipiden kaçan o küçük çocuk… Bendim.','Salih avucuma bir düdük bıraktı. “İki kısa, bir uzun. Duyarsam gelirim.”','O gece beni bulan tek kişi oydu.']},
@@ -17,15 +18,14 @@ const parts=[
     title:'Yedinci kapı',date:'22 Ocak 1936  /  02.23',
     lines:['Babam, Salih’in kapısını kilitlediği anahtarı kuyuya attı.','Anahtarın ucu önümdeydi. Cebimdeki düdüğü sıkıyordum.','Salih beni on üç yıl önce kurtarmıştı. Ben o gece sustum.','1943  /  Mektubu yeniden okudum. Yedinci kapı benimkiydi.']}
 ];
-// Yalnızca dört parçanın birleştiği kurguda görülen son sahne.
-const story=[...parts,{
+const finale={
   title:'Eşiğin öte yanı',date:'22 Ocak 1943  /  02.24',
   origin:[0,.065,15.72],yaw:0,
   lines:['İki kısa ses. Ardından uzun bir ıslık. Bu defa kapının dışından.',
     'Düdük hâlâ cebimdeydi. Öyleyse dışarıdaki kimdi?',
     'Kapıyı açtım. Eşikte, yirmi yıl önce Salih’in bulduğu çocuk duruyordu.',
-    '“Bu defa açtın,” dedim kendime. “Şimdi git, kimin yaktığını yaz.”']
-}];
+    'Çocuk kaybolurken arkasında birini gördüm. Elinde yedi isim vardı.']
+};
 const span=16;
 // Tek renkli bakır baskılar, defterdeki dört eşyanın çizimleri.
 const etchings=[
@@ -39,6 +39,7 @@ const sounds=[
   [[3.36,'kibrit'],[5.46,'tutusma'],[8.6,'adim'],[9.28,'adim'],[9.86,'adim'],[11.4,'adim'],[12.1,'adim']],
   [[2,'vur'],[2.55,'vur'],[3.1,'vur'],[5,'vur'],[5.43,'vur'],[6.37,'vur-uzun'],[9.44,'dugme-dustu']],
   [[3.56,'anahtar'],[10,'adim']],
+  [[1.1,'adim'],[1.6,'adim'],[2.16,'adim'],[3.1,'dugme-dustu'],[5.72,'adim'],[6.2,'adim'],[6.72,'adim'],[12.35,'adim'],[12.83,'adim']],
   [[1,'duduk'],[1.37,'duduk'],[1.81,'duduk-uzun'],[7.5,'kapi-ac']]
 ];
 function sameSide(i,p){
@@ -80,8 +81,16 @@ function relic(i,m){
   return g;
 }
 
-export function hatiraKur({scene,camera,root,world,keys,ses,lib,lamp}){
-  const found=new Set(),save='sarikuyu.hatira.v1';
+export function hatiraKur({dosya,scene,camera,root,world,keys,ses,lib,lamp}){
+  const clue=vakaSec(dosya),parts=[...past,clue],story=[...parts,finale];
+  const found=new Set(),save='sarikuyu.hatira.v2.'+clue.key;
+  try{
+    const old=localStorage.getItem('sarikuyu.hatira.v1');
+    if(old&&!localStorage.getItem(save)){
+      localStorage.setItem(save,old);
+      localStorage.removeItem('sarikuyu.hatira.v1');
+    }
+  }catch{/* oturumluk */}
   try{for(const i of JSON.parse(localStorage.getItem(save)||'[]'))if(Number.isInteger(i)&&parts[i])found.add(i);}catch{/* oturumluk */}
   const layer=document.createElement('div');
   layer.className='hatira';
@@ -113,15 +122,23 @@ export function hatiraKur({scene,camera,root,world,keys,ses,lib,lamp}){
   }
   aura(spark,.56);
   const fire=aura(stage,1),burn=gazYaginiYak(stage,lib.registerMat);
+  const list=new T.Mesh(new T.BoxGeometry(.146,.2,.004),lib.mats.zabit);
+  other.hand.add(list);
+  const dropped=delil(clue.id,lib.mats);stage.add(dropped);
   const lostButton=relic(2,lib.mats);stage.add(lostButton);
+  function reachable(i,p){
+    if(i!==past.length)return sameSide(i,p);
+    if(clue.route===2)return p.x>-4.8;
+    return p.z<15||Math.abs(p.x)>3;
+  }
   const record=parts.map((part,i)=>{
-    const item=relic(i,lib.mats),p=new V(...part.pos);
+    const item=part===clue?delil(clue.id,lib.mats):relic(i,lib.mats),p=new V(...part.pos);
     item.position.copy(p);item.rotation.y=.63+i;scene.add(item);
     const glint=new T.Mesh(new T.OctahedronGeometry(.024),emberMat);
     aura(glint,.28);glint.scale.y=1.5;glint.position.y=.17;item.add(glint);
     item.visible=!found.has(i);
     world.interactables.push({
-      id:'hatira-'+i,pos:p,maxDist:2.9,minDot:.76,enabled:()=>!found.has(i)&&sameSide(i,camera.position),
+      id:'hatira-'+i,pos:p,maxDist:2.9,minDot:.76,enabled:()=>!found.has(i)&&reachable(i,camera.position),
       getLabel:()=> 'E &ensp; '+part.name+' · Al',
       onUse:()=>{
         found.add(i);item.visible=false;ses('ipucu');
@@ -173,6 +190,8 @@ export function hatiraKur({scene,camera,root,world,keys,ses,lib,lamp}){
     const common={time:t,fade,color:0xf7c084};
     boy.root.visible=other.root.visible=false;
     spark.visible=key.visible=chip.visible=match.visible=fire.visible=false;
+    list.visible=i===parts.length;
+    dropped.visible=false;
     lostButton.visible=i===2&&t>8.6&&t<15;
     whistle.visible=i===0&&t>4&&t<11;
     if(i===0){
@@ -210,12 +229,42 @@ export function hatiraKur({scene,camera,root,world,keys,ses,lib,lamp}){
       chip.rotation.z=(1-fall)*8;
       other.pose({...common,x:.65,face:-1,bend:move(6,10)*.39,nod:-.34,fade:fade*move(3,5)});
       boy.pose({...common,x:.65-2.35*move(9,14),z:.22,face:-1,phase:move(9,14)*17,walk:.82,color:0xffdfad,fade:fade*move(8,10)*(1-move(13,15))});
+    }else if(part===clue){
+      const route=clue.route,run=move(.25,3.2),hide=move(5,8.65),leave=move(11.55,15.35);
+      const walk=Math.sin(Math.PI*run)+Math.sin(Math.PI*hide)+Math.sin(Math.PI*leave);
+      const x0=-1.62+1.52*run;
+      const flank=Math.sin(Math.PI*hide);
+      let x=x0*(1-hide),z=.32-.24*run;
+      if(route<2){
+        x+=.67*flank+(route===0?2.12:-2.12)*leave;
+        z-=1.17*hide-.2*leave;
+      }else if(route===2){
+        z-=1.91*hide;x+=.99*move(7.2,9.7);
+      }else{
+        x+=1.55*Math.sin(Math.PI*hide)-.3*hide;
+        z-=3.22*hide;
+      }
+      const duck=move(8,9.6)*(1-move(11.4,12.7));
+      adult.pose({...common,x,z,hat:clue.hat,
+        walk,phase:run*12+hide*19+leave*14,reach:.65*(move(2,3)-move(3,4)),
+        bend:.39*(move(2,3)-move(3,4.5))+1.22*duck,nod:-.24*duck,
+        fade:fade*(1-move(13.6,15.35))});
+      adult.root.rotation.y=move(4.55,5.52)*Math.PI*.5+hide*(route===0?-.5:.5)*Math.PI;
+      other.pose({...common,x:1.55-2.78*move(8.1,11.6),z:.68,face:-1,phase:move(8.1,11.6)*16,
+        walk:.64,fade:.63*move(8,8.85)*(1-move(10.9,11.65)),color:0x92abb8});
+      dropped.visible=t>=3&&t<15;
+      const drop=move(3,3.68);
+      dropped.position.set(.14*(1-drop),.92*(1-drop)+.025,.08+.21*drop);
+      dropped.rotation.z=(1-drop)*4;
     }else{
       const approach=move(1,6),aside=move(7.45,10);
       adult.pose({...common,x:.27+aside*.57,z:1.24-approach*1.29,walk:.68*Math.sin(approach*Math.PI),phase:approach*10,reach:1.09*(move(6,7.5)-move(7.6,9)),nod:-.31*aside});
       adult.root.rotation.y=Math.PI*.5+.84*aside;
       boy.pose({...common,x:0,z:-1.18+.51*move(9,11),color:0xffe5b9,phase:move(9,11)*6,walk:.37*(move(8,9)-move(10,11)),fade:fade*(1-move(13,15)),nod:.19});
       boy.root.rotation.y=-Math.PI*.5;
+      other.pose({...common,x:.07,z:-1.94+.61*move(12,15),hat:clue.hat,walk:.34*Math.sin(move(12,15)*Math.PI),
+        phase:move(12,15)*6,reach:.72*move(13,15),color:0xe8af76,fade:fade*move(12.2,14.4)});
+      other.root.rotation.y=-Math.PI*.5;
     }
     for(let j=0;j<240;j++){
       const u=(j*.619+t*.27)%1;
@@ -231,12 +280,12 @@ export function hatiraKur({scene,camera,root,world,keys,ses,lib,lamp}){
     near=-1;let best=4.65;
     record.forEach(({p:a,glint,item},i)=>{
       const d=Math.hypot(p.x-a.x,p.z-a.z);
-      if(d<best&&sameSide(i,p)){near=i;best=d;}
+      if(d<best&&reachable(i,p)){near=i;best=d;}
       glint.position.y=.16+Math.sin(3*t+i)*.04;glint.rotation.y=t*2;
       glint.visible=item.visible&&d<6;
     });
     if(playing&&!full){
-      if(near!==base)stop();
+      if(!reachable(base,p)||Math.hypot(p.x-record[base].p.x,p.z-record[base].p.z)>4.65)stop();
       else if(keys.has('KeyW')||keys.has('KeyA')||keys.has('KeyS')||keys.has('KeyD')||keys.has('ArrowLeft')||keys.has('ArrowRight'))release();
     }
     if(!playing){
@@ -245,7 +294,7 @@ export function hatiraKur({scene,camera,root,world,keys,ses,lib,lamp}){
       note.dataset.key=near+'/'+found.size;
       const next=parts.findIndex((_,i)=>!found.has(i));
       const msg=near>=0&&found.has(near)?'R · '+parts[near].title:near>=0?'Yere bak · E   '+parts[near].name:'';
-      const text='✧  '+found.size+'/4   '+msg+(next<0?'   B · Geceyi birleştir':near===next?'':'   ›   '+parts[next].where);
+      const text='✧  '+found.size+'/'+parts.length+'   '+msg+(next<0?'   B · Geceyi birleştir':near===next?'':'   ›   '+parts[next].where);
       if(note.textContent!==text)note.textContent=text;
       return;
     }
@@ -259,8 +308,8 @@ export function hatiraKur({scene,camera,root,world,keys,ses,lib,lamp}){
       if(!full){stop();return;}
       if(prior!==-2){
         prior=-2;
-        title.textContent='SARIKUYU   /   1943     •     İFADE TUTANAĞI';
-        line.textContent='“Yangını babam çıkardı. Salih kapıma geldi. Açmadım.”';
+        title.textContent='1943    •    KATİLİN İFADESİ    /    '+clue.ad;
+        line.textContent='“1936’da yangını babam çıkardı. 1943’te kapıları çalan katil ise '+clue.ad+'.”';
         controls.textContent='T  Geri sar     ·     R  Köye dön';controlLabel='';
         progress.style.width='100%';
         film.style.setProperty('--perde',1);
@@ -307,17 +356,27 @@ export function hatiraKur({scene,camera,root,world,keys,ses,lib,lamp}){
   }
   // Kurgunun bakış noktası ve kapı açısı fizik dünyasına taşınmaz.
   function draw(render){
-    if(!framed||prior===-2){render();return;}
-    saved.copy(camera.position);rotation.copy(camera.quaternion);
-    const angle=world.door.rotation.y,bakkalAngle=world.bakkalKapi.rotation.y;
-    if(chapter===2)world.bakkalKapi.rotation.y=0;
-    if(full&&clock>=parts.length*span)world.door.rotation.y=Math.PI*.5*smooth(7.5,9.35,clock%span);
-    camera.position.copy(viewpoint());
-    camera.lookAt(target.copy(stage.position).add(center));
-    world.sky.position.copy(camera.position);
+    if(!playing||prior===-2){render();return;}
+    // Kapı anıya ait. Serbest bakışta da pozu koru, fizik adımından önce geri yükle.
+    const door=chapter===2?world.bakkalKapi:chapter===past.length&&clue.route===2?world.mezarKapi:
+      chapter===0||chapter===parts.length?world.door:null;
+    const angle=door?.rotation.y;
+    if(door){
+      const s=clock%span;
+      door.rotation.y=chapter===parts.length?Math.PI*.5*smooth(7.5,9.35,s):
+        chapter===past.length?-Math.PI*.55*smooth(4,5.3,s)*(1-smooth(8,9,s)):0;
+    }
+    if(framed){
+      saved.copy(camera.position);rotation.copy(camera.quaternion);
+      camera.position.copy(viewpoint());
+      camera.lookAt(target.copy(stage.position).add(center));
+      world.sky.position.copy(camera.position);
+    }
     try{render();}finally{
-      world.door.rotation.y=angle;world.bakkalKapi.rotation.y=bakkalAngle;
-      camera.position.copy(saved);camera.quaternion.copy(rotation);world.sky.position.copy(saved);
+      if(door){door.rotation.y=angle;door.updateMatrixWorld(true);}
+      if(framed){
+        camera.position.copy(saved);camera.quaternion.copy(rotation);world.sky.position.copy(saved);
+      }
     }
   }
   function release(){
@@ -336,7 +395,7 @@ export function hatiraKur({scene,camera,root,world,keys,ses,lib,lamp}){
       const cell=document.createElement('div');
       const known=found.has(i);
       if(known)cell.className='alinmis';
-      cell.innerHTML='<svg aria-hidden="true" viewBox="0 0 80 48"><path d="'+etchings[i]+'"/></svg>'+
+      cell.innerHTML='<svg aria-hidden="true" viewBox="0 0 80 48"><path d="'+(etchings[i]??'M20 24h40M40 4v40M30 24a10 10 0 1 1 20 0a10 10 0 1 1-20 0')+'"/></svg>'+
         '<b>'+(known?part.name:'Bulunmadı')+'</b><span>'+part.where+'</span>';
       row.append(cell);
     }
@@ -354,7 +413,7 @@ export function hatiraKur({scene,camera,root,world,keys,ses,lib,lamp}){
     }
   }
   return {
-    journal,press,update,draw,release,viewpoint,illuminate,
+    journal,press,update,draw,release,viewpoint,illuminate,alternative:clue.alternative,
     get playing(){return playing;},
     get full(){return full;},
     get heat(){

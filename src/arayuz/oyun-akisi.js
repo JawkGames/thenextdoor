@@ -1,3 +1,4 @@
+import {dosyayiKapat} from './koy-vakasi.js';
 // Oyunun akışı: giriş kâğıtları → sabah telgrafı → olay yeri fotoğrafı → masa (çağırma, taşlar, hüküm) → sorgu odası
 // → gece → ... → son. Kural bilmez; her şeyi src/tek/motor.js'e sorar, köylü sözlerini src/diyalog/sozler.js kurar.
 import {tekBul,bulunanlar,tekBaslat,tekGercek,tekCagir,tekSor,tekHamle,tekTebesir,tekGece,tekHukum,tekBitir,supheliler,sonSahne,
@@ -380,6 +381,7 @@ export function oyunAkisiKur({kokEl,katman,yonetici,sahneKur,karart,ses,ortam,on
   function sonEkrani(){
     ekranTemizle(); ustYaz(null); kayitSil();
     const b=d.bitti, katil=b.katil??tekGercek(d,koy).katil;
+    dosyayiKapat(d.tohum,katil);
     const m=b.kazandi?(b.neden==='parmak'?T.son.parmak:T.son.kazandi):b.neden==='hukum'?T.son.yanlis:b.neden==='dagildi'?T.son.dagildi:T.son.kacti;
     const bolumler=[];
     // 1) sonuç

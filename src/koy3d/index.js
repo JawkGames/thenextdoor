@@ -12,7 +12,7 @@ import {belgeUIOlustur} from './belgeUI.js';
 import {ses3dKur,yuzeyBul} from './ses3d.js';
 import './koy.css';
 
-export function koySahnesi({cikis,ortam=()=>{}}){
+export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
   let cfg=ayarlariOku();
 
   const root=document.createElement('section');
@@ -27,6 +27,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
         <h2>Gece yürüyüşü</h2>
         <div class="dur-eylemler">
           <button type="button" data-eylem="devam">Devam et</button>
+          <button type="button" data-eylem="vaka">Başka vaka</button>
           <button type="button" data-eylem="menu">Ana menü</button>
         </div>
         <div class="grafik-kutu">
@@ -153,7 +154,7 @@ export function koySahnesi({cikis,ortam=()=>{}}){
   const oyunSes=(tur,sec)=>ses3d.cal(tur,sec);
   const tahtayaBas=tahtaTakibi(oyunSes);
 
-  const memory=hatiraKur({scene,camera,root,world,keys,ses:oyunSes,lib:dokuLib,lamp});
+  const memory=hatiraKur({dosya,scene,camera,root,world,keys,ses:oyunSes,lib:dokuLib,lamp});
   const ui=belgeUIOlustur(root,{
     memory,
     ses:oyunSes,
@@ -346,6 +347,9 @@ export function koySahnesi({cikis,ortam=()=>{}}){
         ses3d.ayarYenile();
         lock();
       });
+      const alternate=root.querySelector('[data-eylem="vaka"]');
+      alternate.hidden=!baskaVaka;
+      if(baskaVaka)listen(alternate,'click',()=>baskaVaka(memory.alternative()));
       listen(exit,'click',cikis);
       listen(window,'blur',stop);
 

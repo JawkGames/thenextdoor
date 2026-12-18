@@ -1,7 +1,7 @@
 # Sarıkuyu 3D
 
 Ana menüde **3D Köy** ile açılır. Hikâyeden çağırmak için
-`koySahnesi({cikis,ortam})` sonucunu sahne yöneticisine verin.
+`koySahnesi({cikis,ortam,dosya,baskaVaka})` sonucunu sahne yöneticisine verin.
 Çıkış işlevi yeni sahneye geçmelidir.
 
 WASD ile yürü, sol Shift ile yavaşla, fareyle bak, F ile lambayı açıp kapat.
@@ -15,12 +15,15 @@ E ile etkileşime gir. J veya Tab ile defteri aç. Fare kilidi engellenirse sol 
 | Yanmış kibrit | Yanık evin kapısının önü |
 | Üniforma düğmesi | Bakkalın sundurması |
 | Kırık anahtar | Kuyunun güneyi |
+| Katile ait eşya | Batı çınarı, doğu ağacı, mezarlık kapısı veya kuyunun kuzeyi |
 
-Eşyalar herhangi bir sırayla alınabilir. Toplanan eşyalar tarayıcıda `sarikuyu.hatira.v1` altında saklanır. Ana oyunun hikâye kaydı ve köydeki sekiz belge bu listeden bağımsızdır.
+Ana oyunun sonuç ekranı son dosyanın tohumunu ve katilini kaydeder. Devam eden dosyadan bilgi alınmaz. Bitmiş dosya yoksa köy bağımsız bir vaka açar. Esc menüsündeki **Başka vaka** farklı bir katil ve kaçış yolu seçer. Ana oyun ilerlemesine dokunmaz. İlk dört anı köyün geçmişidir. Beşinci anı, son sahnedeki kişi ve itiraf vakaya özgüdür.
+
+Eşyalar herhangi bir sırayla alınabilir. Toplanan eşyalar tarayıcıda `sarikuyu.hatira.v2.<vaka>` altında saklanır. Ana oyunun hikâye kaydı ve köydeki sekiz belge bu listeden bağımsızdır.
 
 - E ile eşyayı al, yakınındayken R ile anıyı başlat. R ile kapat veya alandan ayrıl.
 - T ve Y basılıyken geri ve ileri sar. Boşluk ile duraklat veya devam et.
-- Dördünü bulduğunda B ile bütün sahneleri ve son bölümü izle. Aynı gösterim defterden de başlatılabilir.
+- Beşini bulduğunda B ile bütün sahneleri ve son bölümü izle. Aynı gösterim defterden de başlatılabilir.
 
 Anılar `hatira.js` içindeki ortak zaman çizelgesini kullanır. `golge.js` bedenleri, kıyafetleri ve alevleri bu zamana göre canlandırır. Gösterim kamerası oyuncunun kayıtlı konumunu değiştirmez. Ahşap gıcırtısı `ahsap.js` içindeki her bölgeye girişte bir kez %25 olasılıkla tetiklenir.
 

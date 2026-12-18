@@ -1,4 +1,5 @@
 /* global __SURUM__ */
+import {sonDosya} from './koy-vakasi.js';
 // Oyunun kabuğu: ortak canvas'ı, arayüz katmanını, üst çubuğu, ana menüyü, zorluk seçimini ve ayarları kurar;
 // oyunun kendisini oyun-akisi.js yürütür.
 import {cv} from '../cizim/teknik/tuval.js';
@@ -139,9 +140,12 @@ export function kabukKur(){
         kutu.inert=true;
         try{
           const {koySahnesi}=await import('../koy3d/index.js');
-          const sahne=koySahnesi({ses,ortam,cikis:menuEkrani});
-          katman.replaceChildren();
-          yonetici.gec('koy3d',sahne);
+          const koyAc=dosya=>{
+            const sahne=koySahnesi({ses,ortam,cikis:menuEkrani,dosya,baskaVaka:koyAc});
+            katman.replaceChildren();
+            yonetici.gec('koy3d',sahne);
+          };
+          koyAc(sonDosya());
         }catch(e){
           kutu.inert=false;
           console.error(e);

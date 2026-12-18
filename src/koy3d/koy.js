@@ -1,3 +1,4 @@
+import {kisAgaci} from './agac.js';
 import {atolye,masaDetay,dukkanDetay} from './zanaat.js';
 import {peyzaj,temaslar,yapraklar} from './peyzaj.js';
 import * as T from 'three';
@@ -586,33 +587,8 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
   yapraklar({mesh,registerMat,registerTex,path});
   temaslar({mesh,registerMat,registerTex});
   const barkMat=mats.kabuk;
-  function branch(p,dir,r,n){
-    const end=p.clone().add(dir);
-    const mid=p.clone().lerp(end,0.5).add(new V((rand()-0.5)*dir.length()*0.16,dir.length()*0.06,(rand()-0.5)*dir.length()*0.16));
-    const curve=new T.QuadraticBezierCurve3(p.clone(),mid,end.clone());
-    const segs=n>3?6:4;
-    const g=new T.TubeGeometry(curve,segs,r*0.76,n>3?7:5,false);
-    const uv=g.attributes.uv;
-    for(let i=0;i<uv.count;i++){
-      const u=uv.getX(i);
-      uv.setXY(i,uv.getY(i)*Math.max(.18,r*4.5),u*dir.length()*.58);
-    }
-    batch(g,barkMat);
-    if(n>0){
-      for(const side of [-1,1]){
-        const spread=0.28+rand()*0.42;
-        const d=dir.clone().multiplyScalar(0.68).add(new V(
-          side*dir.length()*spread,
-          dir.length()*(0.16+rand()*0.26),
-          (rand()-0.5)*dir.length()*0.72
-        ));
-        branch(end,d,r*0.64,n-1);
-      }
-    }
-  }
-
   for(const [tx,tz,leanX] of [[-3.85,2.2,0.55],[4.25,3.5,-0.52],[-4.1,-10.5,0.48],[3.8,13.6,-0.35],[-10.8,-1.2,0.4],[10.8,1.2,-0.4]]){
-    branch(new V(tx,0,tz),new V(leanX,2.95,(rand()-0.5)*0.5),0.27,5);
+    batch(kisAgaci(new V(tx,0,tz),new V(leanX,2.95,(rand()-.5)*.5),rand),barkMat);
     for(let j=0;j<6;j++){
       const a=j*pi/3+tx,dx=Math.cos(a),dz=Math.sin(a);
       const curve=new T.CatmullRomCurve3([new V(tx,.31,tz),new V(tx+dx*.22,.098,tz+dz*.22),new V(tx+dx*.62,-.063,tz+dz*.62)]);
@@ -766,6 +742,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,registerMat,regis
     door:officeCtrl.hinge,
     bakkalIsigi:bakkal.hatiraIsigi,
     bakkalKapi:bakkal.door,
+    mezarKapi:mezarlik.door,
     officeCtrl,
     indoorBoxes,
     interactables,
