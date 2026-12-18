@@ -7,7 +7,7 @@
 export const EFEKTLER=Object.freeze(['daktilo','kapi-ac','kapi-kapa','sandalye','adim','sayfa','kalem','iz','gun','geri-sar','hukum']);
 // Ortamların içinde kendiliğinden çalan olaylar (dışarıdan da `efekt` ile çağrılabilir).
 export const ORTAM_OLAYLARI=Object.freeze(['tahta','havlama','baykus','hisirti','tik','citirti','tas','cam','bagiris','tezahurat']);
-export const ORTAMLAR=Object.freeze(['sorgu-odasi','fotograf-masasi','gece-koy','kayip','pencere-cosku','pencere-ofke']);
+export const ORTAMLAR=Object.freeze(['sorgu-odasi','ofis-gece','fotograf-masasi','gece-koy','kayip','pencere-cosku','pencere-ofke']);
 
 const ara=(r,a,b)=>a+(b-a)*r();
 const sinirla=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -163,6 +163,17 @@ const ORTAM_TARIFLERI={
       {tur:'citirti',ort:2.2,enAz:.15,ilk:[.5,2]},
       {tur:'tahta',ort:16,enAz:6,ilk:[3,8]},
       {tur:'havlama',ort:55,enAz:25,ilk:[18,45]}
+    ]
+  },
+  'ofis-gece':{
+    katmanlar:[
+      {tur:'gurultu',renk:'kahverengi',suzgecler:[{tur:'bandpass',f:275,q:.62}],kazanc:.071,gezinme:{aralik:[3,7],kazanc:[.42,1],frekans:[210,395]}},
+      {tur:'gurultu',renk:'pembe',suzgecler:[{tur:'highpass',f:570,q:.55},{tur:'lowpass',f:3100,q:.5}],kazanc:.044,pan:-.18,gezinme:{aralik:[2,5],kazanc:[.74,1]}}
+    ],
+    olaylar:[
+      {tur:'havlama',ort:38,enAz:20,ilk:[7,16],kazanc:.27},
+      {tur:'baykus',ort:47,enAz:23,ilk:[14,26],kazanc:.22},
+      {tur:'tahta',ort:29,enAz:18,ilk:[8,22],kazanc:.32}
     ]
   },
   'fotograf-masasi':{

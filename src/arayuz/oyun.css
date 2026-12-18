@@ -574,3 +574,22 @@ button.defter-satir.secili{background:rgba(226,194,122,.35)}
     linear-gradient(to right,transparent 0 38px,rgba(150,40,30,.45) 38px 39.5px,transparent 39.5px),
     repeating-linear-gradient(to bottom,transparent 0 27px,rgba(40,60,90,.18) 27px 28px),
     var(--k-sayfa) center/100% 100% no-repeat}
+
+/* Cam ve ışık yalnızca kayıtlı kadraj üzerinde çalışır. */
+.ofis-hava,.ofis-kadraj:before{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ofis-kadraj:before{content:"";background:
+  radial-gradient(ellipse 7% 10% at 63% 54%,#ffda8580,transparent),
+  radial-gradient(ellipse 13% 16% at 64% 49%,#89ed901e,transparent),
+  radial-gradient(ellipse 20% 13% at 56% 78%,#ffbd462e,transparent);
+  animation:ofis-ampul 6.7s ease-in-out infinite}
+@keyframes ofis-ampul{0%,100%{opacity:.62}24%{opacity:.95}37%{opacity:.72}38%{opacity:.51}40%{opacity:.8}74%{opacity:.93}}
+@media(min-aspect-ratio: 1/1){
+  .ofis-menu h1{left:auto;right:5.2%;top:7%;width:min(23vw,42vh)}
+}
+.ofis-menu.yukleniyor{position:fixed;z-index:10001;pointer-events:none;transition:opacity .48s ease .13s}
+.ofis-menu.yukleniyor :is(h1,button,small){visibility:hidden}
+.ofis-menu.acildi{opacity:0}
+.ofis-ilerleme{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);width:min(37vw,540px);height:6px;appearance:none;border:1px solid #bd965e99;background:#110d09;box-shadow:0 1px 6px #080301}
+.ofis-ilerleme::-webkit-progress-bar{background:#110d09}
+.ofis-ilerleme::-webkit-progress-value{background:linear-gradient(90deg,#965831,#ffdfa1);transition:width .13s}
+.ofis-ilerleme::-moz-progress-bar{background:#f3cc8b}

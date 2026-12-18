@@ -1,3 +1,4 @@
+import {kartlariDiz} from './masaKartlari.js';
 import {parcaIzleri} from './eskime.js';
 import * as T from 'three';
 import a from '../../varliklar/gorsel/portre/abdullah.webp';
@@ -34,9 +35,9 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   ridge(0,3.44,18.5,6.0,7.0);
 
   // Süpürgelikler
-  box(walnut,0,0.09,21.86,5.88,0.14,0.08,0,0,0,{yatay:true});
+  box(walnut,0,0.112,21.798,5.56,0.13,0.055,0,0,0,{yatay:true});
   for(const s of [-1,1]){
-    box(walnut,2.87*s,0.09,18.5,0.08,0.14,6.9,0,0,0,{yatay:true});
+    box(walnut,2.808*s,0.112,18.47,0.055,0.13,6.71,0,0,0,{yatay:true});
   }
 
   // Arka duvar (z = 22)
@@ -90,6 +91,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
     block(x,15.0,2.3,0.22);
     box(plaster,x,0.55,15.0,2.3,1.10,0.22);
     box(lambri,x,0.56,15.10,2.24,1.06,0.06);
+    box(walnut,x,.112,15.152,1.84,.13,.055,0,0,0,{yatay:true});
     box(walnut,x,1.10,15.12,2.26,0.08,0.14,0,0,0,{yatay:true});
     box(plaster,x,2.94,15.0,2.3,0.62,0.22);
 
@@ -195,26 +197,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   // Zümrüt yeşili deri sümen
   box(leather,dx+0.02,0.912,dz+0.08,1.22,0.014,0.70);
 
-  // Kıvrılmış 1943 tutanak kağıtları ve köy haritası
-  const curledPages=[
-    [dx-0.18,0.922,dz+0.12,0.29,0.39,0.24,mats.zabit],
-    [dx+0.06,0.925,dz+0.08,0.34,0.42,-0.14,mapPaper],
-    [dx+0.26,0.928,dz+0.14,0.26,0.35,0.42,mats.mektup]
-  ];
-  for(const [px,py,pz,pw,ph,ry,mat] of curledPages){
-    const pg=new T.PlaneGeometry(pw,ph,4,4);
-    pg.rotateX(-Math.PI/2);
-    const pp=pg.attributes.position;
-    for(let i=0;i<pp.count;i++){
-      const vx=pp.getX(i),vz=pp.getZ(i);
-      const lift=Math.max(0,(Math.abs(vx)/(pw*0.5))*(Math.abs(vz)/(ph*0.5))-0.35)*0.016;
-      pp.setY(i,lift);
-    }
-    pg.computeVertexNormals();
-    const pm=mesh(pg,mat,px,py,pz);
-    pm.rotation.y=ry;
-    pm.receiveShadow=true;
-  }
+  kartlariDiz({loader,registerTex,registerMat,mesh,box});
 
   // Solda deri ciltli 4 üst üste kitap (yuvarlatılmış sırt + sayfa bloğu + kapak)
   const bookMats=[mats.kitapBordo,mats.kitapKahve,mats.kitapYesil,mats.kitapLacivert];
@@ -252,8 +235,8 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   const inkBase=mesh(new T.CylinderGeometry(0.054,0.068,0.095,8),mats.murekkepCam,-1.08,0.96,18.22);
   inkBase.castShadow=true;
   cyl(brass,-1.08,1.02,18.22,0.034,0.038,0.024);
-  box(walnut,-1.24,0.925,18.38,0.013,0.013,0.22,0,0.58);
-  box(brass,-1.29,0.925,18.47,0.008,0.008,0.035,0,0.58);
+  box(walnut,-.906,0.92,18.38,0.013,0.013,0.22,0,0.58);
+  box(brass,-.958,0.92,18.47,0.008,0.008,0.035,0,0.58);
   // Pirinç makas detayı
   box(brass,-0.74,0.916,18.34,0.16,0.006,0.012,0,0.42);
   box(brass,-0.74,0.916,18.34,0.16,0.006,0.012,0,0.72);
@@ -266,7 +249,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   cyl(mats.koyuDemir,cupX,0.968,cupZ,0.029,0.029,0.006,14);
 
   // Sol duvarda sarkaçlı antika duvar saati (02:15 yangın saati)
-  const clkX=-2.82,clkY=2.18,clkZ=17.65;
+  const clkX=-2.82,clkY=2.05,clkZ=16.26;
   box(walnut,clkX,clkY,clkZ,0.14,0.92,0.40);
   box(walnut,clkX+0.01,clkY+0.50,clkZ,0.16,0.10,0.46,0,0,0,{yatay:true});
   box(walnut,clkX+0.01,clkY-0.50,clkZ,0.16,0.10,0.44,0,0,0,{yatay:true});
@@ -277,7 +260,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   box(mats.sogukCam,clkX+0.077,clkY-0.14,clkZ,0.016,0.40,0.26);
   const pendulumGroup=new T.Group();
   pendulumGroup.position.set(clkX+0.097,clkY+0.04,clkZ);
-  scene.add(pendulumGroup);
+  pendulumGroup.name='sarkac';scene.add(pendulumGroup);
   const pRod=new T.Mesh(new T.CylinderGeometry(0.006,0.006,0.32,8),brass);
   pRod.position.set(0,-0.16,0);
   const pBob=new T.Mesh(new T.CylinderGeometry(0.046,0.046,0.018,16),brass);
@@ -285,39 +268,6 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   pBob.position.set(0,-0.33,0);
   pendulumGroup.add(pRod,pBob);
 
-  // Pencere ay ışığı hüzmelerinde süzülen ince toz zerrecikleri
-  const moteC=document.createElement('canvas');
-  moteC.width=32;moteC.height=32;
-  const mctx=moteC.getContext('2d');
-  const mg=mctx.createRadialGradient(16,16,0,16,16,16);
-  mg.addColorStop(0,'rgba(220,235,255,0.85)');
-  mg.addColorStop(1,'rgba(220,235,255,0)');
-  mctx.fillStyle=mg;
-  mctx.fillRect(0,0,32,32);
-  const moteTex=registerTex(new T.CanvasTexture(moteC),true);
-  const moteMat=registerMat(new T.PointsMaterial({map:moteTex,size:0.036,transparent:true,opacity:0.26,blending:T.AdditiveBlending,depthWrite:false,color:0xa8c6e8}));
-  const moteCount=72;
-  const moteBase=new Float32Array(moteCount*3);
-  const motePos=new Float32Array(moteCount*3);
-  let ms=19437;
-  const mRnd=()=>(ms=(ms*16807)%2147483647)/2147483647;
-  for(let i=0;i<moteCount;i++){
-    const side=i%2===0?-1.85:1.85;
-    moteBase[i*3]=side+(mRnd()-0.5)*1.4;
-    moteBase[i*3+1]=0.85+mRnd()*1.85;
-    moteBase[i*3+2]=15.4+mRnd()*2.9;
-    motePos[i*3]=moteBase[i*3];
-    motePos[i*3+1]=moteBase[i*3+1];
-    motePos[i*3+2]=moteBase[i*3+2];
-  }
-  const moteGeo=new T.BufferGeometry();
-  const moteAttr=new T.BufferAttribute(motePos,3);
-  moteGeo.setAttribute('position',moteAttr);
-  const motePts=new T.Points(moteGeo,moteMat);
-  motePts.renderOrder=6;
-  scene.add(motePts);
-
-  // --- YEŞİL CAMLI BANKACI MASA LAMBASI (E ile açılıp kapatılabilir) ---
   const lampX=-0.84,lampZ=17.98;
   const bankerProfile=[
     [0,0],[0.135,0],[0.135,0.014],[0.115,0.028],[0.095,0.038],[0.046,0.048],
@@ -365,7 +315,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   const bulbMat=registerMat(new T.MeshBasicMaterial({color:new T.Color(2.2,1.65,0.82)}));
   const bulbMesh=mesh(new T.SphereGeometry(0.036,14,10),bulbMat,lampX,1.345,lampZ+0.10);
 
-  const deskSpot=new T.SpotLight(0xffbe62,9.5,5.5,0.96,0.72,1.65);
+  const deskSpot=new T.SpotLight(0xffbe62,3.85,5.5,0.96,0.72,1.65);
   deskSpot.position.set(lampX,1.34,lampZ+0.11);
   deskSpot.target.position.set(dx+0.05,0.90,dz+0.08);
   scene.add(deskSpot,deskSpot.target);
@@ -455,10 +405,16 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
     mesh(lineGeo,mats.kirmiziRaptiye);
   }
 
+  const bounce=new T.PointLight(0xffcb95,5.6,7);
+  bounce.position.set(-.2,2.36,18.65);
+  scene.add(bounce);
+  const doorLight=new T.PointLight(0xffad71,6.1,5);
+  doorLight.position.set(.52,2.17,16.94);scene.add(doorLight);
   let lampOn=true;
   function toggleLamp(){
     lampOn=!lampOn;
-    deskSpot.intensity=lampOn?9.5:0;
+    bounce.intensity=lampOn?5.6:0;
+    deskSpot.intensity=lampOn?3.85:0;
     shadeFill.intensity=lampOn?1.35:0;
     shadeMat.emissiveIntensity=lampOn?0.95:0;
     bulbMat.color.setRGB(lampOn?2.2:0.18,lampOn?1.65:0.14,lampOn?0.82:0.08);
@@ -470,14 +426,8 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   function update(t,dt){
     const targetX=drawerOpen?-0.36:0;
     drawerGroup.position.x=T.MathUtils.damp(drawerGroup.position.x,targetX,9.5,dt);
-    pendulumGroup.rotation.x=Math.sin(t*2.9)*0.22;
-    for(let i=0;i<moteCount;i++){
-      const bx=moteBase[i*3],by=moteBase[i*3+1],bz=moteBase[i*3+2];
-      motePos[i*3]=bx+Math.sin(t*0.45+i*0.7)*0.08;
-      motePos[i*3+1]=by+Math.cos(t*0.32+i*1.1)*0.07;
-      motePos[i*3+2]=bz+Math.sin(t*0.38+i*0.5)*0.06;
-    }
-    moteAttr.needsUpdate=true;
+    pendulumGroup.rotation.x=Math.cos(performance.now()*.001*Math.PI)*.27;
+    if(lampOn)deskSpot.intensity=3.85+.045*Math.sin(t*3.1)+.03*Math.sin(t*5.2);
   }
 
   const interactables=[
@@ -502,7 +452,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
     },
     {
       id:'ofis-saat',
-      pos:new T.Vector3(-2.78,2.15,17.65),
+      pos:new T.Vector3(clkX+.1,clkY,clkZ),
       maxDist:2.7,
       minDot:0.68,
       getLabel:()=>'E &ensp; Duvar saatine bak',

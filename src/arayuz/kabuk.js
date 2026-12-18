@@ -1,4 +1,5 @@
 /* global __SURUM__ */
+import {ofisiCanlandir} from './ofisHava.js';
 import {sonDosya} from './koy-vakasi.js';
 // Oyunun kabuğu: ortak canvas'ı, arayüz katmanını, üst çubuğu, ana menüyü, zorluk seçimini ve ayarları kurar;
 // oyunun kendisini oyun-akisi.js yürütür.
@@ -128,7 +129,7 @@ export function kabukKur(){
   function menuEkrani(){
     oyun.ekranTemizle(); ustYaz(null);
     yonetici.gec('ofis-menu',{});
-    ortam('fotograf-masasi',{gecis:2});
+    ortam('ofis-gece',{gecis:1.5});
     const kayit=kayitOku();
     const nesne=(ad,etiket,eylem,bilgi='')=>{
       const b=el('button',{sinif:'ofis-hedef '+ad,ozellik:{'aria-label':etiket},
@@ -143,22 +144,41 @@ export function kabukKur(){
       karart(()=>zorlukEkrani());
     };
     const koyeGir=async()=>{
+      const bar=el('progress',{sinif:'ofis-ilerleme',ozellik:{max:100,value:4,'aria-label':'Köy yükleniyor'}});
       kutu.inert=true;
-      const bekle=el('p',{sinif:'ofis-bilgi',yazi:'Köy yükleniyor…'});
-      kutu.append(bekle);
+      kutu.classList.add('yukleniyor');
+      kutu.append(bar);
+      document.body.append(kutu);
       try{
+        await sonrakiKare();await sonrakiKare();
         const {koySahnesi}=await import('../koy3d/index.js');
+        bar.value=12;
+        await sonrakiKare();
         const koyAc=dosya=>{
-          const sahne=koySahnesi({ses,ortam,cikis:menuEkrani,dosya,baskaVaka:koyAc});
+          const gecis=kutu.isConnected?{
+            kadraj:()=>sahne.getBoundingClientRect(),
+            ilerle:oran=>{bar.value=Math.max(bar.value,12+82*oran);},
+            goster:()=>{
+              bar.value=100;
+              kutu.classList.add('acildi');
+              setTimeout(()=>kutu.remove(),680);
+            },
+            temizle:()=>kutu.remove()
+          }:null;
+          const oyunSahnesi=koySahnesi({ses,ortam,cikis:menuEkrani,dosya,baskaVaka:koyAc,gecis});
           katman.replaceChildren();
-          yonetici.gec('koy3d',sahne);
+          yonetici.gec('koy3d',oyunSahnesi);
         };
         koyAc(sonDosya());
       }catch(e){
         kutu.inert=false;
+        kutu.classList.remove('yukleniyor');
+        katman.replaceChildren(kutu);
+        bar.remove();
         console.error(e);
-        bekle.textContent='Köy açılamadı. WebGL 2 desteğini ve bağlantını kontrol et.';
-        setTimeout(()=>bekle.remove(),5000);
+        const hata=el('p',{sinif:'ofis-bilgi',yazi:'Köy açılamadı. WebGL 2 desteğini ve bağlantını kontrol et.'});
+        kutu.append(hata);
+        setTimeout(()=>hata.remove(),5000);
       }
     };
     const sahne=el('div',{sinif:'ofis-kadraj'},
@@ -178,6 +198,7 @@ export function kabukKur(){
       kutu.append(tam);
     }
     katman.replaceChildren(kutu);
+    ofisiCanlandir(sahne);
   }
 
   /* ---------- zorluk ---------- */

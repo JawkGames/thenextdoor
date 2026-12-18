@@ -1,3 +1,4 @@
+import {saatSesi} from '../arayuz/ofisHava.js';
 import {parcaIzleri} from './eskime.js';
 import {hatiraKur} from './hatira.js';
 import {tahtaTakibi} from './ahsap.js';
@@ -13,7 +14,7 @@ import {belgeUIOlustur} from './belgeUI.js';
 import {ses3dKur,yuzeyBul} from './ses3d.js';
 import './koy.css';
 
-export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
+export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
   let cfg=ayarlariOku();
 
   const root=document.createElement('section');
@@ -79,12 +80,12 @@ export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
   const selScale=root.querySelector('[data-ayar="olcek"]');
 
   const scene=new T.Scene();
-  const camera=new T.PerspectiveCamera(68,1,0.045,140);
+  const camera=new T.PerspectiveCamera(66,1,0.045,140);
   // Referans 1 açılışı: sol önde masa & bankacı lambası, ortada kapı & yağmurlu pencereler, sağda pano & el feneri
-  camera.position.set(0.76,1.67,21.08);
+  camera.position.set(-1.92,1.92,19.39);
   camera.rotation.order='YXZ';
-  camera.rotation.y=0.14;
-  camera.rotation.x=-0.088;
+  camera.rotation.y=-.365;
+  camera.rotation.x=-.301;
 
   const uniforms={
     uTime:{value:0},
@@ -97,6 +98,8 @@ export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
   };
 
   const manager=new T.LoadingManager();
+  let ilkKare=true,masada=true;
+  if(gecis)manager.onProgress=(_,adet,toplam)=>gecis.ilerle(adet/toplam);
   const loader=new T.TextureLoader(manager);
   const dokuLib=dokuKutuphanesi(loader,cfg.anisotropy);
 
@@ -202,8 +205,19 @@ export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
 
   syncSettingsUI();
 
+  let yukseklik=1.92;
   function resize(){
-    pipeline.boyutlandir(window.innerWidth,window.innerHeight);
+    const w=window.innerWidth,h=window.innerHeight;
+    pipeline.boyutlandir(w,h);
+    // Aynı odak uzaklığı ve optik merkez, geniş ekran ve tablette de korunur.
+    const rect=gecis?.kadraj();
+    if(rect?.height){
+      camera.fov=T.MathUtils.radToDeg(2*Math.atan(h/rect.height*Math.tan(T.MathUtils.degToRad(33))));
+      camera.setViewOffset(w,h,0,h/2-rect.top-rect.height/2,w,h);
+    }else{
+      camera.fov=66;
+      camera.clearViewOffset();
+    }
   }
 
   function lock(){
@@ -213,7 +227,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
   }
 
   function stop(){
-    if(!active)return;
+    if(!active||ilkKare)return;
     active=false;
     keys.clear();
     pause.hidden=false;
@@ -284,7 +298,21 @@ export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
     motion=T.MathUtils.damp(motion,moved>0?1:0,8,dt);
     const step=Math.sin(distance*3.74)*motion,bob=Math.cos(distance*7.48)*motion;
     const bobAmp=slow?0.011:0.021;
-    p.y=1.64+(inside?0.05:0)+bobAmp*bob+0.004*Math.sin(t*2);
+    if(moved>0)masada=false;
+    if(!masada){
+      yukseklik=T.MathUtils.damp(yukseklik,inside?1.69:1.64,7,dt);
+      p.y=yukseklik+bobAmp*bob+.004*Math.sin(t*2);
+      if(camera.view?.enabled){
+        const v=camera.view;
+        camera.fov=T.MathUtils.damp(camera.fov,66,5,dt);
+        v.offsetY=T.MathUtils.damp(v.offsetY,0,5,dt);
+        if(Math.abs(camera.fov-66)+Math.abs(v.offsetY)<.01){
+          camera.fov=66;
+          camera.clearViewOffset();
+        }else camera.updateProjectionMatrix();
+      }
+    }
+    if(inOffice&&!ilkKare)saatSesi(performance.now(),.94/(1+.14*((p.x+2.72)**2+(p.z-16.26)**2)));
 
     world.sky.position.copy(p);
 
@@ -307,7 +335,8 @@ export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
     const yawRate=yawDeltaAccum/Math.max(0.004,dt);
     yawDeltaAccum=0;
 
-    lamp.update(t,dt,bob,step,yawRate*0.02,on,camera.aspect,indoorFactor);
+    const kaldir=T.MathUtils.smoothstep(t,.58,1.52);
+    lamp.update(t,dt,bob,step,yawRate*0.02,on,camera.aspect,indoorFactor,kaldir);
     lamp.light.position.set(0.28+0.06*step,-0.34,-0.38).applyQuaternion(camera.quaternion).add(p);
     memory.illuminate();
     uniforms.uLampPos.value.copy(lamp.light.position);
@@ -327,6 +356,11 @@ export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
     if(!active||!ready)return;
     stepSimulation(dt);
     memory.draw(()=>pipeline.renderFrame(t));
+    if(ilkKare){
+      ilkKare=false;
+      ortam('yok',{gecis:.65});
+      gecis?.goster();
+    }
   }
 
   return {
@@ -334,7 +368,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
       document.body.append(root);
       resize();
       lock();
-      ortam('yok',{gecis:0.4});
+      if(!gecis)ortam('yok',{gecis:.4});
       ses3d.etkinlestir();
 
       listen(window,'resize',resize);
@@ -367,6 +401,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
       listen(selScale,'change',()=>applyConfig({...cfg,kalite:'ozel',olcek:Number(selScale.value)}));
 
       listen(window,'keydown',e=>{
+        if(ilkKare)return;
         ses3d.etkinlestir();
         if(ui.isOpen()){
           if(e.code==='KeyB'&&!e.repeat&&!ui.isDocOpen()&&memory.press(e.code)){
@@ -405,7 +440,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
       });
       listen(window,'keyup',e=>keys.delete(e.code));
       listen(document,'mousemove',e=>{
-        if(!active||modalOpen||memory.full||(!locked&&!(e.buttons&1)))return;
+        if(ilkKare||!active||modalOpen||memory.full||(!locked&&!(e.buttons&1)))return;
         if(Math.abs(e.movementX)+Math.abs(e.movementY)>2)memory.release();
         const dy=-e.movementX*0.0022;
         camera.rotation.y+=dy;
@@ -506,6 +541,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,ortam=()=>{}}){
       ses3d.temizle();
       pipeline.renderer.setAnimationLoop(null);
       if(document.pointerLockElement===pipeline.canvas)document.exitPointerLock();
+      gecis?.temizle();
       root.remove();
 
       const geometries=new Set();

@@ -58,8 +58,8 @@ export function masaDetay({tools,mats,box,cyl,mesh,registerMat,registerTex}){
   ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'].forEach((v,i)=>ctx.fillText(v,178*Math.sin(i*Math.PI/6),-178*Math.cos(i*Math.PI/6)));
   ctx.font='18px Georgia';ctx.fillText('İSTANBUL',0,-69);
   const dial=registerMat(new T.MeshStandardMaterial({map:registerTex(new T.CanvasTexture(c),true),roughness:.68}));
-  mesh(new T.CircleGeometry(.138,40),dial,-2.737,2.38,17.65).rotation.y=Math.PI/2;
-  halka(b,-2.73,2.38,17.65,.144,.007,0,Math.PI/2);
+  mesh(new T.CircleGeometry(.138,40),dial,-2.737,2.25,16.26).rotation.y=Math.PI/2;
+  halka(b,-2.73,2.25,16.26,.144,.007,0,Math.PI/2);
   // Kahve fincanı, kaşık ve makas halkaları
   buk(mats.kagit,[[-.53,.959,17.88],[-.505,.967,17.88],[-.508,.94,17.88],[-.531,.932,17.88]],.0045);
   box(b,-.47,.913,17.89,.009,.006,.145,0,.18);
