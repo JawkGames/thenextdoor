@@ -1,21 +1,26 @@
 import * as T from 'three';
+import {tasGeo} from './geometri.js';
+
+const iri=Array.from({length:6},(_,i)=>tasGeo(i+1,2)),ufak=Array.from({length:6},(_,i)=>tasGeo(i+11,1));
 
 // Ortak küçük parçalar. Sabit parçalar köyün malzeme gruplarına katılır.
 export function atolye(batch){
-  function torna(m,x,y,z,kesit,n=20){
+  function torna(m,x,y,z,kesit,n=28){
     const geo=new T.LatheGeometry(kesit.map(([r,h])=>new T.Vector2(r,h)),n);
     batch(geo,m,x,y,z);
   }
   function halka(m,x,y,z,r,k,rx=Math.PI/2,ry=0,rz=0){
-    batch(new T.TorusGeometry(r,k,6,24),m,x,y,z,rx,ry,rz);
+    batch(new T.TorusGeometry(r,k,8,32),m,x,y,z,rx,ry,rz);
   }
   function buk(m,points,r,n=12){
     const path=new T.CatmullRomCurve3(points.map(a=>new T.Vector3(...a)));
     batch(new T.TubeGeometry(path,n,r,6),m);
   }
+  let sira=0;
   function tas(m,x,y,z,w,h,d,ry=0){
-    const geo=new T.DodecahedronGeometry(1,0);
-    geo.scale(w,h,d);
+    // Küçük çakıl az, yakından bakılan taş çok köşeli
+    const geo=(Math.max(w,h,d)>.06?iri:ufak)[sira++%6].clone();
+    geo.scale(w,h,d);geo.computeVertexNormals();
     batch(geo,m,x,y,z,0,ry);
   }
   return {torna,halka,buk,tas};
@@ -69,12 +74,13 @@ export function masaDetay({tools,mats,box,cyl,mesh,registerMat,registerTex}){
   for(let j=0;j<12;j++)halka(b,-.74,1.163+j*.014,18.04,.0069,.0017,0,(j%2)*Math.PI/2);
 }
 
-export function dukkanDetay({tools,mats,box,cyl,block,mesh,tabelaUret}){
-  const {torna,buk,halka}=tools;
+export function dukkanDetay({bakkal,yanik,mats,tabelaUret}){
+  const {box,cyl,block,tools}=bakkal,{torna,buk,halka}=tools;
   const bronze=mats.bronz,iron=mats.koyuDemir;
   // Eski mala ait aynı tenekeler hem raf dibinde hem yangın yerinde görülür.
   const label=tabelaUret('GAZYAĞI',{stil:'tabela',genislik:512,yukseklik:192});
-  for(const [x,y,z,ry] of [[9.1,.265,5.84,.18],[8.76,.265,6.18,-.25],[-5.08,.253,-7.85,Math.PI+.36],[-8.77,.253,-4.12,Math.PI*.68]]){
+  for(const [k,x,y,z,ry] of [[bakkal,9.1,.265,5.84,.18],[bakkal,8.76,.265,6.18,-.25],[yanik,-5.08,.253,-7.85,Math.PI+.36],[yanik,-8.77,.253,-4.12,Math.PI*.68]]){
+    const {box,cyl,halka,buk,mesh}=k;
     const u=Math.cos(ry),v=Math.sin(ry);
     const p=(dx,dz)=>[x+u*dx+v*dz,z-v*dx+u*dz];
     box(mats.pasliDemir,x,y,z,.232,.38,.24,0,ry);
@@ -108,11 +114,9 @@ export function dukkanDetay({tools,mats,box,cyl,block,mesh,tabelaUret}){
     }
     box(mats.komur,x,base+.165,z,.385,.185,.519);
     if(!base&&z<6)continue;
-    for(let k=0;k<20;k++){
-      const ax=x-.144+.094*(k%4)+Math.cos(k*7)*.014,az=z-.20+.097*Math.floor(k/4);
-      const ay=base+.287+.015*Math.sin(k*27);
-      tools.tas(k%5?mats.kirmiziRaptiye:mats.kemer,ax,ay,az,.052,.048,.053,k*2.4);
-      cyl(mats.kabuk,ax+.006,ay+.046,az,.0025,.003,.021,5,0,0,-.28);
+    for(let k=0;k<23;k++){
+      const ax=x-.15+.1*(k%4)+Math.cos(k*7)*.012,az=z-.23+.1*(Math.floor(k/4)%5);
+      bakkal.model(z>6&&k%3===0?'food_pomegranate_01':'food_apple_01',ax,base+.255+.062*Math.floor(k/20),az,k*2.4,1+.08*Math.sin(k*5),{rx:.2*Math.sin(k*9)});
     }
   }
   block(3.75,5.741,.46,1.266);
@@ -145,17 +149,6 @@ export function dukkanDetay({tools,mats,box,cyl,block,mesh,tabelaUret}){
   for(let j=0;j<10;j++)box(mats.lambri,7.001,.49,5.79+j*.26,.031,.81,.242);
   for(const h of [.134,.865])box(mats.masaMese,6.98,h,6.95,.065,.08,2.65,0,0,0,{yatay:true});
   box(bronze,6.897,.979,6.95,.012,.014,2.726);
-  // Alçak raf ayakları
-  for(const z of [5.46,6.81,8.32])for(const y of [.85,1.42,1.98]){
-    box(iron,9.51,y-.057,z,.21,.025,.024);
-    box(iron,9.512,y-.129,z,.024,.235,.022,0,0,-.78);
-  }
-  for(const y of [.85,1.42,1.98])for(let k=0;k<6;k++){
-    const z=5.6+k*.48;
-    cyl(bronze,9.56,y+.239,z,.074,.076,.021,14);
-    cyl(mats.kagit,9.56,y+.13,z,.071,.071,.084,14);
-    for(const h of [-.029,.029])cyl(k%3?mats.kirmiziRaptiye:iron,9.56,y+.13+h,z,.072,.072,.004,14);
-  }
   for(const s of [-1,1]){
     for(const d of [-1,1]){
       buk(bronze,[[7.25,1.415,7.65+s*.15],[7.25+.071*d,1.284,7.65+s*.15]],.0025,2);
@@ -173,10 +166,4 @@ export function dukkanDetay({tools,mats,box,cyl,block,mesh,tabelaUret}){
   buk(bronze,[[x,.675,z-.06],[x,.688,z-.122],[x,.75,z-.171],[x,.762,z-.208]],.017);
   buk(iron,[[x,.74,z+.067],[x,.75,z+.123],[x,.687,z+.137],[x,.666,z+.081]],.012);
   halka(bronze,5.15,.616,9.65,.33,.009);
-  for(const [tx,tz] of [[5.95,9.65],[5.15,8.87],[5.79,9.03]]){
-    for(const k of [-1,1])for(const j of [-1,1]){
-      cyl(mats.kirisAhsap,tx+k*.106,.217,tz+j*.106,.019,.023,.307,9,.12*j,0,-.12*k);
-    }
-    halka(mats.kirisAhsap,tx,.19,tz,.153,.012);
-  }
 }

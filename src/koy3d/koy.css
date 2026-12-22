@@ -1,3 +1,8 @@
+/* El yazısı: Marck Script (mürekkep) ve Caveat (kurşun kalem), OFL */
+@font-face{font-family:'Marck Script';font-display:swap;src:url('../../varliklar/yazi/marck-script-latin-ext-400-normal.woff2') format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20C0}
+@font-face{font-family:'Marck Script';font-display:swap;src:url('../../varliklar/yazi/marck-script-latin-400-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:'Caveat';font-display:swap;src:url('../../varliklar/yazi/caveat-latin-ext-400-normal.woff2') format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20C0}
+@font-face{font-family:'Caveat';font-display:swap;src:url('../../varliklar/yazi/caveat-latin-400-normal.woff2') format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122}
 .gece3d{position:fixed;inset:0;background:#07090b;z-index:9999;color:#efdfc3;font:16px Georgia,serif}
 .gece3d .dur,.gece3d .yukle{position:absolute;inset:0}
 .gece3d .nisan{position:fixed;top:50%;left:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#efdfc366;border:1px solid #00000088;pointer-events:none;transition:transform .16s ease,background .16s ease}
@@ -34,7 +39,30 @@
 .gece3d .gozlem-bildirim.gorunur{opacity:1;transform:translate(-50%,0)}
 .gece3d .belge-modal,.gece3d .defter-modal{position:absolute;inset:0;z-index:30}
 .gece3d .belge-modal:not([hidden]),.gece3d .defter-modal:not([hidden]){background:#050608cc;backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:22px}
-.gece3d .belge-kagit{width:min(680px,92vw);max-height:86vh;overflow-y:auto;padding:26px 32px 22px;background:radial-gradient(circle at 50% 35%,#efe2c2,#dcc89d 74%,#cbb382);color:#241911;border:1px solid #7d5f39;box-shadow:0 24px 64px #000000e6,inset 0 0 38px #8c693e44;font-family:Georgia,serif}
+.gece3d .belge-modal:not([hidden]){background:radial-gradient(ellipse at 42% 45%,#0000 20%,#050302d9 100%),url('../../varliklar/gorsel/arayuz/masa-zemini.webp') center/cover #1b110a;backdrop-filter:none}
+.gece3d .belge-masa{display:flex;align-items:center;justify-content:center;gap:clamp(20px,3.4vw,56px);width:min(1320px,96vw)}
+.gece3d .belge-delil{flex:1 1 52%;min-width:0;margin:0;display:flex;flex-direction:column;align-items:center;gap:14px;animation:delilGel .5s cubic-bezier(.2,.8,.3,1)}
+.gece3d .belge-delil[hidden]{display:none}
+@keyframes delilGel{from{opacity:0;transform:translate(-26px,34px) rotate(-4deg)}}
+@keyframes kagitGel{from{opacity:0;transform:translate(30px,26px) rotate(1.6deg)}}
+.gece3d .bd-cerceve{position:relative;height:min(74vh,calc(48vw/var(--oran,1)));aspect-ratio:var(--oran,1);max-width:100%;transform:rotate(-1.4deg);filter:drop-shadow(0 18px 26px #000000c4) drop-shadow(0 3px 5px #0008);cursor:zoom-in}
+.gece3d .bd-cerceve.foto{padding:16px 16px 44px;box-sizing:content-box;height:min(60vh,calc(42vw/var(--oran,1)));background:linear-gradient(135deg,#efe6d2,#d8c9aa 70%,#c7b48f);transform:rotate(1.1deg)}
+.gece3d .bd-resim{width:100%;height:100%;overflow:hidden}
+.gece3d .bd-resim canvas{display:block;width:100%;height:100%;transition:transform .22s ease-out}
+.gece3d .bd-cerceve.foto canvas{filter:sepia(.5) contrast(1.1) brightness(1.12) saturate(.72)}
+.gece3d .bd-cerceve.yakin canvas{transform:scale(2.1)}
+.gece3d .bd-atac{position:absolute;z-index:2;top:-20px;left:9%;width:32px;transform:rotate(8deg);pointer-events:none}
+.gece3d .belge-delil figcaption{font:25px/1.2 'Marck Script',cursive;color:#ffeccb;text-shadow:0 2px 6px #000}
+.gece3d .bd-dizi{display:flex;gap:12px}
+.gece3d .bd-dizi:empty{display:none}
+.gece3d .bd-dizi button{padding:4px;background:#e4d6b6;border:0;cursor:pointer;opacity:.62;transition:opacity .15s,transform .15s;box-shadow:0 6px 12px #000a}
+.gece3d .bd-dizi button.secili,.gece3d .bd-dizi button:hover{opacity:1;transform:translateY(-3px)}
+.gece3d .bd-dizi canvas{display:block;width:92px;height:auto}
+.gece3d .bd-dizi .foto canvas{filter:sepia(.5) brightness(1.15)}
+.gece3d .defter-harita{margin:14px 0 4px;filter:drop-shadow(0 8px 14px #000b)}
+.gece3d .defter-harita[hidden]{display:none}
+.gece3d .defter-harita canvas{display:block;width:min(100%,440px);margin:auto}
+.gece3d .belge-kagit{flex:1 1 44%;max-width:620px;max-height:88vh;overflow-y:auto;padding:30px 38px 24px;background:url('../../varliklar/gorsel/kagit/mektup.webp') center/100% 100%;color:#241911;animation:kagitGel .5s .06s cubic-bezier(.2,.8,.3,1) backwards;filter:drop-shadow(0 20px 30px #000000c0);font-family:Georgia,serif}
 .gece3d .defter-kagit{width:min(660px,92vw);max-height:86vh;overflow-y:auto;padding:26px 30px 22px;background:linear-gradient(180deg,#1a140ef5,#120d09f7);color:#efdfc3;border:1px solid #8a6c45;box-shadow:0 24px 64px #000000e6,inset 0 0 32px #00000077;font-family:Georgia,serif}
 .gece3d .belge-ust{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:11px;letter-spacing:.18em;padding-bottom:10px;border-bottom:1px solid currentColor;opacity:.75}
 .gece3d .belge-baslik{margin:14px 0 4px;font:normal 24px/1.25 Georgia,serif;letter-spacing:.01em}
@@ -66,6 +94,8 @@
 .gece3d .dosya-ozeti h3{margin:0 0 8px;font:normal 19px/1.3 Georgia,serif;color:#ffe7be}
 .gece3d .dosya-ozeti p{margin:0 0 8px;font-size:14px;line-height:1.58;color:#ead9bc}
 .gece3d .dosya-ozeti p:last-child{margin-bottom:0}
+@media (max-width:900px){.gece3d .belge-masa{flex-direction:column;max-height:92vh;overflow-y:auto;justify-content:flex-start}.gece3d .belge-delil{flex:none;width:100%}.gece3d .bd-cerceve,.gece3d .bd-cerceve.foto{height:min(42vh,calc(80vw/var(--oran,1)))}.gece3d .belge-kagit{flex:none;max-width:none;max-height:none;padding:22px 24px}}
+@media (prefers-reduced-motion:reduce){.gece3d .belge-delil,.gece3d .belge-kagit{animation:none}}
 @media (max-width:640px){.gece3d .belge-portreler{grid-template-columns:1fr}.gece3d .defter-satir{grid-template-columns:1fr;gap:4px}}
 
 /* Müfettişin kırık hatıraları */

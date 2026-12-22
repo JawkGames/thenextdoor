@@ -1,26 +1,18 @@
 import {rng} from '../cekirdek/rastgele.js';
 import {gurultu,yankiDarbesi} from '../ses/uretec.js';
 
-const PATH_Z=u=>Math.sin((u-7)*0.23)*0.78;
+import {bolgeBul,tasMaske} from './yerlesim.js';
 
-export function yuzeyBul(x,z,world=null){
-  const boxes=world?.indoorBoxes;
-  const inOffice=x>=-3.1&&x<=3.1&&z>=14.9&&z<=22.1;
-  const inBakkal=x>=4.2&&x<=10.4&&z>=4.6&&z<=10.6;
-  const inIndoorBox=boxes?boxes.some(b=>x>=b.minX&&x<=b.maxX&&z>=b.minZ&&z<=b.maxZ):false;
-  if(inOffice||inBakkal||inIndoorBox)return 'ahsap';
-
-  if(x>=-11.4&&x<=-4.4&&z>=-9.2&&z<=-3.2)return 'kul';
-
-  const onNorthSouth=Math.abs(z)<=27&&Math.abs(x-PATH_Z(z))<=2.38;
-  const onEastWest=Math.abs(x)<=27&&Math.abs(z+PATH_Z(x))<=2.38;
-  const nearSquare=Math.hypot(x,z)<=4.15;
-  if(onNorthSouth||onEastWest||nearSquare)return 'islak-tas';
-
-  return 'toprak';
+// Ayağın altındaki yüzey: önce mekânın kendi zemini, sonra taş döşeme, kalan her yer toprak.
+export function yuzeyBul(x,z){
+  const zemin=bolgeBul(x,z).zemin;
+  if(zemin)return zemin==='tas'?'islak-tas':zemin;
+  return tasMaske(x,z)>.45?'islak-tas':'toprak';
 }
 
 const ADIM_PROF={
+  // Kalın yün halı: çoraplı ayağın boğuk, gıcırtısız basışı
+  hali:{fBase:58,fDrop:34,subGain:0.40,thumpDur:0.16,gritGain:0.05,gritFreq:320,gritQ:0.8,gritDur:0.11,resFreq:88,resQ:0.8,resGain:0.02,lpCeiling:520,lpFloor:160,splashGain:0},
   ahsap:{
     fBase:68,
     fDrop:38,
@@ -561,6 +553,26 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
       const sp=t+0.52;
       spawnTone('sine',sp,145,62,0.26,0.34,420,0.68,0.01);
       spawnNoise(bufs.pink,sp+0.02,0.44,'bandpass',720,340,1.2,0.24,0.68,0.025);
+      return;
+    }
+
+    if(tur==='su'){
+      for(let i=0;i<5;i++){
+        const st=t+i*.13+r()*.05;
+        spawnNoise(bufs.pink,st,.3,'bandpass',900+r()*700,1500+r()*600,1.3,.13,.4,.03);
+        spawnTone('sine',st+.03,520+r()*420,880+r()*500,.07,.05,2400,.4,.006);
+      }
+      return;
+    }
+    if(tur==='koruk'){ // derinin soluğu, ardından ocağın harlaması
+      spawnNoise(bufs.pink,t,.62,'bandpass',260,720,.9,.32,.24,.14);
+      spawnTone('triangle',t,92,74,.2,.12,300,.2,.03);
+      spawnNoise(bufs.brown,t+.22,1.1,'lowpass',520,160,.7,.42,.3,.2);
+      return;
+    }
+    if(tur==='ors'){
+      for(const [f,a,d] of [[2140,.16,1.5],[3390,.09,1.0],[5230,.045,.6],[870,.1,.5]])spawnTone('sine',t,f,f*.998,d,a,8000,.6,.002);
+      spawnNoise(bufs.pink,t,.05,'bandpass',3200,1800,1,.3,.3,.001);
       return;
     }
 

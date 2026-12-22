@@ -1,9 +1,10 @@
 import {akisHaritasi} from './ates.js';
 import {eskit} from './eskime.js';
-import {basim} from './evrak.js';
+import {evrakCiz} from './evrak.js';
 import * as T from 'three';
 
-const files=import.meta.glob('./*.webp',{eager:true,query:'?url',import:'default'});
+const hamDosyalar=import.meta.glob(['./*.webp','./doku/*.webp'],{eager:true,query:'?url',import:'default'});
+const files=Object.fromEntries(Object.entries(hamDosyalar).map(([yol,url])=>['./'+yol.split('/').pop(),url]));
 
 function hash2(x,y){
   const s=Math.sin(x*127.1+y*311.7)*43758.5453123;
@@ -60,7 +61,7 @@ function normalVePuruzUret(canvas,{strength=2.2,roughBase=0.55,roughVar=0.18,inv
   return {normalCanvas:nC,roughCanvas:rC};
 }
 
-export function dokuKutuphanesi(loader,baslangicAniso=16){
+export function dokuKutuphanesi(loader,baslangicAniso=16,yarim=false){
   const textures=new Set();
   const materials=new Set();
   let currentAniso=baslangicAniso;
@@ -82,7 +83,12 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
   function tex(name,repeat=1,color=false){
     const url=files['./'+name+'.webp'];
     if(!url)throw new Error('Eksik doku: '+name);
-    const t=loader.load(url);
+    // Düşük kalitede dokular yarı boyda yüklenir: ekran belleği dörtte bire iner
+    const t=loader.load(url,yarim?d=>{
+      const im=d.image;if(im.width<512)return;
+      const c=document.createElement('canvas');c.width=im.width>>1;c.height=im.height>>1;
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);d.image=c;d.needsUpdate=true;
+    }:undefined);
     return registerTex(t,color,repeat);
   }
 
@@ -229,17 +235,14 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
       ctx.fillStyle=i%2?'rgba(85,62,34,0.10)':'rgba(225,205,170,0.08)';
       ctx.fillRect(hash2(i,51)*384,hash2(i,52)*512,3+hash2(i,53)*14,1.5);
     }
-    // Kenar eskimesi
-    const vig=ctx.createRadialGradient(192,256,60,192,256,280);
-    vig.addColorStop(0,'rgba(0,0,0,0)');
-    vig.addColorStop(1,'rgba(68,46,24,0.48)');
-    ctx.fillStyle=vig;
-    ctx.fillRect(0,0,384,512);
-
-    ctx.strokeStyle='rgba(36,24,16,0.78)';
-    ctx.fillStyle='rgba(36,24,16,0.82)';
-    if(tur)basim(ctx,tur);
-    return pbrFromCanvas(c,{strength:0.9,roughBase:0.88,roughVar:0.1,envMapIntensity:0.25,normalScale:0.35,side:T.DoubleSide});
+    const m=pbrFromCanvas(c,{strength:0.9,roughBase:0.88,roughVar:0.1,envMapIntensity:0.25,normalScale:0.35,side:T.DoubleSide});
+    // Yazılı sayfa hazır olunca kâğıdın yüzüne geçer
+    if(tur)evrakCiz(tur).then(sayfa=>{
+      const t=document.createElement('canvas');t.width=768;t.height=1024;
+      const x=t.getContext('2d');x.drawImage(sayfa,0,0,768,1024);x.fillStyle='#6a4a2422';x.fillRect(0,0,768,1024);
+      m.map.dispose();m.map.image=t;m.map.needsUpdate=true;m.color.setHex(0xcdc3b0);
+    }).catch(()=>{});
+    return m;
   }
 
   function buildBookCover(hex,accent='#bfa05a'){
@@ -350,24 +353,6 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
       side:T.DoubleSide,
       opacity:0.65
     }));
-  }
-
-  function buildGravestone(){
-    const [c,ctx]=makeCanvas(256,256);
-    ctx.fillStyle='#8c8a7e';
-    ctx.fillRect(0,0,256,256);
-    for(let i=0;i<3600;i++){
-      const x=hash2(i,121)*256,y=hash2(i,122)*256,sz=1+hash2(i,123)*3;
-      const v=hash2(i,124);
-      ctx.fillStyle=v>0.78?'rgba(105,116,86,0.28)':v>0.4?'rgba(168,165,152,0.22)':'rgba(48,46,42,0.28)';
-      ctx.fillRect(x,y,sz,sz);
-    }
-    const g=ctx.createLinearGradient(0,0,0,256);
-    g.addColorStop(0,'rgba(220,218,208,0.06)');
-    g.addColorStop(1,'rgba(24,30,20,0.45)');
-    ctx.fillStyle=g;
-    ctx.fillRect(0,0,256,256);
-    return pbrFromCanvas(c,{repeat:1.2,strength:2.3,roughBase:0.88,roughVar:0.14,envMapIntensity:0.38,normalScale:0.9});
   }
 
   function tabelaUret(text,{stil='pirinc',genislik=1024,yukseklik=256}={}){
@@ -536,14 +521,14 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     patinaMask:mask,
     cati:surface('clay_roof_tiles',0x694a3f,1,0.88,{normalScale:1.0,envMapIntensity:0.45}),
     tas:surface('old_stone_wall',0x8d877a,1,1,{normalScale:1.1,envMapIntensity:0.5}),
-    komurTas:surface('old_stone_wall',0x423a35,1,1,{normalScale:1.25,envMapIntensity:0.25}),
+    komurTas:surface('old_stone_wall',0x6e625a,1,1,{normalScale:1.25,envMapIntensity:0.25}),
     arnavut:surface('cobblestone_floor_08',0x969087,1,1,{physical:true,transparent:true,depthWrite:true,clearcoat:0.19,clearcoatRoughness:0.205,normalScale:1.2,envMapIntensity:0.92}),
     toprak:surface('forest_ground_04',0x625a4c,32,1,{normalScale:0.9,envMapIntensity:0.35}),
     pasliDemir:surface('pasli_metal',0xc4b8ad,1,1,{normalScale:0.9,envMapIntensity:1.1}),
     koyuDemir:patina,
     demirParmaklik:parmaklik,
     yanikAhsap:surface('yanik_ahsap',0xa89f9a,1,1,{normalScale:1.25,envMapIntensity:0.24}),
-    mezarTasi:buildGravestone(),
+    mezarTasi:surface('mezar_tasi',0xd9d2c6,1,1,{normalScale:1.1,envMapIntensity:.4}),
     kozMat:registerMat(new T.MeshStandardMaterial({roughnessMap:kir,color:0x2b0a04,emissive:0xff3b0a,emissiveIntensity:2.4,roughness:0.75})),
     masaMese:wood('wood_table_worn',0xe1d1bd,1.21,.77,'furniture',true),
     lambri:wood('weathered_plank_siding',0xcdb49e,.97,.94,'panel',true),
@@ -557,6 +542,9 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     mektup:buildPaper('mektup'),
     hesap:buildPaper('defter'),
     aile:buildPaper('fotograf'),
+    sela:buildPaper('sela'),
+    siparis:buildPaper('siparis'),
+    telgraf:buildPaper('telgraf'),
     kitapBordo:buildBookCover('#4a1e1c'),
     kitapYesil:buildBookCover('#1b3326'),
     kitapLacivert:buildBookCover('#1c2638'),
@@ -575,6 +563,58 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     tenRough
   };
 
+  // --- Taranmış yapı yüzeyleri ve cami bezemeleri ---
+  const yuzey=(ad,renk,ek={})=>surface(ad,renk,1,1,{normalScale:1,envMapIntensity:.42,...ek});
+  // Tek resimli bezeme: rengi kendi dosyasından, kabartısı ve pürüzü ortak sıvadan
+  const bezeme=(ad,renk,ek={})=>registerMat(new T.MeshStandardMaterial({color:renk,map:tex(ad+'_Diffuse',1,true),
+    ...(files['./'+ad+'_nor_gl.webp']?{normalMap:tex(ad+'_nor_gl')}:{}),
+    ...(files['./'+ad+'_Rough.webp']?{roughnessMap:tex(ad+'_Rough')}:{}),roughness:.8,envMapIntensity:.4,...ek}));
+  // Yaprak kartı: yüzün iki yanı da aynı normali kullanır, taç tek hacim gibi ışık alır.
+  const kart=(ad,renk,ek={})=>registerMat(new T.MeshStandardMaterial({color:renk,map:tex(ad,1,true),alphaTest:.42,alphaToCoverage:true,side:T.DoubleSide,roughness:.78,envMapIntensity:.3,...ek}));
+  Object.assign(mats,{
+    kesmeTas:yuzey('large_sandstone_blocks_01',0xc9bba6),
+    mermer:yuzey('marble_01',0xcfc6b6,{envMapIntensity:.7}),
+    icSiva:yuzey('white_plaster_02',0xd9cdb8),
+    yaprakli:yuzey('brown_mud_leaves_01',0x8d8068,{envMapIntensity:.3}),
+    camur:yuzey('brown_mud_03',0x9a8a76,{envMapIntensity:.6}),
+    kabartoprak:registerMat(new T.MeshStandardMaterial({color:0x8d7a64,map:tex('brown_mud_03_Diffuse',1,true),normalMap:tex('brown_mud_03_nor_gl'),roughness:.97,envMapIntensity:.12})),
+    kuruCim:tex('withered_grass_Diffuse',1,true),
+    kiremit:yuzey('clay_roof_tiles_02',0x86604c,{normalScale:1.2}),
+    isliKiremit:yuzey('clay_roof_tiles_02',0x4e3a32,{normalScale:1.2,envMapIntensity:.2}),
+    avluTas:yuzey('monastery_stone_floor',0xb5ada0,{envMapIntensity:.75}),
+    cuval:yuzey('hessian_230',0xa9977a,{normalScale:1.7}),
+    cinarKabuk:yuzey('bark_platanus',0xa79a86,{normalScale:1.3}),
+    sariTas:yuzey('yellow_stone_wall',0x9d9383,{normalScale:1.2}),
+    yosunTas:yuzey('mossy_stone_wall',0xa8a294,{normalScale:1.25}),
+    maviSiva:yuzey('blue_plaster_weathered',0x86949c),
+    sariSiva:yuzey('yellow_plaster',0xa79c88),
+    saman:yuzey('reed_roof_03',0xc2a878,{normalScale:1.4}),
+    kubbe:bezeme('kubbe',0xe6dcc8),
+    kalemKusak:bezeme('kalem_kusak',0xd9d0c0),
+    gobek:bezeme('gobek',0xdcd2c0,{normalMap:tex('white_plaster_02_nor_gl')}),
+    yazi:bezeme('yazi',0xd8d0c2),
+    besmele:bezeme('besmele',0xe0d8c8,{roughness:.5}),
+    cini:bezeme('cini',0xb4c0cc,{roughness:1,envMapIntensity:1.1}),
+    ciniBordur:bezeme('cini_bordur',0xbcc4d0,{roughness:1,envMapIntensity:1.1}),
+    hali:bezeme('hali',0xb9aca0,{normalMap:tex('hali_dirty_nor_gl',2.3),roughness:.97,envMapIntensity:.14}),
+    revzen:bezeme('revzen',0xb9b0a0),
+    mezar:bezeme('mezar',0xd9d2c6,{roughness:.86,normalScale:new T.Vector2(1.3,1.3)}),
+    levha:bezeme('levha',0xd8d0c0,{roughness:.46,envMapIntensity:.8}),
+    kunde:bezeme('kunde',0xf0dcc8,{normalScale:new T.Vector2(1.15,1.15),roughness:.62,envMapIntensity:.6}),
+    etiket:bezeme('etiket',0xc9bfae,{roughness:.66}),
+    revzenIsik:tex('revzen_isik',1,true),
+    ibre:kart('ibre',0x8fa08c),
+    servi:kart('ibre',0x55705c),
+    sarmasik:kart('sarmasik',0x8c8f80),
+    otObek:kart('ot_obek',0xa39a80),
+    dalcik:kart('dalcik',0xa79c90,{alphaTest:.5}),
+    kursun:registerMat(new T.MeshStandardMaterial({color:0x747d85,roughness:1,roughnessMap:kir,metalness:.42,envMapIntensity:1.15})),
+    altin:registerMat(new T.MeshStandardMaterial({color:0xc08a35,roughness:.9,roughnessMap:kir,metalness:.92,envMapIntensity:1.5})),
+    sirCam:registerMat(new T.MeshPhysicalMaterial({color:0xbfd8d2,roughness:.08,metalness:0,transparent:true,opacity:.13,clearcoat:1,envMapIntensity:1.1,depthWrite:false})),
+    su:registerMat(new T.MeshPhysicalMaterial({color:0x16211f,roughness:.05,metalness:.1,clearcoat:1,envMapIntensity:1.8}))
+  });
+  mats.kursun.roughness=.8;mats.altin.roughness=.62;
+
   mats.kirisAhsap=eskit(registerMat(mats.kapiAhsap.clone()),mask,'beam');
   mats.kirisAhsap.color.setHex(0x988676);
   mats.kirisAhsap.normalScale.setScalar(.95);
@@ -585,6 +625,7 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     registerTex,
     registerMat,
     tabelaUret,
+    pbr:pbrFromCanvas,
     anisotropyUygula(aniso){
       currentAniso=aniso;
       for(const t of textures){

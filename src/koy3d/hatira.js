@@ -3,19 +3,20 @@ import {sabitParcalar} from './geometri.js';
 import * as T from 'three';
 import {hatiraBedeni} from './golge.js';
 import {alev,gazYaginiYak} from './ates.js';
+import {YER} from './yerlesim.js';
 
-const V=T.Vector3;
+const V=T.Vector3,[bx,bz]=YER.bakkal,[ax,az]=YER.yanik,[mx]=YER.mezarlik;
 const past=[
   {name:'Pirinç düdük',where:'Müfettişlik · masanın yanı',pos:[.15,.088,18.4],origin:[.41,.07,16.78],yaw:0,
     title:'İki kısa, bir uzun',date:'1923  /  Kış',
     lines:['Bu eşiği hatırlıyorum. O zamanlar burası bir karakoldu.','Tipiden kaçan o küçük çocuk… Bendim.','Salih avucuma bir düdük bıraktı. “İki kısa, bir uzun. Duyarsam gelirim.”','O gece beni bulan tek kişi oydu.']},
-  {name:'Yanmış kibrit',where:'Yanık ev · kapının önü',pos:[-3.14,.016,-5.87],origin:[-3.73,.04,-6.2],yaw:Math.PI/2,
+  {name:'Yanmış kibrit',where:'Yanık ev · kapının önü',pos:[-3.14+ax,.016,-5.87+az],origin:[-3.73+ax,.04,-6.2+az],yaw:Math.PI/2,
     title:'Yırtık kol',date:'22 Ocak 1936  /  02.15',
     lines:['Önce gazyağı kokusunu aldım. Sonra kibritin sesini duydum.','Alev kapının altından yürüdü. Adamın yüzü gölgedeydi.','Yırtık kolunda tek düğme sallanıyordu.','Salih içeriden çıktı. Adam bakkala doğru kaçtı.']},
-  {name:'Üniforma düğmesi',where:'Bakkal · sundurma',pos:[2.72,.027,7.76],origin:[3.12,.05,7.62],yaw:-Math.PI/2,
+  {name:'Üniforma düğmesi',where:'Bakkal · sundurma',pos:[2.72+bx,.027,7.76+bz],origin:[3.12+bx,.05,7.62+bz],yaw:-Math.PI/2,
     title:'Kepengin ardı',date:'22 Ocak 1936  /  02.19',
     lines:['Salih kapıyı yumrukladı. Arif lambayı kıstı.','Karanlıkta iki kısa, bir uzun vuruş duydum.','Adamın kolundan düşen düğmede karakolun damgası vardı.','Adamın paltosunu tanıdım. Babamındı.']},
-  {name:'Kırık anahtar',where:'Meydan · kuyunun güneyi',pos:[1.28,.038,.31],origin:[1.1,.04,.28],yaw:0,
+  {name:'Kırık anahtar',where:'Meydan · kuyunun önü',pos:[1.28,.038,.31],origin:[1.1,.04,.28],yaw:0,
     title:'Yedinci kapı',date:'22 Ocak 1936  /  02.23',
     lines:['Babam, Salih’in kapısını kilitlediği anahtarı kuyuya attı.','Anahtarın ucu önümdeydi. Cebimdeki düdüğü sıkıyordum.','Salih beni on üç yıl önce kurtarmıştı. Ben o gece sustum.','1943  /  Mektubu yeniden okudum. Yedinci kapı benimkiydi.']}
 ];
@@ -44,7 +45,7 @@ const sounds=[
   [[1,'duduk'],[1.37,'duduk'],[1.81,'duduk-uzun'],[7.5,'kapi-ac']]
 ];
 function sameSide(i,p){
-  return i===0?p.z>15&&Math.abs(p.x)<3:i===1?p.x>-4.4:i===2?p.x<4.2:true;
+  return i===0?p.z>15&&Math.abs(p.x)<3:i===1?p.x>-4.4+ax:i===2?p.x<4.2+bx:true;
 }
 function relic(i,m){
   const g=new T.Group();
@@ -134,7 +135,7 @@ export function hatiraKur({dosya,scene,camera,root,world,keys,ses,lib,lamp}){
   const lostButton=relic(2,lib.mats);stage.add(lostButton);
   function reachable(i,p){
     if(i!==past.length)return sameSide(i,p);
-    if(clue.route===2)return p.x>-4.8;
+    if(clue.route===2)return p.x>-4.8+mx;
     return p.z<15||Math.abs(p.x)>3;
   }
   const emberMat=lib.registerMat(new T.MeshBasicMaterial({color:0xffdc88}));

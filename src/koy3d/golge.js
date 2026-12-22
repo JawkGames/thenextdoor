@@ -49,9 +49,14 @@ const fragmentShader=`
     float grain=texture2D(smoke,uv*13.).g;
     float depth=clamp(.56*ash.x+.44*veil,0.,1.);
     float visible=smoothstep(0.,.32,fade-.33*(1.-depth));
-    float cloth=(.15+.52*key+.14*depth+.095*grain)*vTone;
-    vec3 color=tint*cloth+rim*mix(tint,vec3(1.,.74,.38),.35)*.98;
-    float alpha=visible*fade*clamp(.41+.28*depth+.25*rim,.3,.84);
+    // Külden bir beden: ayaklara doğru dağılır, yenen kenarı kor gibi yanar
+    float dag=smoothstep(-.06,.62,vRest.y+.42*depth-.12);
+    float yenik=.62*depth+.38*grain,oyuk=smoothstep(.17,.30,yenik);
+    float kor=exp(-abs(yenik-.25)*34.)*(1.-.35*key);
+    float cloth=(.045+.30*key*key+.16*key*depth+.05*grain)*vTone;
+    vec3 atesR=mix(tint,vec3(1.,.46,.13),.72);
+    vec3 color=tint*cloth*(.62+.55*depth)+rim*mix(tint,vec3(1.,.66,.30),.5)*1.15+kor*atesR*.62;
+    float alpha=visible*fade*dag*clamp(.30+.34*key+.22*depth+.42*rim+.3*kor,.12,.93)*mix(.42,1.,oyuk);
     gl_FragColor=vec4(color,alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

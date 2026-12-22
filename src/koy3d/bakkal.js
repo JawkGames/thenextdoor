@@ -4,7 +4,7 @@ import * as T from 'three';
 import {yagmurluCamMateryali} from './shaderler.js';
 import {worldBoxGeo} from './geometri.js';
 
-export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,disTas,disTuglaSiva,disKiris,disPencere}){
+export function bakkalKur({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,disTas,disTuglaSiva,disKiris,disPencere,kit,esya,cati}){
   const minX=4.2,maxX=10.4,minZ=4.6,maxZ=10.6;
   const cx=(minX+maxX)*0.5,cz=(minZ+maxZ)*0.5;
   const w=maxX-minX,d=maxZ-minZ;
@@ -15,7 +15,7 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   box(disKiris,cx,wallH+0.06,cz,w+0.36,0.14,d+0.36,0,0,0,{yatay:true});
   ridge(cx,wallH+0.14,cz,w,d,disKiris);
 
-  // Arka (doğu), kuzey ve güney duvarları
+  // Arka (doğu), cekmece ve güney duvarları
   box(disTas,maxX,0.65,cz,0.24,1.30,d);
   box(disTuglaSiva,maxX,2.20,cz,0.22,1.85,d);
   block(maxX,cz,0.24,d);
@@ -70,10 +70,13 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
     box(disKiris,minX-0.78,1.36,pz,0.14,2.72,0.14);
     block(minX-0.78,pz,0.18,0.18);
   }
-  box(mats.cati,minX-0.46,2.78,6.85,1.08,0.12,4.2,0,0,0.24,{yatay:true});
-  box(disKiris,minX-0.82,2.78,6.85,0.08,0.36,3.4,0,0,0,{yatay:true});
-  const signMat=tabelaUret('ARİF’İN BAKKALI  ·  KÖY ODASI',{stil:'tabela'});
-  const signMesh=mesh(new T.PlaneGeometry(3.2,0.34),signMat,minX-0.865,2.78,6.85);
+  // Kiremitli sundurma: saçak yola doğru iner
+  kit.batch(cati.yuzey(4.5,4.5,1.28,.3),mats.kiremit,minX-1.12,2.72,6.85,0,-Math.PI/2);
+  box(disKiris,minX-.5,2.8,6.85,1.2,.05,4.4,0,0,.3);
+  for(let z=4.95;z<9;z+=.6)box(disKiris,minX-.5,2.74,z,1.24,.08,.07,0,0,.3,{yatay:true});
+  box(disKiris,minX-0.82,2.39,6.85,0.08,0.38,3.76,0,0,0,{yatay:true});
+  const signMat=tabelaUret('ARİF’İN BAKKALI',{stil:'tabela'});
+  const signMesh=mesh(new T.PlaneGeometry(2.6,0.36),signMat,minX-0.866,2.39,6.85);
   signMesh.rotation.y=-Math.PI/2;
 
   // Sundurma feneri
@@ -81,7 +84,7 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   const porchFlame=kandil(scene,mats,registerMat,uniforms,minX-.58,2.30,7.6,.18);
   const porchLight=new T.PointLight(0xff9438,14,9.5,1.72);
   porchLight.position.set(minX-0.66,2.24,7.6);
-  scene.add(porchLight);
+  isik(porchLight,null);
 
   // Açılır bakkal kapısı (menteşe minX, z=6.82 -> içeri +X'e doğru açılır)
   const hinge=new T.Group();
@@ -154,9 +157,9 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   const shopLampBase=mesh(new T.CylinderGeometry(0.08,0.11,0.06,16),mats.pirinc,7.42,1.04,6.12);
   shopLampBase.castShadow=true;
   const shopFlame=kandil(scene,mats,registerMat,uniforms,7.42,1.16,6.12,.18);
-  const shopLight=new T.PointLight(0xffac4b,14,8.5,1.65);
+  const shopLight=new T.PointLight(0xffbe78,13,8.5,1.65);
   shopLight.position.set(7.2,1.48,6.35);
-  scene.add(shopLight);
+  isik(shopLight);
 
   // Tezgâh altı zula sandığı (x = 6.95, z = 7.7)
   box(disKiris,6.92,0.22,7.75,0.46,0.36,0.62,0,0.12,0,{yatay:true});
@@ -164,30 +167,58 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   // Doğu duvarı rafları + kavanozlar + un çuvalları
   box(mats.dolap,9.85,1.35,6.9,0.52,2.5,3.2);
   block(9.85,6.9,0.55,3.2);
-  for(const ry of [0.85,1.42,1.98]){
-    box(mats.masaMese,9.62,ry,6.9,0.42,0.05,3.1,0,0,0,{tile:1.4,yatay:true});
-    for(let k=0;k<6;k++){
-      const jz=5.6+k*0.48;
-      cyl(k%2?mats.murekkepCam:mats.pirinc,9.56,ry+0.13,jz,0.07,0.07,0.20,10);
-    }
-  }
-  for(const [sx,sz,sy] of [[8.8,5.15,0.32],[9.25,5.15,0.32],[9.05,5.20,0.72]]){
-    const profile=[[.18,-.28],[.223,-.24],[.243,-.13],[.209,.12],[.14,.199],[.048,.25],[.094,.316],[0,.312]];
-    const sack=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),26);
-    const attr=sack.attributes.position;
-    for(let j=0;j<attr.count;j++){
-      const t=j*Math.PI*2/profile.length/26;
-      const v=1+.038*Math.sin(t*7)+.036*Math.cos(t*11);
-      attr.setXYZ(j,attr.getX(j)*v,attr.getY(j),attr.getZ(j)*v);
-    }
-    sack.computeVertexNormals();mesh(sack,mats.keten,sx,sy,sz).castShadow=true;
-    cyl(mats.ip,sx,sy+.25,sz,.055,.056,.024,14);
-  }
+  for(const y of [.28,.85,1.42,1.98])box(mats.masaMese,9.62,y,6.9,.42,.05,3.1,0,0,0,{tile:1.4,yatay:true});
+  for(const z of [5.36,6.4,7.42,8.44])box(mats.masaMese,9.62,1.18,z,.42,2.3,.045,0,0,0,{tile:1.4});
+  doldur();
 
   // Kuzey duvarda "VERESİYE YOKTUR" tebeşir tahtası
   box(mats.masaMese,7.85,2.02,4.73,0.96,0.44,0.04,0,0,0,{tile:1.4,yatay:true});
   const chalkMat=tabelaUret('VERESİYE\nYOKTUR',{stil:'tebesir',genislik:768,yukseklik:320});
   mesh(new T.PlaneGeometry(0.86,0.36),chalkMat,7.85,2.02,4.755);
+
+  function doldur(){
+    const E=esya,k=kit,pi=Math.PI;
+    // Doğu duvarı: üç göz, dört kat
+    const dogu=k.alt(9.6,0,6.9,-pi/2);
+    [[.305,.52],[.875,.52],[1.445,.52],[2.005,.5]].forEach(([y,h],i)=>{for(const [a,b] of [[-1.52,-.53],[-.47,.49],[.55,1.52]])E.raf(dogu,a,b,y,h,.36,i);});
+    for(let i=0;i<5;i++)k.model(i%2?'wicker_basket_01':'wicker_basket_02',9.66,2.62,5.7+i*.62,i*1.4,1.05,{parca:i%2?-1:0});
+    // Kuzey duvarı: alçak dolap, üstünde iki raf
+    const cekmece=k.alt(5.72,0,4.9,0);
+    k.box(mats.dolap,5.72,.44,4.95,1.9,.84,.44);k.box(mats.masaMese,5.72,.885,4.96,2.0,.05,.5,0,0,0,{yatay:true});k.block(5.72,4.95,1.9,.5);
+    for(let i=0;i<4;i++)for(let j=0;j<3;j++){const x=4.99+i*.485,y=.2+j*.26;k.box(mats.masaMese,x,y,5.18,.45,.23,.03,0,0,0,{yatay:true});k.torna(mats.bronz,x,y,5.2,[[0,0],[.016,0],[.012,.01],[.02,.024],[0,.03]],12);k.batch(new T.PlaneGeometry(.12,.05),mats.kagit,x,y+.066,5.197);}
+    for(const y of [1.42,1.92]){k.box(mats.masaMese,5.72,y,4.86,1.9,.035,.27,0,0,0,{yatay:true});for(const x of [-.86,0,.86]){k.box(mats.koyuDemir,5.72+x,y-.09,4.77,.02,.17,.02);k.box(mats.koyuDemir,5.72+x,y-.075,4.85,.018,.2,.018,.85);}}
+    E.raf(cekmece,-.92,.92,.91,.46,.4,1);E.raf(k.alt(5.72,0,4.86,0),-.92,.92,1.44,.44,.22,2);E.raf(k.alt(5.72,0,4.86,0),-.92,.92,1.94,.46,.22,4);
+    // Açık çuvallar tezgâh önünde ve cekmece duvarında
+    for(const [x,z,s,c] of [[7.2,5.06,1,0xe9e2cf],[7.78,5.04,.94,0xb5622c],[8.32,5.1,1.02,0xc7a46a],[8.86,5.02,.92,0x5b6a35]]){E.cuval(k,x,.07,z,s,c);k.model('wooden_spoon',x+.05,.07+.5*s,z+.06,x*3,1.25,{rx:-.35});}
+    k.block(8.0,5.05,2.2,.5);
+    E.cuval(k,9.72,.07,8.9,1.05,0,{kapali:true});E.cuval(k,9.3,.07,8.76,.98,0,{kapali:true});E.cuval(k,9.6,.62,8.84,.86,0,{kapali:true});k.block(9.55,8.85,.9,.5);
+    // Tezgâh üstü: şeker kavanozları, ekmek, tahta, sayı boncuğu, kesekâğıdı
+    [[7.46,8.06,1.25,0xc23b3b],[7.62,7.9,1.15,0xd9a83a],[7.62,8.1,1.1,0x4f8a5a]].forEach(([x,z,s,c])=>E.kavanoz(k,x,1.01,z,s,c));
+    k.model('wooden_cutting_board',7.52,1.01,5.86,pi/2,.95);
+    for(let i=0;i<3;i++)k.model('hamburger_buns',7.5+(i%2)*.07,1.045,5.76+i*.11,i*1.3,1.75,{parca:i});
+    k.box(mats.masaMese,7.05,1.02,6.36,.26,.02,.2,0,.2);for(let i=0;i<6;i++){k.cyl(mats.koyuDemir,7.05,1.05,6.28+i*.033,.0025,.0025,.24,5,0,.2,pi/2);for(let j=0;j<8;j++)k.batch(new T.SphereGeometry(.0125,8,6),j%2?mats.kirmiziRaptiye:mats.masaMese,6.955+j*.019+(j>4?.04:0),1.05,6.29+i*.033-(j-4)*.003);}
+    k.model('brass_pan_01',7.58,1.01,6.62,1.2,.8);
+    for(let i=0;i<9;i++)k.box(mats.kagit,7.62,1.014+i*.004,7.2,.24,.0035,.32,0,.1+i*.03);
+    // Güney duvarı: fıçılar, elma ve nar sandığı, soğan sepeti
+    for(const [x,s] of [[6.62,.92],[7.42,.98]]){k.model('wine_barrel_01',x,.07,10.12,x*2,s);k.block(x,10.12,.68,.7);}
+    k.model('wooden_cutting_board',6.62,.88,10.1,.4,1);k.model('ceramic_pot',7.42,.93,10.1,2.2,.62);k.model('wooden_bowl_02',6.72,.92,10.06,0,1.3);
+    k.model('wooden_crate_01',8.24,.07,10.2,.06,.98,{parca:1});k.block(8.24,10.2,.84,.46);
+    for(let i=0;i<26;i++){const a=i%7,b=Math.floor(i/7)%2,t=Math.floor(i/14);k.model(i%5===4?'food_pomegranate_01':'food_apple_01',7.93+a*.103+(t%2)*.04,.3+t*.066,10.12+b*.13+(i%3)*.012,i*2.1,.95+.1*((i*7)%3)/3,{rx:(i%5-2)*.16});}
+    k.model('wicker_basket_01',8.24,.07,9.72,.2,1.35);for(let i=0;i<22;i++)k.model(i%4===3?'sweet_potato':'yellow_onion',8.08+(i%5)*.075+(i%2)*.02,.1+Math.floor(i/10)*.058,9.6+Math.floor(i/5)%2*.1+(i%3)*.05,i*1.7,1.05,i%4===3?{rx:1.4}:{});
+    // Güney duvarında rafta kumaş topları ve asılı aletler
+    k.box(mats.masaMese,7.2,1.92,10.32,2.5,.04,.36,0,0,0,{yatay:true});for(const x of [6.1,7.2,8.3]){k.box(mats.koyuDemir,x,1.8,10.36,.02,.34,.02,-.78);k.box(mats.koyuDemir,x,1.78,10.46,.02,.26,.02);};
+    [0x5a2a2a,0x2c3e55,0x6d6440,0x3d4a34,0x7a5a3a,0x4a3550].forEach((c,i)=>E.kumasTopu(k,6.42+(i%3)*.78,1.94+Math.floor(i/3)*.13,10.3,.68,.066,c));
+    k.box(mats.masaMese,7.2,1.5,10.44,2.3,.09,.03,0,0,0,{yatay:true});
+    k.model('handsaw_wood',6.35,1.22,10.4,pi/2,.85,{rz:0});k.model('wooden_axe',6.95,.98,10.38,0,.9);k.model('wooden_broom',8.62,.09,10.3,.2,1,{rx:.1});k.model('brass_pan_01',7.75,1.3,10.41,0,.9,{rx:-pi/2});k.model('cross_pein_hammer',7.32,1.2,10.41,pi/2,1.1);
+    // Tavandan sarkanlar
+    [[8.6,7.6,.62,'biber'],[8.72,7.6,.7,'biber'],[8.6,6.1,.55,'sarimsak'],[8.75,6.18,.6,'sogan'],[6.3,5.5,.52,'sucuk'],[6.42,5.5,.62,'sucuk'],[5.0,8.3,.5,'biber'],[8.6,9.0,.66,'sarimsak']].forEach(([x,z,b,t])=>E.dizi(k,x,3.02,z,b,t));
+    k.model('wicker_basket_01',5.6,2.55,6.9,.7,1.05);for(const s of [-1,1])k.buk(mats.ip,[[5.6+s*.16,2.68,6.9],[5.6+s*.05,2.92,6.9],[5.6,3.04,6.9]],.005,4);
+    k.model('brass_pot_02',6.7,2.5,8.98,.4,1,{rx:.2});k.cyl(mats.koyuDemir,6.7,2.84,8.98,.004,.004,.42,5);
+    k.model('wooden_ladder',9.05,.07,7.95,-pi/2+.2,1.05);
+    k.model('oil_tin',7.05,.07,8.62,.4,1.5);k.model('oil_tin',7.3,.07,8.6,1.9,1.5);k.model('wooden_bucket_01',4.72,.07,8.92,.4,.9);
+    // Vitrin içi sergisi
+    k.box(mats.masaMese,4.56,.98,5.7,.46,.05,1.5);k.box(mats.masaMese,4.56,.5,5.7,.42,.94,1.44);k.block(4.56,5.7,.5,1.5);E.raf(k.alt(4.56,0,5.7,-pi/2),-.68,.68,1.005,.5,.3,5);
+  }
 
   // --- KÖY ODASI KÖŞESİ: DÖKÜM SOBA & ÇAY MASASI (z ≈ 9.4) ---
   const sx=9.35,sz=9.55;
@@ -203,9 +234,9 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
   // Parlayan köz penceresi
   const emberMesh=mesh(new T.BoxGeometry(0.06,0.16,0.20),mats.kozMat,sx-0.25,0.38,sz);
   emberMesh.rotation.y=0.2;
-  const stoveLight=new T.PointLight(0xff4a12,4.8,4.4,1.8);
+  const stoveLight=new T.PointLight(0xff7a34,4.2,4.4,1.8);
   stoveLight.position.set(sx-0.42,0.48,sz);
-  scene.add(stoveLight);
+  isik(stoveLight);
 
   // Yuvarlak çay masası, bakır sini, iki ince belli çay bardağı ve 3 ahşap tabure (sağ duvar köşesinde)
   const mtX=5.15,mtZ=9.65;
@@ -222,9 +253,8 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
     box(mats.pirinc,gx+.014,.691,gz,.004,.122,.003,0,0,-.23);
   }
   block(mtX,mtZ,0.95,0.95);
-  for(const [tx,tz] of [[mtX+0.80,mtZ],[mtX,mtZ-0.78],[mtX+0.64,mtZ-0.62]]){
-    cyl(mats.masaMese,tx,0.38,tz,0.19,0.19,0.06,12);
-
+  {
+  for(const [tx,tz] of [[mtX+.84,mtZ+.05],[mtX,mtZ-.86],[mtX+.66,mtZ-.66]])kit.model('wooden_stool_01',tx,.07,tz,tx*3,.92);
   }
 
   let doorOpen=false;
@@ -248,7 +278,7 @@ export function bakkalKur({scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUr
       bitisSesi();bitisSesi=null;
     }
     const pulse=1+0.12*Math.sin(t*7.2)+0.08*Math.cos(t*13.1);
-    stoveLight.intensity=4.6*pulse;
+    stoveLight.intensity=3.4*pulse;
     mats.kozMat.emissiveIntensity=2.2*pulse;
   }
 

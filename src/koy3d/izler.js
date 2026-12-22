@@ -4,6 +4,9 @@ import {koy} from '../icerik/index.js';
 import isimler from '../dil/tr/kisiler.js';
 import {tekGercek} from '../tek/motor.js';
 import {sabitParcalar} from './geometri.js';
+import {YER} from './yerlesim.js';
+
+const [mx,mz]=YER.mezarlik;
 
 // Mekân, fiziksel delil, tanığın hatırladığı ayrıntı.
 const izler={
@@ -33,10 +36,10 @@ const izler={
   zeliha:[1,'Konak anahtarları','Halkada yedi anahtar var. Üçünün dişlerinde taze çizikler gördüm.']
 };
 const yollar=[
-  ['Batı çınarı · kuyunun solunda',[-2.98,.045,2.45],[-3.19,.02,2.2],Math.PI/2,'Çınarın arkasına sindi. Fenerim geçince yanık eve doğru koştu.'],
-  ['Müfettişlik · doğudaki ağaç',[3.04,.045,13.28],[3.21,.02,13.6],-Math.PI/2,'Ofisin ışığını görünce ağacın arkasına geçti. Sonra bakkala saptı.'],
-  ['Mezarlık · demir kapı',[-3.87,.045,-15.33],[-4.08,.02,-15.6],Math.PI/2,'Demir kapıdan süzüldü. Duvarın arkasına çömelip bekledi.'],
-  ['Kuyunun kuzey yanı',[1.48,.079,-3.44],[1.15,.04,-3.23],Math.PI,'Kuyunun öbür yanına dolandı. Taş bileziğin arkasında nefesini tuttu.']
+  ['Meydan ağacı · kuyunun solunda',[-2.98,.045,2.45],[-3.19,.02,2.2],Math.PI/2,'Ağacın arkasına sindi. Fenerim geçince yanık eve doğru koştu.'],
+  ['Müfettişlik · kapının sağındaki ağaç',[3.04,.045,13.28],[3.21,.02,13.6],-Math.PI/2,'Ofisin ışığını görünce ağacın arkasına geçti. Sonra bakkala saptı.'],
+  ['Mezarlık · demir kapı',[-3.87+mx,.045,-15.33+mz],[-4.08+mx,.02,-15.6+mz],Math.PI/2,'Demir kapıdan süzüldü. Duvarın arkasına çömelip bekledi.'],
+  ['Kuyunun arka yanı',[1.48,.079,-3.44],[1.15,.04,-3.23],Math.PI,'Kuyunun öbür yanına dolandı. Taş bileziğin arkasında nefesini tuttu.']
 ];
 export function vakaSec(dosya){
   let seed=Number(new URLSearchParams(location.search).get('tohum'));

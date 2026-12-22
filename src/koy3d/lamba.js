@@ -182,11 +182,12 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
   scene.add(rim,hemi);
 
   // Dünya sahnesini aydınlatan dinamik gölgeli fener ışığı
-  const light=new T.PointLight(0xff9236,22,18,1.72);
+  const light=new T.PointLight(0xffa862,26,19,1.66);
   light.castShadow=true;
   light.shadow.mapSize.set(512,512);
   light.shadow.camera.near=0.12;
-  light.shadow.camera.far=18;
+  light.shadow.camera.far=8.5;
+  light.shadow.autoUpdate=false;
   light.shadow.bias=-0.0045;
   light.shadow.normalBias=0.075;
   light.shadow.radius=3.0;
@@ -228,7 +229,7 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
     hemi.intensity=T.MathUtils.lerp(0.54,0.4,indoorFactor);
     fire.intensity=on?0.119*flicker:0;
     sleeveBounce.intensity=on?0.063*flicker:0;
-    light.intensity=on?22*flicker*kaldir:0;
+    light.intensity=on?26*flicker*kaldir:0;
   }
 
   return {scene,camera,update,light};

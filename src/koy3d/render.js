@@ -3,6 +3,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {OrtmePass} from './ortme.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 
 const CinematicGradeShader={
@@ -68,7 +69,21 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
   let hdrTarget=null;
   let bloomPass=null;
   let gradePass=null;
+  let ortmePass=null;
   let activeSamples=-1;
+
+  // Kare süresi uzarsa çözünürlük kademe kademe iner, rahatlayınca geri çıkar; ayrıntı ve ışık değişmez.
+  let carpan=1,ort=16,bekle=2.5,sayac=0;
+  const pikselOrani=()=>Math.min(window.devicePixelRatio||1,cfg.olcek)*carpan;
+  function sureBildir(ms){
+    if(ms>120)return;
+    ort+=(ms-ort)*.05;bekle-=ms/1000;
+    if(bekle>0)return;
+    const y=ort>23?Math.max(.6,carpan-.12):ort<14.5&&carpan<1?Math.min(1,carpan+.08):carpan;
+    if(y===carpan)return;
+    carpan=y;bekle=y<1?2.2:4;
+    boyutlandir(width,height);
+  }
 
   function desiredSamples(c){
     if(!renderer.capabilities.isWebGL2)return 0;
@@ -79,15 +94,17 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
     if(composer){
       bloomPass?.dispose?.();
       gradePass?.dispose?.();
+      ortmePass?.dispose();
+      ortmePass=null;
       composer.dispose();
     }
     hdrTarget?.dispose();
 
-    const dpr=Math.min(window.devicePixelRatio||1,cfg.olcek);
+    const dpr=pikselOrani();
     hdrTarget=new T.WebGLRenderTarget(
       Math.max(1,Math.floor(width*dpr)),
       Math.max(1,Math.floor(height*dpr)),
-      {type:T.HalfFloatType,samples}
+      {type:T.HalfFloatType,samples,depthTexture:new T.DepthTexture(1,1,T.UnsignedIntType)}
     );
 
     composer=new EffectComposer(renderer,hdrTarget);
@@ -96,6 +113,8 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
 
     const worldPass=new RenderPass(scene,camera);
     composer.addPass(worldPass);
+    ortmePass=new OrtmePass(camera);
+    composer.addPass(ortmePass);
 
     // İkinci sahne (el + fener) aynı HDR tamponda derinliği sıfırlayıp üzerine çizilir.
     const lampPass=new RenderPass(lamp.scene,lamp.camera);
@@ -122,7 +141,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
   function boyutlandir(w,h){
     width=Math.max(1,w);
     height=Math.max(1,h);
-    const dpr=Math.min(window.devicePixelRatio||1,cfg.olcek);
+    const dpr=pikselOrani();
     camera.aspect=width/height;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(dpr);
@@ -136,7 +155,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
 
   function kaliteUygula(yeniCfg){
     cfg={...yeniCfg};
-    const dpr=Math.min(window.devicePixelRatio||1,cfg.olcek);
+    const dpr=pikselOrani();
     renderer.setPixelRatio(dpr);
     renderer.setSize(width,height);
 
@@ -170,7 +189,6 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
       }
     }
     if(lampShadowChanged&&cfg.fenerGolge){
-      lamp.light.shadow.autoUpdate=true;
       lamp.light.shadow.needsUpdate=true;
     }
 
@@ -179,6 +197,8 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
 
   function renderFrame(t){
     renderer.info.reset();
+    // Fener gölgesi bir kare arayla yenilenir: göz fark etmez, gölge çizimi yarıya iner
+    if(lamp.light.shadow.autoUpdate===false&&lamp.golgeAcik)lamp.light.shadow.needsUpdate=(++sayac&1)===1;
     if(cfg.post&&composer){
       gradePass.uniforms.uTime.value=t;
       composer.render();
@@ -189,6 +209,25 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
       renderer.clearDepth();
       renderer.render(lamp.scene,lamp.camera);
     }
+  }
+
+  // Delil fotoğrafı: aynı sahne, elde fener yokken, verilen açıdan tek kare. Oyun döngüsü üstüne çizer.
+  const foto={p:new T.Vector3(),q:new T.Quaternion()};
+  function fotografCek({konum,hedef,fov=38},w=1040,h=780){
+    const v=camera.view?{...camera.view}:null,eski=camera.fov,el=lamp.scene.visible;
+    foto.p.copy(camera.position);foto.q.copy(camera.quaternion);
+    camera.position.copy(konum);camera.lookAt(hedef);camera.fov=fov;camera.view=null;camera.updateProjectionMatrix();
+    lamp.scene.visible=false;
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    try{
+      sayac=0;renderFrame(1.7);
+      const k=renderer.domElement,o=w/h,sw=Math.min(k.width,k.height*o),sh=sw/o;
+      c.getContext('2d').drawImage(k,(k.width-sw)/2,(k.height-sh)/2,sw,sh,0,0,w,h);
+    }finally{
+      camera.position.copy(foto.p);camera.quaternion.copy(foto.q);camera.fov=eski;camera.view=v;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+      lamp.scene.visible=el;
+    }
+    return c;
   }
 
   function getStats(){
@@ -210,6 +249,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
   function temizle(){
     bloomPass?.dispose?.();
     gradePass?.dispose?.();
+    ortmePass?.dispose();
     composer?.dispose();
     hdrTarget?.dispose();
     renderer.dispose();
@@ -223,6 +263,8 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
     boyutlandir,
     kaliteUygula,
     renderFrame,
+    sureBildir,
+    fotografCek,
     getStats,
     temizle
   };

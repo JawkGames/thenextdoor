@@ -1,4 +1,7 @@
 import * as T from 'three';
+import {YER} from './yerlesim.js';
+
+const D=(x,z)=>`vec2(${(x+YER.bakkal[0]).toFixed(3)},${(z+YER.bakkal[1]).toFixed(3)})`;
 
 // Kenar uzaklıkları metre cinsinden, yüzler birleştirilmeden önce hesaplanır.
 // Dinamik nesnelerde menteşe veya çekmece ekseni kullanılır. İzler nesneyle döner.
@@ -10,11 +13,19 @@ export function parcaIzleri(g,m,x,y,z,moving=false){
   if(moving)for(let i=0;i<pos.count;i++){
     offset[3*i]=x;offset[3*i+1]=y;offset[3*i+2]=z;
   }
-  if(g.type==='BoxGeometry'){
+  if(g.type==='BoxGeometry'||g.type==='PahliKutu'){
     const {width:w,height:h,depth:d}=g.parameters;
     const hash=n=>{const f=Math.sin(x*17.1+y*67.38+z*38.775+n)*13274.74;return f-Math.floor(f);};
     const du=spec.door?0:hash(13),dv=spec.door?0:hash(31);
-    for(let i=0;i<pos.count;i++){
+    // 24'ten sonraki köşeler kenar pahıdır: aşınma oradan başlar, doku yüzle birlikte kayar.
+    for(let i=24;i<pos.count;i++){
+      border.set([0,w,0,h],i*4);
+      let s=uv.getX(i),t=uv.getY(i);
+      if(spec.rotate)[s,t]=[t,-s];
+      if(spec.door){s=(spec.shop?z+pos.getZ(i):x+pos.getX(i))*.58;t=(y+pos.getY(i))*.58;}
+      uv.setXY(i,s+du,t+dv);
+    }
+    for(let i=0;i<24;i++){
       const a=w*.5+pos.getX(i),b=h*.5+pos.getY(i),c=d*.5+pos.getZ(i);
       const u=i<8?c:a,v=i>=8&&i<16?c:b;
       const width=i<8?d:w,height=i>=8&&i<16?d:h;
@@ -80,9 +91,9 @@ export function eskit(material,map,kind,rotate=false){
       ${kind==='floor'?`
         damp=0.;
         float office=smudge(wp.xz-vec2(.11,15.69),vec2(.65,1.23));
-        float shop=smudge(wp.xz-vec2(4.86,7.62),vec2(1.48,.59));
+        float shop=smudge(wp.xz-${D(4.86,7.62)},vec2(1.48,.59));
         trail=max(office,shop);
-        trail=max(trail,.65*smudge(wp.xz-vec2(6.4,6.83),vec2(.54,1.58)));
+        trail=max(trail,.65*smudge(wp.xz-${D(6.4,6.83)},vec2(.54,1.58)));
         dirt=trail*smoothstep(.33,.75,fine.r*.72+grit*.6);
         polish=trail*(.35+.59*grit);
         dust*=1.-.89*trail;
@@ -97,12 +108,12 @@ export function eskit(material,map,kind,rotate=false){
         rub+=damp*.42*smoothstep(.33,.7,fine.r);
       `:kind==='furniture'?`
         float top=vUp*smoothstep(.74,.89,wp.y);
-        float counter=top*smudge(wp.xz-vec2(7.28,6.94),vec2(.72,1.93));
+        float counter=top*smudge(wp.xz-${D(7.28,6.94)},vec2(.72,1.93));
         float desk=top*smudge(wp.xz-vec2(-1.52,18.14),vec2(1.4,.77));
-        dirt+=top*(cup(wp.xz-vec2(7.156,7.184),.048,grit)+cup(wp.xz-vec2(7.413,6.575),.056,fine.r)
+        dirt+=top*(cup(wp.xz-${D(7.156,7.184)},.048,grit)+cup(wp.xz-${D(7.413,6.575)},.056,fine.r)
           +cup(wp.xz-vec2(-.602,18.213),.045,grit));
         dirt+=desk*.79*smudge(wp.xz-vec2(-1.092,18.239),vec2(.145,.093))*smoothstep(.32,.61,fine.r);
-        polish=counter*(1.-smoothstep(6.95,7.36,wp.x))+desk*smoothstep(18.31,18.69,wp.z);
+        polish=counter*(1.-smoothstep(6.95+${YER.bakkal[0].toFixed(2)},7.36+${YER.bakkal[0].toFixed(2)},wp.x))+desk*smoothstep(18.31,18.69,wp.z);
         dust+=top*(1.-smoothstep(.0,.12,edge))*.28;
         rub+=polish*(.16+fine.b);
         dust*=1.-.85*polish;

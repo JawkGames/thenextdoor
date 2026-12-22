@@ -152,15 +152,15 @@ export function islakArnavutUygula(material,uniforms,mudMap,mudNormal){
          refl += vec3(1.55, 0.78, 0.24) * wSpec * (4.2 / (1.0 + dWell * dWell * 0.075));
 
          // Ön cephe sıcak ev pencereleri yansımaları
-         vec3 winA = vec3(-3.6, 1.8, 7.6) - vWetWorldPos;
+         vec3 winA = vec3(-10.2, 1.8, 9.8) - vWetWorldPos;
          float dA = length(winA) + 0.4;
          refl += vec3(1.35, 0.64, 0.20) * pow(max(0.0001, dot(Rw, winA / dA)), mix(14.0, 62.0, puddle)) * (2.6 / (1.0 + dA * dA * 0.09));
 
-         vec3 winB = vec3(4.6, 1.8, 6.2) - vWetWorldPos;
+         vec3 winB = vec3(9.6, 1.9, 6.4) - vWetWorldPos;
          float dB = length(winB) + 0.4;
          refl += vec3(1.35, 0.64, 0.20) * pow(max(0.0001, dot(Rw, winB / dB)), mix(14.0, 62.0, puddle)) * (2.6 / (1.0 + dB * dB * 0.09));
 
-         vec3 winC = vec3(4.2, 1.8, -3.4) - vWetWorldPos;
+         vec3 winC = vec3(9.9, 1.9, -8.6) - vWetWorldPos;
          float dC = length(winC) + 0.4;
          refl += vec3(1.35, 0.64, 0.20) * pow(max(0.0001, dot(Rw, winC / dC)), mix(14.0, 62.0, puddle)) * (2.6 / (1.0 + dC * dC * 0.09));
 
@@ -484,4 +484,59 @@ export function hacimselIsikMateryali(colorHex=0x6f9fd4,opacity=0.09){
       }
     `
   });
+}
+
+// Rüzgâr: dalın ucuna gidildikçe artan salınım. Örneklenmiş ağlarda her bitki kendi evresinde sallanır.
+export function yaprakUygula(material,uniforms,{guc=.05,boy=1}={}){
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.uTime=uniforms.uTime;
+    shader.vertexShader='uniform float uTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      vec3 kok=vec3(0.);
+      #ifdef USE_INSTANCING
+        kok=instanceMatrix[3].xyz;
+      #endif
+      float esne=clamp(position.y*${(1/boy).toFixed(3)},0.,1.);esne*=esne;
+      float evre=kok.x*1.31+kok.z*.87+position.x*.6;
+      transformed.x+=(sin(uTime*1.7+evre)+.4*sin(uTime*4.1+evre*2.3))*${guc.toFixed(4)}*esne;
+      transformed.z+=cos(uTime*1.35+evre*1.2)*${(guc*.7).toFixed(4)}*esne;`);
+    // Kart hangi yüzünden görülürse görülsün tacın dış normalini kullanır.
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
+      float faceDirection=1.;
+      vec3 normal=normalize(vNormal);
+      vec3 nonPerturbedNormal=normal;`);
+  };
+  material.customProgramCacheKey=()=>'yaprak-'+guc+'-'+boy;
+}
+
+// Köy toprağı: yapraklı zemin, çiğnenmiş çamur patika ve kuru çim. Karo izi iki ölçek ve gürültüyle kırılır.
+export function zeminUygula(material,uniforms,{camur,camurNormal,cim}){
+  material.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{uCamur:{value:camur},uCamurN:{value:camurNormal},uCim:{value:cim},uTime:uniforms.uTime,uRain:uniforms.uRain});
+    shader.vertexShader='attribute float aPatika;\nvarying float vPatika;\nvarying vec3 vYer;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+      vPatika=aPatika;vYer=(modelMatrix*vec4(transformed,1.)).xyz;`);
+    shader.fragmentShader=`uniform sampler2D uCamur,uCamurN,uCim;uniform float uTime,uRain;varying float vPatika;varying vec3 vYer;
+      ${NOISE_GLSL}
+      float gIz,gCim,gSu;
+`+shader.fragmentShader
+      .replace('#include <map_fragment>',`
+        vec2 yer=vYer.xz;
+        float buyuk=kFbm(yer*.21+3.7),orta=kFbm(yer*1.3-9.1);
+        vec3 a=texture2D(map,yer*.62).rgb,b=texture2D(map,mat2(.77,.64,-.64,.77)*yer*.37+.31).rgb;
+        vec3 toprak=mix(a,b,smoothstep(.36,.62,orta));
+        vec3 c=texture2D(uCamur,yer*.55).rgb*vec3(.86,.8,.74);
+        vec3 ot=texture2D(uCim,yer*.8).rgb*vec3(.52,.5,.36);
+        gIz=smoothstep(.22,.78,vPatika+.55*(orta-.45));
+        gCim=smoothstep(.44,.66,buyuk+.22*(orta-.5))*(1.-gIz);
+        gSu=smoothstep(.60,.71,kFbm(yer*.63+21.)+.16*gIz)*(1.-gCim)*(.35+.65*gIz);
+        diffuseColor.rgb*=mix(mix(toprak,ot,gCim*.72),c,gIz)*(.66+.62*buyuk);
+        diffuseColor.rgb*=1.-.5*gSu;`)
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        roughnessFactor=mix(mix(.92,.62,gIz),.09,gSu);`)
+      .replace('#include <normal_fragment_maps>',`
+        vec3 n1=texture2D(normalMap,yer*.62).xyz*2.-1.,n2=texture2D(uCamurN,yer*.55).xyz*2.-1.;
+        vec3 nk=normalize(mix(n1,n2,gIz)*vec3(1.25*(1.-gSu),1.25*(1.-gSu),1.));
+        vec3 dalga=vec3(.02*sin(yer.x*31.+uTime*3.)*uRain*gSu,.02*cos(yer.y*37.-uTime*2.6)*uRain*gSu,0.);
+        normal=normalize(tbn*(nk+dalga));`);
+  };
+  material.customProgramCacheKey=()=>'koy-zemin-1';
 }

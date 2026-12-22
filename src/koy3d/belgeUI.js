@@ -1,116 +1,12 @@
-import abdullahUrl from '../../varliklar/gorsel/portre/abdullah.webp';
-import fadimeUrl from '../../varliklar/gorsel/portre/fadime.webp';
-import arifUrl from '../../varliklar/gorsel/portre/arif.webp';
+import {BELGELER,BELGE_SIRASI} from './belgeler.js';
+import {evrakCiz} from './evrak.js';
+import atacUrl from '../../varliklar/gorsel/arayuz/atac.webp';
 
-export const BELGELER={
-  'ofis-belgeler':{
-    id:'ofis-belgeler',
-    mekan:'Müfettişlik',
-    tur:'TELGRAF & MEKTUP',
-    baslik:'Vilayet Telgrafı ve Katilin Mektubu',
-    altBaslik:'Sarıkuyu · 1943 Soruşturma Masası',
-    satirlar:[
-      'TELGRAF · VİLAYETTEN MÜFETTİŞLİĞE: "Sarıkuyu köyünde bir kişi evinde ölü bulundu. Başucunda sizin adınız yazılı bir zarf vardı. Savcı bir hafta sonra köyde olacaktır. O güne dek katilin adını bekliyoruz."',
-      'MEKTUP: "Yıllar önce, bir kış gecesi, bu köyde bir ev yandı. Alevler sabaha dek sürdü; bütün köy perdelerin ardından seyretti. Bir adam yangından çıkıp kapı kapı dolaştı. Yumruğu kanayana dek vurdu. Hiçbir kapı açılmadı."',
-      '"Şimdi kapıları ben çalıyorum, müfettiş. Her gece bir kapı. Bu sefer açacaklar. Yetişebilirsen yetiş. — o gece dışarıda kalanlardan biri"'
-    ]
-  },
-  'ofis-pano':{
-    id:'ofis-pano',
-    mekan:'Müfettişlik',
-    tur:'DELİL PANOSU',
-    baslik:'Köy Şüphelileri ve İlişki Ağı',
-    altBaslik:'İlk Sorgu Dosyalarından Seçilenler',
-    portreler:[
-      {ad:'İmam Abdullah',not:'58 · Cami. Değirmen gecesinin tanığı; kaçaklara yardım ettiği fısıldanıyor.',src:abdullahUrl},
-      {ad:'Fadime',not:'36 · Halil’in evi. Kocası Halil’den korkuyor; uyutan ot ve kanlı gömlek sırrını biliyor.',src:fadimeUrl},
-      {ad:'Bakkal Arif',not:'52 · Meydan Bakkalı. İkinci bir veresiye defteri ve tezgâh altı kayıtları tutuyor.',src:arifUrl}
-    ],
-    satirlar:[
-      'Kırmızı ipler üç kişiyi ortak bir geceye bağlıyor: 1936 kışında Salih’in evi yanarken meydanın üç yakasında da ışıklar erken söndürülmüştü.'
-    ]
-  },
-  'ofis-cekmece':{
-    id:'ofis-cekmece',
-    mekan:'Müfettişlik',
-    tur:'GİZLİ ARŞİV · 1936',
-    baslik:'Kapatılmış Yangın Dosyası (No: 36/11)',
-    altBaslik:'Dolap Çekmecesinde Mühürlü Tutanak',
-    satirlar:[
-      '"22 Kânunısâni 1936 gecesi Muhacir Salih’in evi bilinmeyen sebeple tutuşmuştur. Karısı Hacer, kızı Zehra, oğlu Ali ve yaşlı anası içeride kalmıştır."',
-      'Dosya kapağının içine sonradan kurşun kalemle eklenmiş not: "Kaza raporu muhtar tarafından imzalatıldı. Oysa komşuların kapı eşiklerinde kan izi varmış; tutanağa geçirilmedi."'
-    ]
-  },
-  'kuyu-centik':{
-    id:'kuyu-centik',
-    mekan:'Meydan Kuyusu',
-    tur:'FİZİKSEL İZ',
-    baslik:'Kuyu Bileziğindeki Yedi Çentik',
-    altBaslik:'Sarıkuyu Merkez · Islak Taş',
-    satirlar:[
-      'Yosun tutmuş taş bileziğin iç yüzüne taze bir bıçakla yan yana yedi derin çizik atılmış. İlk çizik kalınlaştırılmış, diğer altısı henüz ince.',
-      'Kovayı yukarı çekince dipten hafif bir gazyağı kokusu yükseliyor. Biri kovayı suya değil, gece sakladığı tenekelere ulaşmak için kullanmış.'
-    ]
-  },
-  'bakkal-defter':{
-    id:'bakkal-defter',
-    mekan:'Arif’in Bakkalı',
-    tur:'VERESİYE DEFTERİ',
-    baslik:'Arif’in İkinci Defteri',
-    altBaslik:'Tezgâh Üstü · Kopya Kalemiyle Tutulmuş',
-    satirlar:[
-      'Resmî defterin altında siyah muşambalı ikinci bir defter duruyor. Zeliha, İsmail ve Kazım adına ağır faizli borçlar alt alta sıralanmış.',
-      'Sayfa arasında 1936 kışına ait yırtık bir makbuz parçası var: yangından iki gün önce tam dört teneke gazyağı veresiye yazılmış, alıcının adı mürekkeple karalanmış.'
-    ]
-  },
-  'bakkal-zula':{
-    id:'bakkal-zula',
-    mekan:'Arif’in Bakkalı',
-    tur:'TEZGÂH ALTI SANDIK',
-    baslik:'Tehdit Pusulası ve Gazyağı Şişesi',
-    altBaslik:'Kasa Altındaki Tahta Sandık',
-    satirlar:[
-      'Sandıkta tıpalı yarım bir gazyağı şişesi ve katlanmış, mühürsüz bir kâğıt bulundu.',
-      '"O gece kepenkleri ilk indiren sen oldun Arif. Salih camına vururken ocağın başında sayım yapıyordun. Sıra tezgâha da gelecek."'
-    ]
-  },
-  'yanik-kutu':{
-    id:'yanik-kutu',
-    mekan:'1936 Yanık Ev',
-    tur:'KÜL KALINTISI',
-    baslik:'Ocak Taşındaki İsli Teneke Kutu',
-    altBaslik:'Muhacir Salih’in Evi · Yıkıntı',
-    satirlar:[
-      'Çökmüş tavan kirişlerinin altındaki taş ocağın kovuğunda yarı erimiş bir teneke kutu duruyor.',
-      'İçinde kenarları yanmış bir aile fotoğrafı ve Salih’in el yazısı: "Bizi bu köye sığıntı saydılar. Kapılarımız kilitlenirse kimse bakmayacak."'
-    ]
-  },
-  'mezarlik-tas':{
-    id:'mezarlik-tas',
-    mekan:'Sarıkuyu Mezarlığı',
-    tur:'MEZAR TAŞI & NOT',
-    baslik:'1936 Aile Mezarları ve Sıcak Fener',
-    altBaslik:'Dört Yan Yana Taş · Taze Ayak İzleri',
-    satirlar:[
-      'Mezar taşlarında aynı tarih kazılı: "Hacer, Zehra, Ali ve Salih — 1936". Taşların dibindeki yer fenerinin camı hâlâ sıcak; biri buradan dakikalar önce ayrılmış.',
-      'Küçük bir taşın altına sıkıştırılmış ıslak not: "Onların mezar taşı bile yıllarca isimsiz kaldı. Yedi kapıdan ilki bu gece çalınacak."'
-    ]
-  }
-};
+export {BELGELER,BELGE_SIRASI};
 
-export const BELGE_SIRASI=[
-  'ofis-belgeler',
-  'ofis-pano',
-  'ofis-cekmece',
-  'kuyu-centik',
-  'bakkal-defter',
-  'bakkal-zula',
-  'yanik-kutu',
-  'mezarlik-tas'
-];
-
-export function belgeUIOlustur(root,{ses,onModalChange,memory}){
-  const discovered=new Set();
+export function belgeUIOlustur(root,{ses,onModalChange,memory,delilCek}){
+  const discovered=new Set(),adet=BELGE_SIRASI.length;
+  const fotograflar=new Map(); // delil bir kez çekilir, defterden açılınca aynı kare görünür
   let activeDocId=null;
   let journalOpen=false;
   let toastTimer=null;
@@ -129,7 +25,7 @@ export function belgeUIOlustur(root,{ses,onModalChange,memory}){
   const badge=document.createElement('button');
   badge.type='button';
   badge.className='ipucu-rozet';
-  badge.innerHTML='<span class="ipucu-etiket">İPUÇLARI</span> <strong class="ipucu-sayi">0 / 8</strong> <small>[J] Defter</small>';
+  badge.innerHTML=`<span class="ipucu-etiket">İPUÇLARI</span> <strong class="ipucu-sayi">0 / ${adet}</strong> <small>[J] Defter</small>`;
   root.appendChild(badge);
   const countEl=badge.querySelector('.ipucu-sayi');
 
@@ -144,6 +40,12 @@ export function belgeUIOlustur(root,{ses,onModalChange,memory}){
   modal.className='belge-modal';
   modal.hidden=true;
   modal.innerHTML=`
+    <div class="belge-masa">
+    <figure class="belge-delil">
+      <div class="bd-cerceve"><img class="bd-atac" src="${atacUrl}" alt=""><div class="bd-resim"></div></div>
+      <figcaption></figcaption>
+      <div class="bd-dizi"></div>
+    </figure>
     <article class="belge-kagit" role="dialog" aria-modal="true">
       <div class="belge-ust">
         <span class="belge-tur"></span>
@@ -157,6 +59,7 @@ export function belgeUIOlustur(root,{ses,onModalChange,memory}){
         <button type="button" class="belge-kapat">E / Esc &ensp; Kapat</button>
       </div>
     </article>
+    </div>
   `;
   root.appendChild(modal);
 
@@ -171,6 +74,7 @@ export function belgeUIOlustur(root,{ses,onModalChange,memory}){
         <span class="belge-mekan">SARIKUYU · 1943</span>
       </div>
       <section class="izDefter"></section>
+      <div class="defter-harita" hidden></div>
       <h2 class="belge-baslik">Toplanan Köy İpuçları</h2>
       <div class="defter-liste"></div>
       <div class="belge-altbar">
@@ -187,6 +91,45 @@ export function belgeUIOlustur(root,{ses,onModalChange,memory}){
   const portreEl=modal.querySelector('.belge-portreler');
   const govdeEl=modal.querySelector('.belge-govde');
   const closeBtn=modal.querySelector('.belge-kapat');
+  const delilEl=modal.querySelector('.belge-delil'),cerceveEl=modal.querySelector('.bd-cerceve'),resimEl=modal.querySelector('.bd-resim');
+  const altyaziEl=delilEl.querySelector('figcaption'),diziEl=modal.querySelector('.bd-dizi'),haritaEl=journal.querySelector('.defter-harita');
+
+  // Büyüteç: fare delilin üstünde gezdikçe altındaki yer iki kat açılır
+  cerceveEl.addEventListener('pointermove',e=>{
+    const k=resimEl.getBoundingClientRect();
+    if(!cerceveEl.classList.contains('yakin'))return;
+    const c=resimEl.firstElementChild;
+    if(c)c.style.transformOrigin=`${(e.clientX-k.left)/k.width*100}% ${(e.clientY-k.top)/k.height*100}%`;
+  });
+  cerceveEl.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')cerceveEl.classList.add('yakin');});
+  cerceveEl.addEventListener('pointerleave',()=>cerceveEl.classList.remove('yakin'));
+  cerceveEl.addEventListener('click',e=>{if(e.pointerType!=='mouse')cerceveEl.classList.toggle('yakin');});
+
+  function kopya(k){const c=document.createElement('canvas');c.width=k.width;c.height=k.height;c.getContext('2d').drawImage(k,0,0);return c;}
+  async function delilGoster(doc){
+    const sayfalar=(doc.evrak??[]).map(ad=>({tur:'evrak',al:()=>evrakCiz(ad)})),kare=fotograflar.get(doc.id);
+    if(kare)sayfalar[doc.ilk==='foto'?'unshift':'push']({tur:'foto',al:()=>kare});
+    delilEl.hidden=!sayfalar.length;
+    diziEl.innerHTML='';resimEl.innerHTML='';
+    altyaziEl.textContent=doc.not??'';
+    if(!sayfalar.length)return;
+    const resimler=await Promise.all(sayfalar.map(async s=>({...s,k:await s.al()})));
+    if(activeDocId!==doc.id)return;
+    const goster=i=>{
+      const {tur,k}=resimler[i],c=kopya(k);
+      cerceveEl.className='bd-cerceve '+tur;
+      cerceveEl.style.setProperty('--oran',k.width/k.height);
+      resimEl.replaceChildren(c);
+      [...diziEl.children].forEach((b,j)=>b.classList.toggle('secili',i===j));
+    };
+    if(resimler.length>1)resimler.forEach(({k,tur},i)=>{
+      const b=document.createElement('button');b.type='button';b.className=tur;b.title=tur==='foto'?'Olay yeri fotoğrafı':'Belgenin aslı';
+      const s=document.createElement('canvas');s.width=150;s.height=110;const o=Math.max(150/k.width,110/k.height);
+      s.getContext('2d').drawImage(k,75-k.width*o/2,tur==='foto'?55-k.height*o/2:0,k.width*o,k.height*o);
+      b.append(s);b.addEventListener('click',()=>{goster(i);ses('sayfa');});diziEl.append(b);
+    });
+    goster(0);
+  }
   const journalList=journal.querySelector('.defter-liste');
   const journalCloseBtn=journal.querySelector('.defter-kapat');
 
@@ -230,6 +173,8 @@ export function belgeUIOlustur(root,{ses,onModalChange,memory}){
   function renderJournal(){
     memory?.journal(journal.querySelector('.izDefter'),kapat);
     journalList.innerHTML='';
+    haritaEl.hidden=!discovered.has('ofis-pano');
+    if(!haritaEl.hidden&&!haritaEl.firstChild)evrakCiz('harita').then(k=>haritaEl.replaceChildren(kopya(k)));
     for(const id of BELGE_SIRASI){
       const doc=BELGELER[id];
       const found=discovered.has(id);
@@ -257,8 +202,8 @@ export function belgeUIOlustur(root,{ses,onModalChange,memory}){
       ozet.innerHTML=`
         <div class="do-ust">DOSYA ÖZETİ · 1936 YANGINI</div>
         <h3>Sarıkuyu’nun Yedi Yıllık Sırrı Tamamlandı</h3>
-        <p>Bakkal Arif’in yangından iki gün önce dört teneke gazyağı sattığı veresiye kayıtları, tezgâh altındaki mühürlü köy karar tutanağı ve 1936 kapatılmış yangın dosyası aynı gerçeği gösteriyor: Muhacir Salih’in ailesini hedef alan gece baskını kaza değil, köy ileri gelenlerinin göz yumduğu müşterek bir kundaktı.</p>
-        <p>Meydan kuyusuna kazınmış 7 çentik ve Hacer, Zehra, Ali ile Salih’in başucunda hâlâ tüten sıcak yer feneri, bu gece yedi kapıyı çalacak olan meçhul elin izini taşıyor.</p>
+        <p>Bakkal Arif’in yangından iki gün önce dört teneke gazyağı sattığı veresiye kayıtları, demirci Bekir’in dışarıdan vurulmak üzere yaptığı asma kilit, İmam Abdullah’ın sela defterine düştüğü iki satır ve 1936 kapatılmış yangın dosyası aynı gerçeği gösteriyor: Muhacir Salih’in ailesini hedef alan gece baskını kaza değil, köy ileri gelenlerinin göz yumduğu müşterek bir kundaktı.</p>
+        <p>Kahvede yarım kalmış tavlanın, ısmarlanan yedi sürgünün ve kuyuya kazınmış yedi çentiğin sayısı aynı.  Hacer, Zehra, Ali ile Salih’in başucunda hâlâ tüten yer feneri, bu gece yedi kapıyı çalacak olan meçhul elin izini taşıyor.</p>
       `;
       journalList.appendChild(ozet);
     }
@@ -272,10 +217,11 @@ export function belgeUIOlustur(root,{ses,onModalChange,memory}){
     activeDocId=id;
 
     const isNew=!discovered.has(id);
+    if(!fotograflar.has(id)&&doc.foto){const k=delilCek?.(doc.foto);if(k)fotograflar.set(id,k);}
     discovered.add(id);
     updateBadge(isNew);
     if(isNew&&discovered.size===BELGE_SIRASI.length){
-      gozlemGoster('Tüm 8 ipucu toplandı — [J] Defterde 1936 Dosya Özeti açıldı.');
+      gozlemGoster('Bütün ipuçları toplandı — [J] Defterde 1936 Dosya Özeti açıldı.');
     }
 
     turEl.textContent=doc.tur;
@@ -299,6 +245,7 @@ export function belgeUIOlustur(root,{ses,onModalChange,memory}){
 
     govdeEl.innerHTML=doc.satirlar.map(s=>`<p>${s}</p>`).join('');
     modal.hidden=false;
+    delilGoster(doc);
     ses(isNew?'ipucu':'sayfa');
     onModalChange(true);
     closeBtn.focus();

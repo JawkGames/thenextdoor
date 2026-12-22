@@ -2,20 +2,20 @@ import {describe,it,expect} from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {yuzeyBul,adimParametreleri,ses3dKur} from '../src/koy3d/ses3d.js';
+import {YER,BOLGE,SINIR,TERAS,zeminY,bolgeBul} from '../src/koy3d/yerlesim.js';
+import {BELGELER,BELGE_SIRASI} from '../src/koy3d/belgeler.js';
 
 describe('3D Ses Motoru ve Yüzey Algısı (ses3d)',()=>{
   it('iç mekan, yanık ev, ıslak arnavut ve toprak yüzeylerini doğru ayırt eder',()=>{
-    const sahteDunya={
-      indoorBoxes:[
-        {minX:-3.1,maxX:3.1,minZ:14.9,maxZ:22.1},
-        {minX:4.2,maxX:10.4,minZ:4.6,maxZ:10.6}
-      ]
-    };
-    expect(yuzeyBul(0,18.5,sahteDunya)).toBe('ahsap');
-    expect(yuzeyBul(7.4,7.5,sahteDunya)).toBe('ahsap');
-    expect(yuzeyBul(-7.9,-6.2,sahteDunya)).toBe('kul');
-    expect(yuzeyBul(0.3,4.0,sahteDunya)).toBe('islak-tas');
-    expect(yuzeyBul(-9.5,-15.6,sahteDunya)).toBe('toprak');
+    const yer=(id,x,z)=>yuzeyBul(x+YER[id][0],z+YER[id][1]);
+    expect(yer('ofis',0,18.5)).toBe('ahsap');
+    expect(yer('bakkal',7.4,7.5)).toBe('ahsap');
+    expect(yer('kahve',0,0)).toBe('ahsap');
+    expect(yer('cami',0,0)).toBe('hali');
+    expect(yer('yanik',-7.9,-6.2)).toBe('kul');
+    expect(yer('mezarlik',-9.5,-15.6)).toBe('toprak');
+    expect(yuzeyBul(0.3,4.0)).toBe('islak-tas');
+    expect(yuzeyBul(30,-15)).toBe('toprak');
   });
 
   it('adım parametreleri iç mekan ahşap, dış mekan ıslak taş ve toprak için belirgin farklı profiller üretir',()=>{
@@ -52,6 +52,34 @@ describe('3D Ses Motoru ve Yüzey Algısı (ses3d)',()=>{
     }
     expect(kul.gritGain).toBeGreaterThan(ahsap.gritGain*2);
     expect(adimParametreleri('bilinmeyen',false).yuzey).toBe('toprak');
+  });
+
+  it('halı en sessiz ve en yumuşak basılan zemindir',()=>{
+    const hali=adimParametreleri('hali',false),ahsap=adimParametreleri('ahsap',false);
+    expect(hali.lpCeiling).toBeLessThan(ahsap.lpCeiling);
+    expect(hali.splashGain).toBe(0);
+  });
+
+  it('yerleşim planında mekânlar sınır içindedir ve üst üste binmez',()=>{
+    const kapali=BOLGE.filter(b=>!['soncemaat','avlu'].includes(b.id));
+    for(const b of kapali){
+      expect(b.minX).toBeGreaterThan(SINIR.minX);expect(b.maxX).toBeLessThan(SINIR.maxX);
+      expect(b.minZ).toBeGreaterThan(SINIR.minZ);expect(b.maxZ).toBeLessThan(SINIR.maxZ);
+      expect(bolgeBul((b.minX+b.maxX)/2,(b.minZ+b.maxZ)/2).id).toBe(b.id);
+      for(const a of kapali)if(a!==b)expect(a.minX<b.maxX&&a.maxX>b.minX&&a.minZ<b.maxZ&&a.maxZ>b.minZ).toBe(false);
+    }
+    expect(zeminY(0,0)).toBe(0);
+    expect(zeminY(YER.cami[0],YER.cami[1])).toBeGreaterThan(TERAS);
+    expect(zeminY(YER.cami[0],YER.cami[1]+12)).toBe(TERAS);
+  });
+
+  it('her köy mekânının okunacak bir delili vardır',()=>{
+    expect(new Set(BELGE_SIRASI).size).toBe(12);
+    for(const id of BELGE_SIRASI){
+      const b=BELGELER[id];
+      expect(b.satirlar.length).toBeGreaterThan(0);
+      expect(Boolean(b.foto||b.evrak)).toBe(true);
+    }
   });
 
   it('Node ortamında Web Audio yoksa güvenli sessiz yedek ile çalışır',()=>{

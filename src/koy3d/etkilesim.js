@@ -47,5 +47,5 @@ export function etkilesimKur({camera,world,ses,ui,hintEl,reticleEl}){
     return false;
   }
 
-  return {guncelle,tetikle,getCurrentId:()=>currentAction?.id??null};
+  return {guncelle,tetikle,getCurrentId:()=>currentAction?.id??null,hedef:()=>currentAction?.pos??null};
 }

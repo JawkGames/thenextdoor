@@ -12,6 +12,7 @@ import {renderSistemiKur} from './render.js';
 import {etkilesimKur} from './etkilesim.js';
 import {belgeUIOlustur} from './belgeUI.js';
 import {ses3dKur,yuzeyBul} from './ses3d.js';
+import {bolgeBul} from './yerlesim.js';
 import './koy.css';
 
 export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
@@ -80,7 +81,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
   const selScale=root.querySelector('[data-ayar="olcek"]');
 
   const scene=new T.Scene();
-  const camera=new T.PerspectiveCamera(66,1,0.045,140);
+  const camera=new T.PerspectiveCamera(66,1,0.045,190);
   // Referans 1 açılışı: sol önde masa & bankacı lambası, ortada kapı & yağmurlu pencereler, sağda pano & el feneri
   camera.position.set(-1.92,1.92,19.39);
   camera.rotation.order='YXZ';
@@ -101,12 +102,13 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
   let ilkKare=true,masada=true;
   if(gecis)manager.onProgress=(_,adet,toplam)=>gecis.ilerle(adet/toplam);
   const loader=new T.TextureLoader(manager);
-  const dokuLib=dokuKutuphanesi(loader,cfg.anisotropy);
+  const dokuLib=dokuKutuphanesi(loader,cfg.anisotropy,cfg.kalite==='dusuk');
 
   const world=village(scene,loader,{
     mats:dokuLib.mats,
     uniforms,
     tabelaUret:dokuLib.tabelaUret,
+    pbr:dokuLib.pbr,
     registerMat:dokuLib.registerMat,
     registerTex:dokuLib.registerTex
   });
@@ -163,8 +165,24 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
     if(o.isMesh&&o.material.userData?.wood)
       parcaIzleri(o.geometry,o.material,o.position.x,o.position.y,o.position.z,true);
   });
+  // Müfettişin fotoğraf makinesi: bakılan delile flaşla yakından bir kare
+  const fk=new T.Vector3(),fh=new T.Vector3(),fy=new T.Vector3();
+  function delilCek({uzak=1.1,yuk=.18,kay=[0,0,0],fov=40,guc=11}={}){
+    const p=interact.hedef();
+    if(!p)return null;
+    fh.set(p.x+kay[0],p.y+kay[1],p.z+kay[2]);
+    fy.copy(camera.position).sub(fh);
+    if(fy.length()<.05)fy.set(0,0,1);
+    fy.y=0;fy.normalize();
+    fk.copy(fh).addScaledVector(fy,uzak);fk.y+=yuk+uzak*.22;
+    const l=lamp.light,k=l.intensity,y=l.position.clone();
+    l.position.copy(fk).addScaledVector(fy,.05);l.position.x+=.22*fy.z;l.position.z-=.22*fy.x;l.position.y+=.2;l.intensity=guc*Math.max(.5,uzak);
+    try{return pipeline.fotografCek({konum:fk,hedef:fh,fov});}
+    finally{l.intensity=k;l.position.copy(y);}
+  }
   const ui=belgeUIOlustur(root,{
     memory,
+    delilCek,
     ses:oyunSes,
     onModalChange:open=>{
       modalOpen=open;
@@ -205,7 +223,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
 
   syncSettingsUI();
 
-  let yukseklik=1.92;
+  let yukseklik=1.92,kot=0;
   function resize(){
     const w=window.innerWidth,h=window.innerHeight;
     pipeline.boyutlandir(w,h);
@@ -257,36 +275,24 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
 
       const dir=new T.Vector3(down('KeyD')-down('KeyA'),0,down('KeyS')-down('KeyW'));
       if(dir.lengthSq()>0)dir.normalize();
-      const speed=slow?1.05:2.05;
+      const speed=slow?1.2:2.75;
       dir.applyAxisAngle(new T.Vector3(0,1,0),camera.rotation.y).multiplyScalar(dt*speed);
 
       if(world.free(x+dir.x,z))p.x+=dir.x;
       if(world.free(p.x,z+dir.z))p.z+=dir.z;
     }
 
-    const inOffice=p.z>14.9&&p.z<22.1&&Math.abs(p.x)<3.1;
-    const inBakkal=p.x>=4.2&&p.x<=10.4&&p.z>=4.6&&p.z<=10.6;
-    const inYanik=p.x>=-11.4&&p.x<=-4.4&&p.z>=-9.2&&p.z<=-3.2;
-    const inMezarlik=p.x>=-12.6&&p.x<=-4.8&&p.z>=-20.0&&p.z<=-11.6;
-    const zone=inOffice
-      ?{id:'ofis',ad:'MÜFETTİŞLİK',alt:'Teftiş Odası · 1943'}
-      :inBakkal
-        ?{id:'bakkal',ad:'ARİF’İN BAKKALI',alt:'Köy Odası & Bakkal'}
-        :inYanik
-          ?{id:'yanik',ad:'1936 YANIK EV',alt:'Kül Kalıntısı'}
-          :inMezarlik
-            ?{id:'mezarlik',ad:'SARIKUYU MEZARLIĞI',alt:'1936 Aile Kabirleri'}
-            :{id:'meydan',ad:'SARIKUYU MEYDANI',alt:'Yağmurlu Gece'};
+    const zone=bolgeBul(p.x,p.z),inOffice=zone.id==='ofis';
     if(zone.id!==currentZone){
       currentZone=zone.id;
       ui.mekanGoster(zone.ad,zone.alt);
     }
-    const indoors=world.indoorBoxes.some(b=>p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ);
+    const indoors=world.indoorBoxes.some(b=>b.ic&&p.x>=b.minX&&p.x<=b.maxX&&p.z>=b.minZ&&p.z<=b.maxZ);
     inside=indoors;
 
     world.update(t,dt);
 
-    const surface=yuzeyBul(p.x,p.z,world);
+    const surface=yuzeyBul(p.x,p.z);
     const moved=Math.hypot(x-p.x,z-p.z);
     if(moved>0)tahtayaBas(p.x,p.z);
     distance+=moved;
@@ -301,7 +307,8 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
     if(moved>0)masada=false;
     if(!masada){
       yukseklik=T.MathUtils.damp(yukseklik,inside?1.69:1.64,7,dt);
-      p.y=yukseklik+bobAmp*bob+.004*Math.sin(t*2);
+      kot=T.MathUtils.damp(kot,world.zeminY(p.x,p.z),11,dt);
+      p.y=kot+yukseklik+bobAmp*bob+.004*Math.sin(t*2);
       if(camera.view?.enabled){
         const v=camera.view;
         camera.fov=T.MathUtils.damp(camera.fov,66,5,dt);
@@ -318,14 +325,14 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
 
     if(!modalOpen)memory.update(dt,t);
     const eye=memory.viewpoint();
-    const room=eye===p?inside:world.indoorBoxes.some(b=>eye.x>=b.minX&&eye.x<=b.maxX&&eye.z>=b.minZ&&eye.z<=b.maxZ);
+    const room=eye===p?inside:world.indoorBoxes.some(b=>b.ic&&eye.x>=b.minX&&eye.x<=b.maxX&&eye.z>=b.minZ&&eye.z<=b.maxZ);
     const indoorFactor=atmos.guncelle(t,dt,eye,room,eye===p&&inOffice?world.door.rotation.y:.9,cfg);
     ses3d.guncelle({
       inside:room,
-      inBakkal:eye===p&&inBakkal,
+      inBakkal:eye===p&&(zone.id==='bakkal'||zone.id==='kahve'),
       fire:memory.heat,
-      inYanik:eye===p&&inYanik,
-      inMezarlik:eye===p&&inMezarlik,
+      inYanik:eye===p&&zone.id==='yanik',
+      inMezarlik:eye===p&&zone.id==='mezarlik',
       surface,
       rainEnabled:Boolean(cfg.yagmur),
       doorOpen:inOffice?world.door.rotation.y>0.25:true,
@@ -339,6 +346,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
     lamp.update(t,dt,bob,step,yawRate*0.02,on,camera.aspect,indoorFactor,kaldir);
     lamp.light.position.set(0.28+0.06*step,-0.34,-0.38).applyQuaternion(camera.quaternion).add(p);
     memory.illuminate();
+    world.havuz.guncelle(eye,dt);
     uniforms.uLampPos.value.copy(lamp.light.position);
 
     if(modalOpen||memory.playing){
@@ -351,9 +359,10 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
   }
 
   function frame(ms){
-    const dt=last?Math.min(0.05,(ms-last)*0.001):0.016;
+    const sure=last?ms-last:16,dt=Math.min(.05,sure*.001);
     last=ms;
     if(!active||!ready)return;
+    if(!ilkKare&&last)pipeline.sureBildir(sure);
     stepSimulation(dt);
     memory.draw(()=>pipeline.renderFrame(t));
     if(ilkKare){

@@ -7,7 +7,7 @@ import c from '../../varliklar/gorsel/portre/arif.webp';
 import {yagmurluCamMateryali,hacimselIsikMateryali} from './shaderler.js';
 import {worldBoxGeo} from './geometri.js';
 
-export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,registerTex}){
+export function office({isik,scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,registerTex}){
   const plaster=mats.tuglaSiva;
   const floorWood=mats.zeminMese;
   const beamWood=mats.kirisAhsap;
@@ -115,7 +115,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
     // Pencereden içeri süzülen soğuk ay ışığı dolgusu ve hafif hacimsel hüzme
     const winFill=new T.PointLight(0x5282b8,2.1,5.2,1.8);
     winFill.position.set(x,1.92,15.32);
-    scene.add(winFill);
+    isik(winFill);
 
     const shaft=mesh(new T.CylinderGeometry(0.42,0.88,3.6,12,1,true),shaftMat,x+0.15,1.35,16.45);
     shaft.rotation.set(0.85,0,-0.16);
@@ -290,12 +290,21 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
   cyl(brass,lampX+0.10,1.24,lampZ+0.06,0.004,0.004,0.18);
   mesh(new T.SphereGeometry(0.011,10,8),brass,lampX+0.10,1.15,lampZ+0.06);
 
+  // Ampul camı ortadan ısıtır: uçlara ve sırta doğru ışık söner
+  const isi=document.createElement('canvas');isi.width=isi.height=128;
+  {
+    const c=isi.getContext('2d'),g=c.createRadialGradient(64,64,4,64,64,72);
+    c.fillStyle='#0b0b0b';c.fillRect(0,0,128,128);g.addColorStop(0,'#fff6d8');g.addColorStop(.3,'#a9a58a');g.addColorStop(.7,'#38362c');g.addColorStop(1,'#0b0b0b');
+    c.fillStyle=g;c.fillRect(0,0,128,128);c.fillStyle='#0006';c.fillRect(0,0,128,5);c.fillRect(0,123,128,5);
+  }
+  const camIsisi=registerTex(new T.CanvasTexture(isi),true);
   const shadeMat=registerMat(new T.MeshPhysicalMaterial({
     color:0x156942,
     roughnessMap:mats.kir,
     clearcoatRoughnessMap:mats.kir,
-    emissive:0x148248,
-    emissiveIntensity:0.95,
+    emissive:0x1c9a58,
+    emissiveMap:camIsisi,
+    emissiveIntensity:0.9,
     roughness:0.16,
     metalness:0.05,
     clearcoat:1.0,
@@ -322,7 +331,7 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
 
   const shadeFill=new T.PointLight(0x36a85c,1.35,2.2,1.8);
   shadeFill.position.set(lampX,1.42,lampZ+0.10);
-  scene.add(shadeFill);
+  isik(shadeFill);
 
   // --- SAĞ DUVAR: ECZA / DOSYA DOLABI & DELİL PANOSU ---
   box(walnut,2.46,0.56,17.88,0.74,1.06,2.52);
@@ -407,9 +416,9 @@ export function office({scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabe
 
   const bounce=new T.PointLight(0xffcb95,5.6,7);
   bounce.position.set(-.2,2.36,18.65);
-  scene.add(bounce);
+  isik(bounce);
   const doorLight=new T.PointLight(0xffad71,6.1,5);
-  doorLight.position.set(.52,2.17,16.94);scene.add(doorLight);
+  doorLight.position.set(.52,2.17,16.94);isik(doorLight);
   let lampOn=true;
   function toggleLamp(){
     lampOn=!lampOn;
