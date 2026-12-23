@@ -145,7 +145,7 @@ export async function dogaKur({nefes,scene,kit,mats,uniforms,registerMat}){
     else if(t===2)for(let i=0;i<4;i++)kit.model('weed_plant_02',x+(r()-.5)*.7,-.01,z+(r()-.5)*.7,r()*6,1.3+r()*.9,{parca:Math.floor(r()*5),renk:0xa79a72,golge:false});
     else kit.model('dry_branches_medium_01',x,.02,z,r()*6,.8+r()*.6,{parca:Math.floor(r()*3)});
   }
-  for(const [x,z,ry,s] of [[-29.6,3.8,.4,1],[27.4,-14.6,2,1],[-13.6,-18.4,1,.8]]){kit.model('tree_stump_01',x,-.1,z,ry,s*.55);kit.block(x,z,1,1);}
+  for(const [x,z,ry,s] of [[-29.6,3.8,.4,1],[27.4,-14.6,2,1]]){kit.model('tree_stump_01',x,-.1,z,ry,s*.55);kit.block(x,z,1,1);}
   kit.model('dead_tree_trunk_02',-22.6,-.12,-16.4,.7,.55);kit.block(-22.6,-16.4,2.6,1);
 
   await nefes();

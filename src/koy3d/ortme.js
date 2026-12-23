@@ -6,7 +6,9 @@ import {Pass,FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 const VERT='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const DERINLIK=`
   uniform sampler2D tDerin;uniform mat4 uTersIzdusum;uniform vec2 uYakinUzak;
-  vec3 gor(vec2 uv){float d=texture2D(tDerin,uv).x;vec4 p=uTersIzdusum*vec4(vec3(uv,d)*2.-1.,1.);return p.xyz/p.w;}
+  // Yarı çözünürlüğün örneği tam dört pikselin köşesine düşer; hangisinin okunacağı karta göre değişip zeminde yatay bant yapardı.
+  // Bu yüzden piksel elle seçilir ve konum o pikselin kendi merkezinden kurulur.
+  vec3 gor(vec2 uv){ivec2 b=textureSize(tDerin,0),i=clamp(ivec2(uv*vec2(b)),ivec2(0),b-1);uv=(vec2(i)+.5)/vec2(b);float d=texelFetch(tDerin,i,0).x;vec4 p=uTersIzdusum*vec4(vec3(uv,d)*2.-1.,1.);return p.xyz/p.w;}
   float uzak(vec2 uv){float d=texture2D(tDerin,uv).x;return uYakinUzak.x*uYakinUzak.y/(uYakinUzak.y-d*(uYakinUzak.y-uYakinUzak.x));}`;
 
 export class OrtmePass extends Pass{

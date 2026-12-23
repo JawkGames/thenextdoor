@@ -49,7 +49,7 @@ export function parcaIzleri(g,m,x,y,z,moving=false){
 export function eskit(material,map,kind,rotate=false){
   const door=kind==='door'||kind==='shopDoor';
   material.userData.wood={rotate,door,shop:kind==='shopDoor'};
-  material.customProgramCacheKey=()=> 'patina-3-'+kind;
+  material.customProgramCacheKey=()=> 'patina-4-'+kind;
   material.onBeforeCompile=shader=>{
     shader.uniforms.uPatina={value:map};
     shader.vertexShader=`
@@ -87,7 +87,7 @@ export function eskit(material,map,kind,rotate=false){
       float stain=smoothstep(.48,.87,slow.r*.73+fine.r*.34+.28*(grit-.5));
       float trail=0.,dirt=0.,polish=0.;
       float dust=vUp*(.12+.4*slow.r+.22*fine.g);
-      float rub=nick*.71+fine.b*.57;
+      float rub=nick*.71${kind==='floor'?'':'+fine.b*.16'};
       ${kind==='floor'?`
         damp=0.;
         float office=smudge(wp.xz-vec2(.11,15.69),vec2(.65,1.23));
@@ -98,7 +98,7 @@ export function eskit(material,map,kind,rotate=false){
         polish=trail*(.35+.59*grit);
         dust*=1.-.89*trail;
         dust+=.55*(1.-smoothstep(.03,.42,edge));
-        rub+=trail*(.17+.85*fine.b);
+        rub+=trail*.2; // yerde çizik izi yok
       `:door?`
         vec2 q=vec2(${kind==='shopDoor'?'wp.z-1.37':'wp.x-1.126'},wp.y-1.095);
         float contact=smudge(q,vec2(.165,.21));
