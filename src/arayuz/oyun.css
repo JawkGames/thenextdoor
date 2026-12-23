@@ -139,8 +139,9 @@ button{font:inherit}
 .ofis-hedef:is(:hover,:focus-visible) .ofis-etiket,.ofis-hedef:is(:hover,:focus-visible)::before{opacity:1}
 .ofis-hedef:is(:hover,:focus-visible) .ofis-isaret:before{transform:scale(1.35)}
 .ofis-bilgi{top:52%;white-space:normal}
-.ofis-surum,.ofis-cik,.ofis-tam{position:absolute;background:none;border:none;color:#decaa2;text-shadow:0 1px 3px #000}
+.ofis-surum,.ofis-cik,.ofis-tam,.ofis-kaynak{position:absolute;background:none;border:none;color:#decaa2;text-shadow:0 1px 3px #000}
 .ofis-surum{bottom:2%;left:2%;opacity:.7}
+.ofis-kaynak{bottom:calc(2% + 20px);left:calc(2% - 10px);min-height:44px;padding:10px;font:inherit;font-size:16px;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .ofis-cik{bottom:2%;right:2%;cursor:pointer;padding:10px}
 .ofis-tam{top:2%;right:1%;width:44px;height:44px;cursor:pointer}
 .ofis-tam svg{width:22px;stroke:currentColor;fill:none;stroke-width:1.6}
@@ -593,3 +594,11 @@ button.defter-satir.secili{background:rgba(226,194,122,.35)}
 .ofis-ilerleme::-webkit-progress-bar{background:#110d09}
 .ofis-ilerleme::-webkit-progress-value{background:linear-gradient(90deg,#965831,#ffdfa1);transition:width .13s}
 .ofis-ilerleme::-moz-progress-bar{background:#f3cc8b}
+
+/* Kaynaklar penceresi */
+.kaynaklar{z-index:90}
+.perde.kaynaklar .kagit{width:min(640px,100%)}
+.kaynaklar a{color:inherit;text-underline-offset:3px}
+.kaynaklar summary{cursor:pointer;padding:6px 0}
+.kaynaklar pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 monospace;margin:0 0 .6em}
+.kaynaklar .kaynak-liste{font-size:14px;line-height:1.6}

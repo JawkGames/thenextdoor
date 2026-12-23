@@ -689,7 +689,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     diag.surface=surface;
     const rainFactor=rainEnabled?1:0;
     const openLeak=doorOpen?1.0:0.25;
-    const targetRain=rainFactor*(inside?(0.065+0.075*(1-indoorFactor)*openLeak):0.24);
+    const targetRain=rainFactor*(inside?(0.065+0.075*(1-indoorFactor)*openLeak):0.18);
     const targetRainLp=inside?(310+260*openLeak):1950;
     const targetWind=inside?(0.03*openLeak):gecmis?0.15+0.42*tipi:(inYanik||inMezarlik?0.18:0.11);
     const targetStove=inBakkal?.13:.29*fire;

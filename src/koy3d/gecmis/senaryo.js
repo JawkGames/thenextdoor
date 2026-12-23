@@ -61,7 +61,7 @@ export const HALKALAR=[
       h.kam(ta+2.9,{tur:'sabit',a:[-21.15,1.62,4.55],b:[-21.05,1.58,4.7],bak:bekir,bakYuk:1.5,fov:32});
       h.kam(ta+4.7,{tur:'sabit',a:[-19.42,1.52,5.02],b:[-19.55,1.48,5.12],bak:[K[0]-.02,K[1]+.03,K[2]],fov:27});
       h.kam(ta+7.5,{tur:'sabit',a:[-14.9,1.6,3.5],b:[-15.1,1.58,3.3],bak:ben,bakYuk:1.5,fov:32});
-      h.kam(tk-.9,{tur:'sabit',a:[-20.72,.34,2.0],b:[-20.6,.17,2.62],bak:[-20.8,1.05,3.9],bak2:[-20.5,.05,3.3],bakT:1.2,bakS:.7,fov:[46,34]});
+      h.kam(tk-.9,{tur:'sabit',a:[-17.3,1.55,2.5],b:[-17.0,1.52,2.2],bak:baba,bakYuk:1.25,fov:44});
       h.bitir(tk+3.1);
     }
   },
@@ -106,7 +106,7 @@ export const HALKALAR=[
       h.kam(tb+4.2,{tur:'sabit',a:[8.35,1.62,8.25],b:[8.5,1.6,8.2],bak:arif,bakYuk:1.42,fov:36});
       h.kam(gec-1.3,{tur:'sabit',a:[8.55,1.05,6.3],b:[8.7,1.0,6.45],bak:[G[0],G[1]-.06,G[2]],fov:30});
       h.kam(gec+1.5,{tur:'sabit',a:[6.6,1.2,8.8],b:[6.3,1.0,8.4],bak:[9.2,1.25,7.5],fov:40});
-      h.kam(tk-.7,{tur:'sabit',a:[7.55,.26,5.55],b:[7.65,.2,5.75],bak:[8.7,.75,6.9],bak2:[8.15,.06,6.35],bakT:.9,bakS:.6,fov:[42,30]});
+      h.kam(tk-.7,{tur:'sabit',a:[2.6,1.5,4.9],b:[2.2,1.5,4.7],bak:baba,bakYuk:1.25,fov:42});
       h.bitir(tk+3);
     }
   },
@@ -150,14 +150,14 @@ export const HALKALAR=[
       const cak=(t,s)=>{let u=0;for(const m of [m1,m2])u=Math.max(u,1-Math.min(1,Math.abs(t-m)/.11));const a=sagK(t,s);return u>0?a.lerp(sagB(t,s),u):a;};
       baba.el('L',sol,m0+.3,at+.1,{gir:.6,kutup:[.7,-.6,-.2]}).el('R',cak,m0+.3,at-.15,{gir:.6,cik:.2,kutup:[-.7,-.6,-.2]}).kavra('R',m0,at,{guc:.9}).bak((t,s)=>sagK(t,s),m0+.4,at-.1).el('R',yanimda(baba,{ileri:.62,yan:-.16,yuk:1.05}),at-.12,at+.35,{gir:.14,cik:.5,kutup:[-.6,-.6,0]}).bak([-12.6,.2,-9.4],at,at+2.4);
       const kib=elde(baba,'R',{kay:[.034,.018,.024],don:[0,-.5,.5]});
-      h.esya('kibrit',[[m0+.7,kib],[s1+.55,dusus(kib,[-11.32,.022,-8.55],s1+.55,{don:[0,.8,0],sekme:.02})]],{boy:t=>t<s1+.55?1:lerp1(1,2.4,(t-s1-.55)/.4)});
+      h.esya('kibrit',[[m0+.7,kib],[s1+.55,dusus(kib,[-11.32,.022,-8.55],s1+.55,{don:[0,.8,0],sekme:.02})]],{boy:1});
       h.esya('kibrit#2',[[m1+2.1,kib],[at,gecis(kib,yerde([-12.45,.17,-9.5]),at,at+.42,{yay:.12,takla:9})]],{son:at+.5});
       h.esya('alevcik',[[m1,(t,p,q,s)=>{const n=s.esya(t<m1+2?'kibrit':'kibrit#2');p.set(.024,.0,0).applyQuaternion(n.quaternion).add(n.position);q.identity();return t<s1||t>m2;}]],{son:at+.5,boy:t=>{const u=t<m2?t-m1:t-m2,o=t<m2?1-yum(s1-.12,s1,t):1;return Math.max(.02,o*(.35+.75*yum(0,.12,u)-.35*yum(.12,.4,u)));}});
       h.ses(m1,'kibrit',{yer:[-12,1.2,-9.1]}).ses(m2,'kibrit',{yer:[-12,1.2,-9.1]}).ses(s1,'ufle',{yer:[-12,1.2,-9.1],guc:.5}).ses(at+.42,'tutusma',{yer:[-12.6,.3,-9.4]});
       const g=t=>.17*yum(at+.35,at+3.2,t)+.18*yum(at+6.4,at+9.5,t);h.ates=t=>[g(t),0];
       // İçeriden bir çocuk öksürür
       const ok=at+3.3;h.ses(ok,'oksuruk',{yer:[-13.8,1,-9.2]}).ses(ok+.72,'oksuruk',{yer:[-13.8,1,-9.2],guc:.8}).ses(ok+4.2,'oksuruk',{yer:[-13.8,1,-9.2],guc:.7});
-      anahtar.yol.push([ok+1.75,elde(baba,'L',{kay:[.004,.026,0],don:[0,.5,0]})]);h.vurgu(ok+1.9,ok+3.3,(t,s)=>s.esya('anahtar').position,.12);
+      anahtar.yol.push([ok+1.75,elde(baba,'L',{kay:[.004,.026,0],don:[0,.5,0]})]);
       baba.kadar(ok+.1,'dur2').bak([-13.2,1.25,-9.2],ok+.1,ok+1.9,{gir:.18});
       baba.el('L',yanimda(baba,{ileri:.31,yan:.10,yuk:1.20}),ok+1.5,ok+3.6,{gir:.7,cik:.5,kutup:[.7,-.7,0],yon:[.12,-D,.10]}).kavra('L',ok+1.9,ok+3.6,{guc:.9,ac:true}).bak((t,s)=>yanimda(baba,{ileri:.36,yan:.10,yuk:1.2})(t,s),ok+1.7,ok+3.5,{gir:.4});
       baba.dur(3.3,'tedirgin',{bas:2}).git([[-12.35,-9.12]],'agir',{yon:-D});const uz=baba.an;
@@ -191,7 +191,6 @@ export const HALKALAR=[
       h.kam(ok-.25,{tur:'sabit',a:[-12.72,1.5,-8.3],b:[-12.6,1.5,-8.45],bak:baba,bakYuk:1.56,fov:30});
       h.kam(ok+1.75,{tur:'sabit',a:[-12.32,1.62,-8.68],b:[-12.26,1.57,-8.74],bak:[-12.05,1.22,-8.96],fov:38});
       h.kam(uz-1.2,{tur:'sabit',a:[-9.2,1.15,-7.4],b:[-8.9,1.2,-7.2],bak:[-12.0,1.2,-9.2],fov:42});
-      h.kam(son-1.9,{tur:'sabit',a:[-10.35,.30,-7.95],b:[-10.6,.18,-8.12],bak:[-11.8,.7,-8.9],bak2:[-11.32,.03,-8.55],bakT:.5,bakS:1,fov:[42,30]});
       h.bitir(son+1.2);
     }
   },
@@ -231,11 +230,10 @@ export const HALKALAR=[
       h.kam(0,{tur:'sabit',a:[-10.25,1.55,-8.15],b:[-10.35,1.52,-8.3],bak:baba,bakYuk:1.42,fov:34});
       h.kam(2.1,{tur:'takip',kim:baba,aci:168,uzak:2.9,yuk:1.05,bakYuk:1.3,fov:48,sars:2.2});
       h.kam(tk-.5,{tur:'sabit',a:[2.7,1.55,-.4],b:[2.55,1.5,-.55],bak:baba,bakYuk:1.4,fov:44});
-      h.kam(vu-.12,{tur:'sabit',a:[2.25,.42,1.25],b:[2.05,.32,1.15],bak:[1.4,.9,-.4],bak2:[1.28,.05,.31],bakT:.1,bakS:.6,fov:[40,32]});
+      h.kam(vu-.12,{tur:'sabit',a:[2.75,1.35,1.5],b:[2.6,1.32,1.4],bak:[1.0,.95,-.9],fov:42});
       h.kam(vu+1.35,{tur:'sabit',a:[-1.55,1.62,-2.9],b:[-1.45,1.6,-2.8],bak:[1.3,1.15,.7],fov:38});
       h.kam(ya-1.0,{tur:'sabit',a:[2.6,1.52,2.5],b:[2.45,1.52,2.35],bak:[.95,1.42,1.15],fov:36});
       h.kam(ya+4.3,{tur:'sabit',a:[-1.9,1.0,9.6],b:[-2.3,1.5,10.4],bak:[.4,1.25,3.2],bak2:[-2.6,1.6,0],bakT:1.0,bakS:3.2,fov:[42,50]});
-      h.kam(son-1.7,{tur:'sabit',a:[1.62,.62,1.25],b:[1.5,.46,.98],bak:[1.28,.04,.31],fov:[36,26]});
       h.bitir(son);
     }
   },

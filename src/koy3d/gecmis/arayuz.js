@@ -13,10 +13,10 @@ export function arayuzKur(root,adet){
     <div class="izDevir" hidden><div><span></span><i></i><span></span></div><em></em></div>
     <div class="izAdlar"></div>
     <footer><div class="izSoz"></div><div class="izHat"><u></u><i></i></div><small></small></footer>
-  </div>`;
+  </div><div class="izKara" hidden></div>`;
   root.append(k);
   const q=s=>k.querySelector(s),not_=q('.izNot'),film=q('.izFilm'),soz=q('.izSoz'),bas=q('header b'),alt=q('header span'),cizgi=q('.izHat i'),isaret=q('.izHat u'),kumanda=q('small');
-  const devir=q('.izDevir'),[dk,di]=devir.querySelectorAll('span'),de=devir.querySelector('em'),adlar=q('.izAdlar'),zincir=q('.izZincir'),foto=q('.izFoto'),yuk=q('.izYuk'),son=q('.izSon');
+  const devir=q('.izDevir'),[dk,di]=devir.querySelectorAll('span'),de=devir.querySelector('em'),adlar=q('.izAdlar'),zincir=q('.izZincir'),foto=q('.izFoto'),yuk=q('.izYuk'),son=q('.izSon'),kara=q('.izKara');
   zincir.innerHTML=Array.from({length:adet},()=>'<i></i>').join('');
   const onceki={},yaz=(o,a,v)=>{const s=a+v;if(o.__s!==s){o.__s=s;o[a]=v;}};
   const etiket=new Map(),v=new T.Vector3();
@@ -25,6 +25,7 @@ export function arayuzKur(root,adet){
     not:(html,gorun=true)=>{not_.hidden=!gorun;if(gorun)yaz(not_,'innerHTML',html);},
     yukleme(oran){yuk.hidden=oran===null;if(oran!==null){yuk.firstChild.style.width=100*oran+'%';yaz(yuk.lastChild,'textContent','Gece toplanıyor');}},
     ac(v){film.hidden=!v;root.classList.toggle('anida',v);if(!v){for(const e of etiket.values())e.remove();etiket.clear();devir.hidden=true;foto.hidden=true;son.hidden=true;soz.textContent='';soz.__s='';}},
+    karart(g){kara.hidden=g<=.003;if(!kara.hidden)kara.style.opacity=g.toFixed(3);},
     zincir(alinan,simdi){
       const s=alinan+'/'+simdi;if(onceki.z===s)return;onceki.z=s;
       [...zincir.children].forEach((e,i)=>{e.className=i===simdi?'simdi':i<alinan?'dolu':'';});

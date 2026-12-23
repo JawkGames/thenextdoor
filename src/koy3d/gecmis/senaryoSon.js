@@ -60,7 +60,6 @@ export const SON_HALKALAR=[
       h.isik=t=>{
         if(t>tb+4.3&&t<tb+6.15)return lamba([8.45,1.05,6.45],.085,0x9db8e6,5); // fitil kısıldı: yüzünde yalnız karın ışığı kalır
         if(t>tb-.3&&t<tb+4.35){const k=sev(t)/.42;return t<tb+1.55?lamba([9.50,2.02,6.86],.012+.22*k,0xffb066,9):lamba([13.0,1.42,6.14],.05+.55*k,0xffa858,9);}
-        if(t>tk+.75)return lamba([8.3,1.25,-11.55],.26,0xffbe7c,9);
         if(t>tk-.4)return lamba([10.7,1.75,-10.0],.15+.85*yum(tk+.1,tk+.8,t),0xffb469,12);
         return t>ac-.2&&t<kr+1.5?lamba([-12.9,2.35,-9.2],2.1+.2*Math.sin(t*9),0xff8438,40):uzakIsik(t);
       };
@@ -73,7 +72,7 @@ export const SON_HALKALAR=[
       h.kam(tb+1.55,{tur:'sabit',a:[15.05,1.62,5.75],b:[14.95,1.6,5.85],bak:[11.2,1.32,7.1],fov:46});
       h.kam(tb+4.35,{tur:'sabit',a:[8.80,1.56,6.74],b:[8.88,1.56,6.82],bak:[9.36,1.54,7.5],fov:36});
       h.kam(tb+6.15,{tur:'takip',kim:salih,aci:-24,uzak:4.4,yuk:1.7,bakYuk:1.15,fov:52});
-      h.kam(tk-1.5,{tur:'sabit',a:[7.7,.42,-12.0],b:[8.22,.62,-11.55],bak:salih,bakYuk:1.0,bak2:[8.95,.13,-10.86],bakT:1.7,bakS:.8,fov:[46,28]});
+      h.kam(tk-1.5,{tur:'sabit',a:[7.2,1.5,-12.4],b:[7.5,1.5,-12.1],bak:salih,bakYuk:1.2,fov:46});
       h.bitir(tk+2.6);
     }
   },
@@ -150,7 +149,7 @@ export const SON_HALKALAR=[
       h.kam(tm+4.55,{tur:'sabit',a:[1.0,2.02,-32.12],b:[.92,2.06,-32.14],bak:[.0,2.02,-32.5],fov:44});
       h.kam(tm+7.9,{tur:'sabit',a:[-1.5,1.98,-29.3],b:[-1.3,2.0,-29.5],bak:[0,1.94,-30.8],fov:38});
       h.kam(dn+1.6,{tur:'sabit',a:[.62,2.06,-29.7],b:[.55,2.04,-29.8],bak:[-.02,1.76,-30.5],fov:36});
-      h.kam(dn+3.2,{tur:'sabit',a:[-.9,.62,-16.2],b:[-.35,.62,-17.6],bak:salih,bakYuk:1.0,bak2:[.66,.05,-18.98],bakT:td-dn-3.0,bakS:.8,fov:[48,34]});
+      h.kam(dn+3.2,{tur:'sabit',a:[-2.6,1.45,-14.6],b:[-2.3,1.45,-14.9],bak:salih,bakYuk:1.2,fov:44});
       h.bitir(td+2.7);
     }
   },
@@ -192,14 +191,13 @@ export const SON_HALKALAR=[
       const Y0=[.33,.088,15.42],Y1=[.37,.075,14.63],yu=kp+.62;h.esya('duduk',[[ti+.4,(t,p,q,s)=>t<ti+1.0||t>te+.9?boyun(t,p,q,s):dud(t,p,q,s)],[kp,dusus(boyun,Y0,kp,{don:[0,.3,0],sekme:.08})],[yu,gecis(yerde(Y0,[0,.3,0]),yerde(Y1,[0,.7,0]),yu,yu+.75,{takla:7,duz:true})]],{boy:1.5});
       h.esya('ip',[[kp,dusus(boyun,[.35,.078,15.62],kp,{don:[0,.9,0],sekme:0,sure:.6})]],{boy:1.6});
       h.ses(kp,'ip-kop',{yer:[.2,1.3,15.8]}).ses(kp+.42,'dugme-dustu',{yer:Y0}).ses(yu+.1,'yuvar',{yer:[.35,.1,15]});
-      const dy=(t,s)=>s.esya('duduk').position.clone().add(new V(0,.03,0));h.vurgu(ti+1.1,ti+3.2,dy,.12).vurgu(kp,yu+1.7,dy,.17);
       // Dışarıda: düdük ayağının dibine yuvarlanır
       const td=yu+1.35;salih.kadar(td,'tedirgin').bak([Y1[0],Y1[1],Y1[2]],yu+.5,td+2.6,{gir:.4}).oyna('cok',{bas:.5,son:3.6,hiz:1.9});const c0=salih.an;salih.kadar(c0+4.3,'cokuk');
       const al=c0+.35,ko=c0+3.6,sd=elde(salih,'R',{kay:[.02,.03,0],don:[0,.5,.3]});
       salih.el('R',[Y1[0]-.03,Y1[1]+.05,Y1[2]-.02],c0-.5,al+.1,{gir:.5,cik:.5,kutup:[-.7,-.4,0]}).el('R',yanimda(salih,{ileri:.36,yan:.05,yuk:.86}),al+.2,ko-.7,{gir:.6,cik:.5,kutup:[-.7,-.5,0]}).el('R',[Y1[0]-.03,Y1[1]+.05,Y1[2]-.02],ko-.5,ko+.3,{gir:.5,cik:.5,kutup:[-.7,-.4,0]}).kavra('R',al-.05,ko,{guc:.75}).bak((t,s)=>yanimda(salih,{ileri:.40,yan:.05,yuk:.86})(t,s),al+.4,ko-.9);
       h.esyalar.find(o=>o.tur==='duduk').yol.push([al,sd],[ko,yerde(Y1,[0,.7,0])]);
       salih.bak([0,1.4,15.2],ko-.7,ko+2.4).oyna('kalk',{bas:.9,son:3.9,hiz:1.8}).git([[-.1,12.2],[-.5,8.6]],'yuru',{hiz:.95,yon:pi});
-      h.vurgu(al+.3,ko+1.6,dy,.15);h.devir(ko-.1,'BEN','SALİH','Açılmayan kapı');
+      h.devir(ko-.1,'BEN','SALİH','Açılmayan kapı');
       const son=ko+5.4;nefes(h,salih,0,son,1.3,1.3);nefes(h,cocuk,tf,te,1.6,.8);
       h.soz(.4,'Dördüncü kapı. Beşinci. Altıncı.',2.8);
       h.soz(4.0,'Ayak sesini duyan ışığını söndürdü. Yangından korktukları kadar ondan korktular.',4.6);
@@ -216,7 +214,6 @@ export const SON_HALKALAR=[
         if(t>=kp+.05&&t<yu+.42)return lamba([.98,.82,16.2],.12,0xffae66,7);
         if(t>ti-.05&&t<=tf)return lamba([-.9,1.92,15.62],.30,0xffae66,9);
         if(t>=te&&t<yu+.42)return lamba([-1.35,2.02,16.1],.40,0xffae66,9);
-        if(t>son-1.75)return lamba([-.9,1.35,16.2],.22,0xffae66,8);
         if(t>tb-1.6)return t>=c0-.6&&t<ko-.7?lamba([-.95,1.3,13.75],.20,0xffa85c,8):t>yu+.4&&t<ko+1.4?lamba([.96,.98,13.72],.17,0xffa85c,8):lamba([1.05,2.35,13.9],.42,0xffb066,12);
         return uzakIsik(t);
       };
@@ -233,7 +230,6 @@ export const SON_HALKALAR=[
       h.kam(c0-.6,{tur:'sabit',a:[-.86,.92,14.72],b:[-.76,.90,14.70],bak:[.22,.78,14.42],fov:42});
       h.kam(ko-.7,{tur:'sabit',a:[.92,.34,14.08],b:[.98,.40,13.98],bak:[.34,.12,14.62],fov:36});
       h.kam(ko+1.3,{tur:'sabit',a:[1.55,1.0,14.1],b:[1.6,1.15,14.2],bak:salih,bakYuk:1.2,fov:46});
-      h.kam(son-1.75,{tur:'sabit',a:[.98,.62,16.25],b:[.86,.5,16.12],bak:[.35,.08,15.62],fov:[40,30]});
       h.bitir(son);
     }
   },
@@ -280,7 +276,6 @@ export const SON_HALKALAR=[
       h.soz(K1+.4,'Listede yedi kapı vardı. Yedincisi yine bizimkiydi.',4.0);
       h.isik=(t,s)=>{
         if(t<T1)return lamba([-.7,1.15,16.3],.36,0xffae66,8);
-        if(t>dq+.55)return lamba([vaka.pos[0]+.5,.95,vaka.pos[2]+.55],.30+.1*Math.exp(-(t-dq-.55)*3),0xffb066,9);
         if(t>D1-.6){const f=s.esya('fener');return f.visible?{p:f.position.clone().add(new V(.05,-.16,.05)),guc:.8}:null;}
         if(t>fo)return null;
         if(t>es-2.4)return {p:new V(-13.6,1.75,-9.2),guc:1.6+4.5*yum(gr,by,t),renk:0xffb468,erim:26};
@@ -294,14 +289,13 @@ export const SON_HALKALAR=[
       h.kam(es-1.5,{tur:'sabit',a:[-8.7,1.12,-8.5],b:[-10.2,1.3,-8.95],bak:[-13.2,1.28,-9.2],fov:[42,34]});
       h.kam(by+.55,{tur:'sabit',a:[-10.4,2.0,-3.7],b:[-11.3,1.6,-4.7],bak:[-14.6,1.25,-9.2],fov:52});
       h.kam(D1+.35,{tur:'sabit',a:[-9.75,1.3,-7.1],b:[-10.1,1.42,-7.35],bak:[-12.0,1.28,-8.95],fov:38});
-      h.kam(K1,{tur:'sabit',a:iz.kam[0],b:iz.kam[1],bak:k,bakYuk:.8,bak2:[vaka.pos[0],vaka.pos[1]+.03,vaka.pos[2]],bakT:dq-K1-.1,bakS:.9,fov:[46,28]});
+      h.kam(K1,{tur:'sabit',a:iz.kam[0],b:iz.kam[1],bak:k,bakYuk:1.1,fov:46});
       h.bitir(son);
     }
   },
   {
     id:'vaka',tur:'vaka',boy:1.25,don:.5,tarih:'22 Ocak 1943',saat:'02.21',baslik:'Kapı açılır',kimden:'Yedi yıl',kime:'Müfettiş',ne:'Açılan kapı',
     vakaya:v=>({ad:v.name,nerede:v.where,yer:v.pos}), // yer ve eşya vakadan gelir
-    varis:{yer:[.04,16.35],bak:[0,1.35,14.4]},
     kur(h,once,vaka){
       h.kar=0;
       const kim=once.roller.find(r=>r.ad==='katil'),k=h.rol(kim.model,{ad:'katil',...kaldigi(once,'katil'),ton:kim.ton}),iz=vaka.iz;k.islak=true;tasiFener(h,k,-1);

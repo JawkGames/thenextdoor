@@ -1,6 +1,7 @@
 /* global __SURUM__ */
 import {ofisiCanlandir} from './ofisHava.js';
 import {sonDosya} from './koy-vakasi.js';
+import {kaynaklariAc} from './kaynaklar.js';
 // Oyunun kabuğu: ortak canvas'ı, arayüz katmanını, üst çubuğu, ana menüyü, zorluk seçimini ve ayarları kurar;
 // oyunun kendisini oyun-akisi.js yürütür.
 import {cv} from '../cizim/teknik/tuval.js';
@@ -191,6 +192,7 @@ export function kabukKur(){
       sahne,
       el('h1',{},el('img',{ozellik:{src:gorselYolu('arayuz/baslik'),alt:T.sayfa}}),el('span',{yazi:T.koy})),
       el('small',{sinif:'ofis-surum',yazi:typeof __SURUM__==='string'?__SURUM__:''}),
+      el('button',{sinif:'ofis-kaynak',yazi:'Kaynaklar',tik:()=>{ses('dugme');kaynaklariAc(kokEl);}}),
       globalThis.masaustu?.cik?el('button',{sinif:'ofis-cik',yazi:T.menu.cik,tik:async()=>{if(await onaySor(T.menu.cikSoru))globalThis.masaustu.cik();}}):null);
     if(document.fullscreenEnabled&&!globalThis.masaustu&&!globalThis.Capacitor?.isNativePlatform?.()){
       const tam=el('button',{sinif:'ofis-tam',ozellik:{'aria-label':T.ayar.tamEkran,title:T.ayar.tamEkran},tik:()=>tamEkranDegistir()});

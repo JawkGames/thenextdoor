@@ -13,8 +13,8 @@
 .gece3d .dur-kart{width:min(460px,90vw);padding:26px 28px;background:#14100ce8;border:1px solid #8a6c45;box-shadow:0 18px 48px #000000c8;display:flex;flex-direction:column;align-items:center;gap:14px}
 .gece3d .dur-kart small{letter-spacing:.22em;color:#bca27d;font-size:12px}
 .gece3d .dur-kart h2{font:normal 36px Georgia,serif;margin:0 0 6px;letter-spacing:.02em;color:#f5e7cc}
-.gece3d .dur-eylemler{display:flex;gap:12px;width:100%}
-.gece3d .dur-eylemler button{flex:1;background:#241c15;color:#efdfc3;border:1px solid #b89362;padding:12px 14px;font:16px Georgia,serif;cursor:pointer;transition:background .15s}
+.gece3d .dur-eylemler{display:flex;flex-wrap:wrap;gap:12px;width:100%}
+.gece3d .dur-eylemler button{flex:1 1 40%;background:#241c15;color:#efdfc3;border:1px solid #b89362;padding:12px 14px;font:16px Georgia,serif;cursor:pointer;transition:background .15s}
 .gece3d .dur-eylemler button:hover{background:#4b3724}
 .gece3d .grafik-kutu{width:100%;margin-top:8px;padding-top:16px;border-top:1px solid #58432b;display:flex;flex-direction:column;gap:12px}
 .gece3d .grafik-baslik{font-size:12px;letter-spacing:.2em;color:#c2a67d;text-align:center}
@@ -111,6 +111,7 @@
 .gece3d .izBant{position:absolute;left:0;right:0;height:7.4vh;background:#030508;transition:transform .7s cubic-bezier(.3,.7,.2,1)}
 .gece3d .izBant.ust{top:0}.gece3d .izBant.alt{bottom:0}
 .gece3d .izFilm.serbest .ust{transform:translateY(-100%)}.gece3d .izFilm.serbest .alt{transform:translateY(100%)}
+.gece3d .izKara{position:absolute;inset:0;background:#030508}
 .gece3d .izKul{background:#e9eef5;opacity:var(--perde,0)}
 .gece3d .izFoto{background:radial-gradient(ellipse at center,#1b120be8,#050302 78%);display:grid;place-items:center}
 .gece3d .izFoto[hidden]{display:none}

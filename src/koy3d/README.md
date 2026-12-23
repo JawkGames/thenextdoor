@@ -9,7 +9,7 @@ E ile etkileşime gir. J veya Tab ile defteri aç. Fare kilidi engellenirse sol 
 
 ## Eşyaların hafızası
 
-Yangın gecesi dokuz halkalı tek bir zincirdir. Bir eşya alınınca film o yerden başlar ve sonraki eşyanın düştüğü anda kesilir. Film bitince o kare donar; oyuncu fenerin ışığında karenin içinde durur, düşen eşyayı bulur ve gece kaldığı yerden sürer.
+Yangın gecesi dokuz halkalı tek bir zincirdir. Bir eşya alınınca film o yerden başlar ve sonraki eşyanın düştüğü anda kesilir. Film bitince ekran kararır, oyuncu filmi başlattığı yere döner. Eşyanın düşüşü yakın çekimle gösterilmez; oyuncu onu kendisi arar, bulunca gece kaldığı yerden sürer.
 
 | # | Saat | Eşya | Bulunduğu yer | El değiştiren |
 | --- | --- | --- | --- | --- |
@@ -25,8 +25,8 @@ Yangın gecesi dokuz halkalı tek bir zincirdir. Bir eşya alınınca film o yer
 
 - E ile eşyayı al. W A S D ile filmin içinde yürü, C ile kameraya dön, R ile bırak.
 - T ve Y basılıyken geri ve ileri sar. Boşluk durdurur. Fare kadrajı hafifçe çevirir.
-- Q ya da sağ tuş feneri geçmişe tutar: ışığın düştüğü yer 1936 olur. Karda ayak izleri, yanmamış ev ve son filmin donmuş karesi görünür. Sıradaki iz uzaktaysa fenerden kopan köz yönünü gösterir.
-- Bulunan bir eşyanın yerinde R o filmi yeniden açar. Dokuzu tamamlanınca B bütün geceyi baştan oynatır.
+- Q ya da sağ tuş feneri geçmişe tutar: ışığın düştüğü yer 1936 olur. Karda ayak izleri, ve yanmamış ev görünür, kişiler görünmez. Sıradaki iz uzaktaysa fenerden kopan köz yönünü gösterir.
+- R filmi son gittiği yerden açar: bırakıldıysa o andan, bittiyse son çekimlerinden. Daha eski bir eşyanın yerinde o filmi baştan oynatır. Dokuzu tamamlanınca B bütün geceyi baştan oynatır.
 
 İlerleme tarayıcıda `sarikuyu.hatira.v3.<vaka>` altında durur. Ana oyunun kaydına ve köydeki on iki delile dokunmaz. Ana oyunun sonuç ekranı son dosyanın tohumunu ve katilini kaydeder; bitmiş dosya yoksa köy bağımsız bir vaka açar. İlk sekiz halka köyün geçmişidir, dokuzuncunun yeri, eşyası ve kişisi vakadan gelir (`izler.js`).
 
@@ -34,7 +34,7 @@ Yangın gecesi dokuz halkalı tek bir zincirdir. Bir eşya alınınca film o yer
 
 | Dosya | İş |
 | --- | --- |
-| `../hatira.js` | Denetim: giriş dalgası, film, donma, çıkış, geçmişe tutulan fener |
+| `../hatira.js` | Denetim: giriş dalgası, film, dönüş, geçmişe tutulan fener |
 | `senaryo.js` `senaryoSon.js` | Dokuz halkanın kendisi: kim nereye yürür, ne el değiştirir, kamera nerede |
 | `arac.js` | Senaryonun ortak aletleri: fener, kapı yumruğu, yangın, damla, soluk |
 | `sahne.js` `rol.js` | Halka nesnesi ve kişinin adım listesi. Her kare yalnız zamana bağlıdır; geri sarınca da aynısı çıkar |
@@ -81,6 +81,8 @@ On iki delilin metni ve görseli `belgeler.js` içindedir. `evrak` alanı `evrak
 | `render.js` | İşlem hattı; kare süresi uzarsa çözünürlüğü kademe kademe indirir |
 
 ## Kaynaklar
+
+Oyuncunun gördüğü liste `src/arayuz/kaynaklar.js` içindedir; yeni hazır içerik eklenince orası da güncellenir.
 
 Aşağıdaki dokular Poly Haven tarafından CC0 kapsamında sunulur. Oyun için WebP biçimine dönüştürüldüler.
 

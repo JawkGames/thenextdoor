@@ -1,3 +1,4 @@
+import {kaynaklariAc} from '../arayuz/kaynaklar.js';
 import {saatSesi} from '../arayuz/ofisHava.js';
 import {parcaIzleri} from './eskime.js';
 import {hatiraKur} from './hatira.js';
@@ -32,6 +33,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
           <button type="button" data-eylem="devam">Devam et</button>
           <button type="button" data-eylem="vaka">Başka vaka</button>
           <button type="button" data-eylem="menu">Ana menü</button>
+          <button type="button" data-eylem="kaynaklar">Kaynaklar</button>
         </div>
         <div class="grafik-kutu">
           <div class="grafik-baslik">GÖRÜNTÜ KALİTESİ</div>
@@ -405,6 +407,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
       alternate.hidden=!baskaVaka;
       if(baskaVaka)listen(alternate,'click',()=>baskaVaka(memory.alternative()));
       listen(exit,'click',cikis);
+      listen(root.querySelector('[data-eylem="kaynaklar"]'),'click',()=>kaynaklariAc(root));
       listen(window,'blur',stop);
 
       for(const b of presetBtns){

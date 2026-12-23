@@ -10,7 +10,7 @@ const V=T.Vector3,Q=T.Quaternion,e=new T.Euler(0,0,0,'YXZ'),q=new Q(),v=new V(),
 
 export class Halka{
   constructor(sahne,id){
-    this.s=sahne;this.id=id;this.roller=[];this.sozler=[];this.sesler=[];this.kameralar=[];this.esyalar=[];this.bulut=[];this.her=[];this.etiketler=[];this.devirler=[];this.nefesler=[];this.lekeler=[];this.vurgular=[];this.kapilar={};this.isik=null;this.sure=0;
+    this.s=sahne;this.id=id;this.roller=[];this.sozler=[];this.sesler=[];this.kameralar=[];this.esyalar=[];this.bulut=[];this.her=[];this.etiketler=[];this.devirler=[];this.nefesler=[];this.lekeler=[];this.kapilar={};this.isik=null;this.sure=0;
   }
   rol(kim,o){
     const {ad=kim,...k}=o,r=new Rol(this.s.kadro.h,ad,k);r.ad=ad;r.model=kim;r.ton=o.ton;this.roller.push(r);return r;
@@ -22,7 +22,6 @@ export class Halka{
   /** Zincirin düğümü: bir şey el değiştirir. */
   devir(t,kimden,kime,ne,yer){this.devirler.push({t,kimden,kime,ne,yer});return this;}
   /** Delil ışıması: küçük bir nesne düşerken göz onu bulsun. yer: [x,y,z] ya da (t,s)=>Vector3 */
-  vurgu(t0,t1,yer,boy=.16){this.vurgular.push({t0,t1,yer,boy});return this;}
   kapi(ad,f){this.kapilar[ad]=f;return this;}
   surekli(f){this.her.push(f);return this;}
   /** nesne: tür adı. yol: [[t,yer işlevi],...] ; ilk andan önce görünmez. */
@@ -89,7 +88,7 @@ export const yanimda=(rol,{ileri=.25,yan=.28,yuk=1,sal=0})=>(t,s)=>{
 };
 
 export function sahneKur({grup,kadro,atolye,golge}){
-  const beden=new Map(),esya=new Map(),yerler=new Map(),acikta=new Set();let etkin=null;
+  const beden=new Map(),esya=new Map(),yerler=new Map();let etkin=null;
   const bedenAl=r=>{
     if(!beden.has(r.ad)){
       const b=kadro.kur(r.model,{olcek:r.olcek,ton:r.ton});grup.add(b.kok);b.kok.visible=false;
@@ -146,13 +145,6 @@ export function sahneKur({grup,kadro,atolye,golge}){
     },
     esya:esyaAl,
     /** Donmuş karede yalnız ışığın değdiği kişi ve eşya çizilir. Dönen: görünen kişi sayısı. */
-    sinirla(x,z,R){
-      let k=0;const d=o=>Math.hypot(o.x-x,o.z-z);
-      for(const b of beden.values()){const v=b.u.uVar.value>.002&&acikta.has(b.kok)&&d(b.kok.position)<R+.8;b.kok.visible=v;for(const a of b.aglar)a.userData.golge.visible=v;k+=v;}
-      for(const n of esya.values())n.visible=acikta.has(n)&&d(n.position)<R+.1;
-      return k;
-    },
-    dondur(){acikta.clear();for(const b of beden.values())if(b.kok.visible)acikta.add(b.kok);for(const n of esya.values())if(n.visible)acikta.add(n);},
     kapat(){s.sec(null);},
     yakin(p,r=20){let k=0;for(const b of beden.values())if(b.kok.visible&&b.kok.position.distanceTo(p)<r)k++;return k;},
     temizle(){for(const b of beden.values())for(const a of b.aglar)a.skeleton.dispose();}
