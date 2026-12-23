@@ -67,7 +67,7 @@ export function telgrafOkunusu(tg){
   return l;
 }
 
-export function oyunAkisiKur({koySevinci=null,kokEl,katman,yonetici,sahneKur,karart,ses,ortam,onaySor,ustYaz,ustDugmeler,defterDugme,defterKok,menuyeDon,koy,ayarlar}){
+export function oyunAkisiKur({koyGecesi=null,kokEl,katman,yonetici,sahneKur,karart,ses,ortam,onaySor,ustYaz,ustDugmeler,defterDugme,defterKok,menuyeDon,koy,ayarlar}){
   let d=null, ui=null, foto=null, fotoModul=null;
   const ids=Object.keys(koy.kisiler).sort();
   const dugme=(yazi,tik,sinif='')=>el('button',{sinif:'dugme '+sinif,yazi,tik:()=>{ses('dugme'); tik();}});
@@ -398,14 +398,17 @@ export function oyunAkisiKur({koySevinci=null,kokEl,katman,yonetici,sahneKur,kar
       el('p',{sinif:'liste-baslik',yazi:T.son.liste}),
       el('div',{sinif:'kurban-listesi'},...sira.slice(0,7).map(k=>el('span',{sinif:oluMu(d,k)?'olu':kurtulduMu(d,k)?'kurtuldu':'',yazi:ad(k)}))),
     ],{karart:.8,sinif:'son-itiraf',okuma:[parcala(T.son.yangin)]}));
-    // 4) kazanılan dava: sayım, ardından köyün sevinci 3D. Kaybedilen dava: pencerede öfkeli kalabalık, ardından sayım
+    // 4) o gece 3D: kazanılan davada sayımın ardından köyün sevinci, kaybedilende öfkeli kalabalık ve sonra sayım. 3D yoksa çizim pencere
     const sayim=son=>()=>kagitBolum([el('h2',{yazi:m.baslik}),
       el('p',{yazi:doldur(T.son.sayim,{kurtulan:(d.kurtulanlar||[]).length,olen:d.olenler.length,gun:b.gun})})],{karart:.7,son});
-    const sevinc3d=b.kazandi&&koySevinci;
-    if(sevinc3d){
-      import('../koy3d/index.js').catch(()=>{}); // kâğıtlar okunurken kod insin
-      bolumler.push(sayim(false),()=>{okuyucuSus();ortam('yok',{gecis:1});katman.replaceChildren();koySevinci({mahkum:katil,olenler:d.olenler.map(o=>o.kisi),gun:b.gun},()=>{bolumler.push(sayim(true));pencereBolum(true);});});
-    }else bolumler.push(()=>pencereBolum(b.kazandi),sayim(true));
+    if(koyGecesi) import('../koy3d/index.js').catch(()=>{}); // kâğıtlar okunurken kod insin
+    const gece=secenek=>()=>{
+      okuyucuSus(); ortam('yok',{gecis:1}); katman.replaceChildren();
+      koyGecesi({kazandi:b.kazandi,neden:b.neden,katil,secilen:b.secilen,olenler:d.olenler.map(o=>o.kisi),gun:b.gun},secenek);
+    };
+    if(!koyGecesi) bolumler.push(()=>pencereBolum(b.kazandi),sayim(true));
+    else if(b.kazandi) bolumler.push(sayim(false),gece({olmazsa(){bolumler.push(sayim(true)); pencereBolum(true);}}));
+    else bolumler.push(gece({bitince:()=>ilerle(),olmazsa:()=>pencereBolum(false)}),sayim(true));
     let i=1;
     const ilerle=()=>{ const f=bolumler[i++]; if(f) karart(()=>f()); };
     function kagitBolum(icerik,{karart:kr=.7,sinif='',son=false,okuma=null}={}){

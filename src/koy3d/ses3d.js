@@ -240,6 +240,31 @@ export function alkisDongusu(sr,r,{sure=4,kisi=26}={}){
   return b;
 }
 
+/**
+ * Bağıran kalabalık: her kişi rastgele aralıklarla tek bir açık heceyi haykırır. Gırtlak vuruşu üç rezonanstan geçer, hece sonunda perde düşer.
+ * Düşük örnekleme hızında üretilir; uğultuda tiz aranmaz.
+ */
+export function ofkeDongusu(sr,r,{sure=6,kisi=20}={}){
+  const n=Math.round(sr*sure),b=new Float32Array(n),HECE=[[720,1180,2500],[640,1020,2450],[480,900,2400],[560,1650,2500],[400,780,2300]];
+  for(let k=0;k<kisi;k++){
+    const kadin=r()<.28,f0=(kadin?235:128)*(.86+.3*r()),guc=.3+.7*r()*r(),boy=kadin?1.14:1;let i0=Math.floor(r()*n*.12);
+    while(i0<n){
+      const d=Math.round(sr*(.16+.42*r())),h=HECE[Math.floor(r()*HECE.length)],tepe=1.15+.35*r();
+      const R=h.map((f,i)=>{const w=2*Math.PI*f*boy/sr,q=Math.exp(-Math.PI*[95,120,190][i]/sr);return {c:2*q*Math.cos(w),d:q*q,g:(1-q)*[1,.8,.45][i],a:0,b:0};});
+      let faz=0;
+      for(let i=0;i<d;i++){
+        const u=i/d,z=Math.min(1,u*9)*Math.min(1,(1-u)*3.2);faz+=f0*(1+(tepe-1)*Math.sin(Math.PI*Math.min(1,u*1.35)))*(1+.02*Math.sin(i*.004+k))/sr;if(faz>=1)faz-=1;
+        const x=(1-2*faz)*.8+(r()*2-1)*.35;let y=0; // hırıltı
+        for(const q of R){const v=x*q.g+q.c*q.a-q.d*q.b;q.b=q.a;q.a=v;y+=v;}
+        b[(i0+i)%n]+=y*z*guc;
+      }
+      i0+=d+Math.round(sr*(.05+.75*r()*r()));
+    }
+  }
+  let en=1e-6;for(const v of b)en=Math.max(en,Math.abs(v));for(let i=0;i<n;i++)b[i]=Math.tanh(b[i]*1.6/en)*.8;
+  return b;
+}
+
 export function ses3dKur({settingsKey='7d7k-ayar'}={}){
   const AC=globalThis.AudioContext??globalThis.webkitAudioContext;
   if(!AC){
@@ -417,6 +442,16 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     amb={halkGain,motorGain,motorOsc,padGain,rainHp,rainLp,rainGain,windBp,windGain,stoveGain,srcs:[halkSrc,ugultu,rainSrc,windSrc,windLfo,stoveSrc,padLfo,motorNoise,motorLfo,...motorOsc,...padlar]};
   }
 
+  /** Öfkeli kalabalık yalnız kaybedilen gecede duyulur; ilk istendiğinde üretilir. */
+  function ofkeKur(){
+    if(amb.ofkeGain)return;
+    const g=amb.ofkeGain=ctx.createGain(),hiz=16000;g.gain.value=.0001;g.connect(dryBus);g.connect(wetSend);
+    const b=ctx.createBuffer(2,hiz*6,hiz);const v=ofkeDongusu(hiz,r,{kisi:12}),p=Math.round(hiz*2.3),d=new Float32Array(v.length);d.set(v.subarray(p));d.set(v.subarray(0,p),v.length-p); // iki kulak aynı kalabalığı kaydırılmış duyar: tek üretim yeter
+    b.copyToChannel(v,0);b.copyToChannel(d,1);
+    const s=ctx.createBufferSource(),u=ctx.createBufferSource(),f=ctx.createBiquadFilter(),k=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g);s.start();
+    u.buffer=bufs.brown;u.loop=true;u.playbackRate.value=1.3;f.type='bandpass';f.frequency.value=330;f.Q.value=.7;k.gain.value=.9;u.connect(f);f.connect(k);k.connect(g);u.start();amb.srcs.push(s,u);
+  }
+
   function etkinlestir(){
     if(disposed)return;
     setupGraph();
@@ -528,6 +563,12 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
       aniSesi['kapi-omuz'](t);spawnNoise(bufs.pink,t,.32,'bandpass',1900,420,.9,.62,.5,.002);
       for(let i=0;i<12;i++)spawnNoise(bufs.pink,t+.05+rs(0,.55),.04,'bandpass',rs(800,2800),600,2.4,rs(.12,.32),.4,.002);spawnTone('sine',t,58,28,.9,.55,180,.6,.01);
     },
+    'cam-kir'(t){
+      spawnNoise(bufs.pink,t,.05,'bandpass',1500,900,.9,.8,.4,.001);spawnNoise(bufs.pink,t,.42,'highpass',4200,2600,.8,.55,.5,.001);spawnTone('sine',t,170,80,.12,.4,500,.4,.002);
+      for(let i=0;i<34;i++){const s=t+.02+rs(0,1.15)*rs(0,1),f=rs(2300,7600);spawnTone('sine',s,f,f*.985,rs(.05,.26),rs(.015,.06),11000,.55,.001);}
+    },
+    'tas-vur'(t){spawnNoise(bufs.pink,t,.05,'bandpass',1250,600,1.4,.6,.5,.001);spawnTone('triangle',t,310,170,.06,.28,1400,.45,.001);for(let i=0;i<5;i++)spawnNoise(bufs.pink,t+.09+rs(0,.4),.03,'bandpass',rs(900,2400),700,2.4,rs(.04,.12),.4,.001);},
+    'tas-dus'(t){for(const [d,g] of [[0,1],[.17,.5],[.27,.28]]){spawnTone('sine',t+d,150,72,.10,.42*g,480,.35,.002);spawnNoise(bufs.brown,t+d,.07,'bandpass',520,260,1.1,.4*g,.35,.002);}},
     'kapak-kis'(t){for(let i=0;i<4;i++)spawnNoise(bufs.pink,t+i*.055,.03,'bandpass',2100-i*180,1600,4,.12,.3,.002);spawnNoise(bufs.brown,t+.26,.5,'bandpass',300,120,.9,.20,.3,.06);},
     zar(t){spawnTone('triangle',t,rs(1500,2100),1100,.028,.14,4200,.35,.001);spawnNoise(bufs.pink,t,.02,'bandpass',3000,2200,2,.24,.3,.001);},
     buz(t){spawnNoise(bufs.pink,t,.16,'highpass',2600,1500,.8,.36,.5,.001);for(let i=0;i<6;i++){const f=rs(1900,5200);spawnTone('sine',t+rs(0,.09),f,f*.96,.22,.035,9000,.7,.001);}spawnTone('sine',t,150,70,.16,.34,420,.4,.003);},
@@ -707,6 +748,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     tipi=0,
     motor=0,
     halk=0,
+    ofke=0,
     doorOpen=true,
     indoorFactor=0.5,
     dt=0.016
@@ -731,6 +773,8 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     amb.stoveGain.gain.setTargetAtTime(Math.max(0.0001,targetStove),now,0.30);
     amb.windBp.frequency.setTargetAtTime(gecmis?290+190*tipi:195,now,0.5);
     amb.halkGain.gain.setTargetAtTime(Math.max(.0001,.30*halk),now,.5);
+    if(ofke>0)ofkeKur();
+    amb.ofkeGain?.gain.setTargetAtTime(Math.max(.0001,.42*ofke),now,.14);
     amb.motorGain.gain.setTargetAtTime(Math.max(0.0001,.17*motor),now,.35);amb.motorOsc.forEach((o,i)=>o.frequency.setTargetAtTime([27,54.4,81][i]*(.62+.42*motor),now,.5));
     amb.padGain.gain.setTargetAtTime(Math.max(0.0001,.062*film),now,film?1.4:.7);
 

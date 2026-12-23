@@ -16,6 +16,7 @@ const dosya=import.meta.glob('./kisi/*.glb',{eager:true,query:'?url',import:'def
 function aniIsigi(m,u){
   // Kar omuza ve şapkaya oturur; saça ve yüze değil
   m.defines={...m.defines,[m.name==='govde'||m.name==='aks'?'GECMIS_KISI':'GECMIS_YOK']:'',...(m.name==='kil'&&{GECMIS_SAC:''})};
+  if(m.name==='kil')m.userData.ozelNormal=true; // etkisiz normal haritası, saç kartının düzeltilmiş yönünü geri çevirirdi
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u);
     s.fragmentShader='uniform float uVar,uTon,uNur;uniform vec3 uKenar;\n'+s.fragmentShader

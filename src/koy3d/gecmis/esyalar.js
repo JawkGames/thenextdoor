@@ -194,6 +194,21 @@ export function esyaAtolyesi(lib,{fener,saat}){
       g.boru([[.038,.012,.012],[.064,.018,-.010],[.072,.014,-.040]],.0112,d,10,9);g.koy(new T.SphereGeometry(.0112,10,8),d,.072,.014,-.040);
       g.koy(new T.CylinderGeometry(.046,.052,.055,20,1,true),M('kemer',{color:0xc08a5e,side:T.DoubleSide}),0,.014,.072,pi/2).scale.set(1,1,.34);return bitir(g);
     },
+    // Öfkeli kalabalığın elindekiler. Sıfır noktası tutulan yer; sap +y'ye uzanır.
+    sopa(){
+      const g=grup(),k=M('kirisAhsap');g.koy(new T.LatheGeometry(V2([[0,-.17],[.017,-.168],[.019,-.10],[.018,.1],[.022,.38],[.027,.62],[.024,.70],[0,.715]]),11),k).rotation.z=.03;
+      for(const [y,a] of [[.24,.6],[.44,2.9],[.56,4.6]])g.koy(new T.SphereGeometry(.013,9,7),k,.021*Math.sin(a),y,.021*Math.cos(a)).scale.set(1,1.5,1);return bitir(g);
+    },
+    dirgen(){ // üç çatallı ot dirgeni
+      const g=grup(),d=M('pasliDemir');g.boru([[.006,-1.05,0],[-.004,-.5,.004],[.004,0,0],[0,.62,0]],.0155,M('citAhsap'),26,9);
+      g.koy(new T.CylinderGeometry(.013,.020,.15,12),d,0,.63,0);
+      for(const k of [-1,0,1])g.boru([[0,.68,0],[k*.055,.72,.004],[k*.088,.80,.016],[k*.092,.94,.030],[k*.086,1.07,.022]],.0062,d,20,7);return bitir(g);
+    },
+    tas(){ // avuca sığan moloz
+      const g=grup(),b=new T.IcosahedronGeometry(.044,3),p=b.attributes.position;
+      for(let i=0;i<p.count;i++){const x=p.getX(i)/.044,y=p.getY(i)/.044,z=p.getZ(i)/.044,k=1+.16*Math.sin(x*3.1+1)*Math.cos(y*2.7)+.10*Math.sin(z*5.3+x*2)+.04*Math.sin(x*11+y*9);p.setXYZ(i,p.getX(i)*k*1.15,p.getY(i)*k*.86,p.getZ(i)*k);}
+      b.computeVertexNormals();g.koy(b,M('kesmeTas'));return bitir(g);
+    },
     zar(){return zarYap(6);},
     zarBir(){return zarYap(1);},
     mum(){

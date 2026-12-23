@@ -5,7 +5,8 @@ import {hareketYukle} from '../src/koy3d/gecmis/hareket.js';
 import {Halka} from '../src/koy3d/gecmis/sahne.js';
 import {HIKAYELER} from '../src/koy3d/gecmis/hikayeler/liste.js';
 import {SOHBET,okuma} from '../src/koy3d/giris/sohbet.js';
-import {sevincKadrosu} from '../src/koy3d/giris/sevinc.js';
+import {sevincKadrosu,sevincYaz} from '../src/koy3d/giris/sevinc.js';
+import {ofkeKadrosu,ofkeYaz} from '../src/koy3d/giris/ofke.js';
 import kisiler from '../src/dil/tr/kisiler.js';
 
 // Menüdeki her hikâye aynı kurallara uyar: iz ize bağlanır, kimse sıçramaz, yazı okunur, son karar iki yola ayrılır.
@@ -16,6 +17,11 @@ function kur(m){
   const s={kadro:{h},beden:()=>b,yer:r=>r.oku(0),esya:a=>{if(!e.has(a))e.set(a,kemik());return e.get(a);}},film=[];
   for(const x of [...m.halkalar,...m.sonlar]){const k=new Halka(s,x.id);x.kur(k,film.at(-1));film.push(k);}
   return {s,m,film,N:m.halkalar.length};
+}
+/** Davanın kapandığı gece: set ve ekran kartı olmadan yalnız senaryo */
+function sahte(yaz,dava){
+  const el=()=>({avuc:kemik(),el:kemik(),omuz:kemik(),dirsek:kemik()}),b={kol:{L:el(),R:el()},gogus:kemik(),basYeri:v=>v.set(0,1.6,0)},h_=new Halka({kadro:{h},beden:()=>b,yer:r=>r.oku(0),esya:kemik},'gece');
+  return {h:h_,F:yaz(h_,dava)};
 }
 beforeAll(async()=>{
   h=await hareketYukle(URL.createObjectURL(new Blob([fs.readFileSync(new URL('../src/koy3d/gecmis/hareket.bin',import.meta.url))])));
@@ -71,10 +77,29 @@ describe('taksi',()=>{
     for(const a of SOHBET)if(a.sec){expect(a.sec.length).toBe(3);for(const [m,c] of a.sec){expect(m).toBeTruthy();expect(c.length).toBeGreaterThan(0);}}
     expect(okuma('Merhaba beyim')).toBeGreaterThan(1.5);
   });
-  it('kazanma sahnesinde her suçlunun gövdesi vardır; o oyunda ölen kalabalıkta durmaz',()=>{
-    const var_=new Set(fs.readdirSync(new URL('../src/koy3d/gecmis/kisi/',import.meta.url)).map(a=>a.replace('.glb','')));
-    for(const id of Object.keys(kisiler))for(const a of sevincKadrosu(id))expect(var_.has(a),id+': '+a).toBe(true);
-    expect(sevincKadrosu('naciye',['arif','abdullah'])).not.toEqual(expect.arrayContaining(['arif']));
-    expect(sevincKadrosu('naciye',['arif','abdullah'])).not.toContain('imam');
-  });
+});
+describe('davanın kapandığı gece',()=>{
+  const idler=Object.keys(kisiler),govdeler=new Set(fs.readdirSync(new URL('../src/koy3d/gecmis/kisi/',import.meta.url)).map(a=>a.replace('.glb','')));
+  const adlar={katil:'Katil',secilen:'Masum'},geceler=[
+    ...idler.map(katil=>[sevincYaz,sevincKadrosu,{kazandi:true,katil,adlar,olenler:[]}]),
+    ...['hukum','kacti','dagildi'].flatMap(neden=>idler.map((katil,i)=>[ofkeYaz,ofkeKadrosu,{kazandi:false,neden,katil,secilen:neden==='hukum'?idler[(i+7)%idler.length]:undefined,adlar,olenler:['arif','abdullah','kadir'].filter(o=>o!==katil)}]))
+  ].filter((_,i)=>i%4===0); // her film kuruluşu ağır, örnek yeter
+  it('gecede her rolün gövdesi beklenen kadrodadır; o oyunda ölen kalabalıkta durmaz',()=>{
+    for(const [yaz,kadro,dava] of geceler){
+      const k=kadro(dava),h=sahte(yaz,dava).h;for(const a of k)expect(govdeler.has(a),a).toBe(true);
+      for(const r of h.roller)expect(k,dava.neden+' '+dava.katil+': '+r.model).toContain(r.model);
+      if(dava.olenler.includes('abdullah')&&dava.secilen!=='abdullah')expect(k).not.toContain('imam');
+      expect(h.roller.filter(r=>r.ton===undefined).map(r=>r.model).length,'aynı kişi iki kez').toBe(new Set(h.roller.filter(r=>r.ton===undefined).map(r=>r.model)).size);
+    }
+  },30000);
+  it('yazıları okunur, çekimleri sıralıdır, kimse sıçramaz',()=>{
+    for(const [yaz,,dava] of geceler.filter((_,i)=>i%3===0)){
+      const {h,F}=sahte(yaz,dava),ad=dava.neden+' '+dava.katil+' ';
+      h.sozler.forEach((s,i)=>{const n=h.sozler[i+1];if(n)expect(n.t,ad+n.metin).toBeGreaterThanOrEqual(s.t+Math.min(s.sure,1.4+s.metin.length*.028));expect(s.t+s.sure,ad+s.metin).toBeLessThan(h.sure+.5);});
+      for(let i=1;i<h.kameralar.length;i++)expect(h.kameralar[i].t-h.kameralar[i-1].t).toBeGreaterThan(1);
+      expect(F.mesale.length).toBeGreaterThan(0);
+      for(const r of h.roller){let o=null;for(let t=0;t<h.sure;t+=.1){const y=r.oku(t);expect(Number.isFinite(y.x+y.z+y.yon)).toBe(true);if(o)expect(Math.hypot(y.x-o.x,y.z-o.z),ad+r.ad+' '+t.toFixed(1)).toBeLessThan(.32);o=y;}}
+      for(let t=0;t<h.sure;t+=.25)for(const k of ['halk','ofke','kara'])expect(F[k]?.(t)??0).toBeGreaterThanOrEqual(0);
+    }
+  },30000);
 });

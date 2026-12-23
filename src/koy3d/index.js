@@ -24,9 +24,10 @@ import './koy.css';
 
 /**
  * hikaye: hikayeYukle'nin döndürdüğü nesne. bastan: kayıt silinir, girişten başlanır.
- * mahkum, olenler, gun: masadaki oyunun sonucu (yoksa hikâyenin suçlusu, yedinci gün). yalnizSevinc: kazanma sahnesi oynar ve sevincBitti() çağrılır; köy yüklenmez.
+ * dava: masadaki oyunun sonucu {kazandi, neden, katil, secilen, olenler, gun}; verilmezse hikâyenin suçlusu yedinci gün bulunmuştur.
+ * yalnizGece: yalnız davanın kapandığı gece oynar (sevinç ya da öfke), geceBitti() çağrılır; köy yüklenmez.
  */
-export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,mahkum=hikaye.mahkum,olenler=[],gun=7,yalnizSevinc=false,sevincBitti=()=>{},ortam=()=>{}}){
+export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,dava={kazandi:true,katil:hikaye.mahkum},yalnizGece=false,geceBitti=()=>{},ortam=()=>{}}){
   let cfg=ayarlariOku();
   yasam.sifirla();
 
@@ -165,7 +166,8 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,mahkum=hik
   const memory=hatiraKur({hikaye,bastan,scene,camera,root,world,keys,ses:oyunSes,lib:dokuLib,lamp,uniforms,pipeline});
   const hazirlayici=hazirlayiciKur({renderer:pipeline.renderer,scene,camera,hedef:pipeline.hedef,kademe,dokular:loader}),{hazirla}=hazirlayici;
   // Hiçbir iz bulunmadıysa hikâye kazanılan geceyle başlar; yarım kaldıysa doğrudan köyde
-  let giris=yalnizSevinc||memory.bulunan===0?girisKur({scene,camera,root,world,lib:dokuLib,loader,lamp,uniforms,ses:oyunSes,memory,hikaye,hazirla,kademe,mahkum,olenler,gun,mahkumAd:kisiler[mahkum]?.lakap||kisiler[mahkum]?.ad||'',yalniz:yalnizSevinc,bitince:()=>sevincBitti()}):null;
+  const adi=id=>kisiler[id]?.lakap||kisiler[id]?.ad||'';
+  let giris=yalnizGece||memory.bulunan===0?girisKur({scene,camera,root,world,lib:dokuLib,loader,lamp,uniforms,ses:oyunSes,memory,hikaye,hazirla,kademe,dava:{olenler:[],gun:7,...dava,adlar:{katil:adi(dava.katil),secilen:adi(dava.secilen)}},yalniz:yalnizGece,bitince:()=>geceBitti()}):null;
   if(giris){world.indoorBoxes.push({ic:true,yuk:4,minX:295,maxX:305,minZ:-4,maxZ:4});giris.kutu={yuk:1.7,minX:0,maxX:0,minZ:0,maxZ:0};world.indoorBoxes.push(giris.kutu);}
 
   async function koyuYukle(ilerle){
@@ -180,7 +182,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,mahkum=hik
   async function yukle(){
     if(giris){
       await giris.ilk(v=>gecis?.ilerle(v));hazirOl();
-      if(yalnizSevinc)return;
+      if(yalnizGece)return;
       await giris.arka();await koyuYukle(v=>{if(giris)giris.yakin=v;});
     }else{
       await hazirla(lamp.scene,{sahne:lamp.scene,bak:lamp.camera,paralel:4});
@@ -340,6 +342,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,mahkum=hik
       inside:room||oturan||memory.icMekan,
       motor:giris?.motor??0,
       halk:giris?.halk??0,
+      ofke:giris?.ofke??0,
       inBakkal:zone.id==='bakkal'||zone.id==='kahve',
       fire:memory.heat,
       inYanik:zone.id==='yanik'&&!gecmis,

@@ -5,6 +5,7 @@ import {taksiKur} from './taksi.js';
 import {ofisimizKur} from './ofisimiz.js';
 import {SOHBET,SOFOR,okuma} from './sohbet.js';
 import {sevincKur,sevincKadrosu} from './sevinc.js';
+import {ofkeKur,ofkeKadrosu} from './ofke.js';
 import './giris.css';
 
 // Köyden önce: davanın kazanıldığı gece, iki yıl sonra kendi ofisimiz, mektup ve fener; sonra yağmurda taksi.
@@ -13,15 +14,15 @@ const V=T.Vector3,kis=(v,a,b)=>Math.min(b,Math.max(a,v)),yum=(a,b,t)=>{const u=k
 const INIS=[21.6,-.75],VARIS_ARABA=[25.4,.62]; // köyün doğu yolunda indiğimiz yer
 const kac=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
 
-/** mahkum/mahkumAd: masadaki oyunda bulunan suçlu. yalniz: sevinç biter bitmez bitince() çağrılır, hikâyeye geçilmez. */
-export function girisKur({scene,camera,root,world,lib,loader,lamp,uniforms,ses,memory,hikaye,hazirla,kademe,mahkum,mahkumAd,olenler=[],gun=7,yalniz=false,bitince=()=>{}}){
+/** dava: {kazandi, neden, katil, secilen, adlar, olenler, gun}; ilk film ona göre sevinç ya da öfkedir. yalniz: film biter bitmez bitince() çağrılır, hikâyeye geçilmez. */
+export function girisKur({scene,camera,root,world,lib,loader,lamp,uniforms,ses,memory,hikaye,hazirla,kademe,dava,yalniz=false,bitince=()=>{}}){
   const k=document.createElement('div');k.className='gr';k.innerHTML=`
     <div class="grKara"><b></b><span></span><i></i></div>
     <div class="grMektup" hidden></div>
     <div class="grSoz"><b></b><p></p></div><div class="grSec" hidden></div><div class="grTus" hidden></div>`;
   root.append(k);
   const q=s=>k.querySelector(s),kara=q('.grKara'),[kb,ks,ki]=kara.children,mek=q('.grMektup'),soz=q('.grSoz'),sec=q('.grSec'),tusE=q('.grTus');
-  const {nefes}=kademe,{spot}=world;let sevinc=null,ofis=null,taksi=null,yakin=0,gecilsin=false; // yakin: köyün yüklenen payı
+  const {nefes}=kademe,{spot}=world;let gece=null,ofis=null,taksi=null,yakin=0,gecilsin=false; // yakin: köyün yüklenen payı
   let durum='bekle',gecen=0,mektupAcik=false,okundu=false,karaG=1,karaHedef=1,karaHiz=1.2,yaw=0,pitch=-.2,el=0,fenerG=0,fenerHedef=0,buyudu=0,bitti=false,etkin=null;
   const bas={yaw:0,pitch:-.36},goz=new V(),e=new T.Euler(0,0,0,'YXZ'),yon=new V(),v=new V();
   const yazKara=(a,b,c='')=>{kb.textContent=a;ks.textContent=b;ki.textContent=c;};
@@ -49,16 +50,16 @@ export function girisKur({scene,camera,root,world,lib,loader,lamp,uniforms,ses,m
     camera.fov=64;camera.updateProjectionMatrix();yaw=.10;pitch=-.03;el=0;fenerG=fenerHedef=0;
   }
   function ikiYil(){
-    sevinc?.temizle();sevinc=null;world.sky.visible=false;soz.style.opacity=0;altS=0;
+    gece?.temizle();gece=null;world.sky.visible=false;soz.style.opacity=0;altS=0;
     if(yalniz){durum='son';bitti=true;bitince();return;}
     yazKara('2 YIL SONRA','Sarıkuyu dosyası kapandı. Katil hapiste.','');karaG=karaHedef=1;gec('yukle');
   }
 
   // --- Yükleme: her sahne bir öncekinin arkasında hazırlanır ---
   async function ilk(ilerle){
-    await Promise.all([memory.kadro.yukle(sevincKadrosu(mahkum,olenler),{nefes,ilerle:v=>ilerle(.3*v)}),memory.atolye.modelYukle()]);
-    sevinc=await sevincKur({nefes,scene,lib,uniforms,havuz:world.havuz,atolye:memory.atolye,kadro:memory.kadro,golge:memory.golge,camera,mahkum,mahkumAd,olenler,gun,ses,soyle});ilerle(.45);
-    await hazirla(sevinc.kok,{paralel:4,ilerle:v=>ilerle(.45+.55*v)});sevinc.kok.visible=true;gec('sevinc');karaG=1;karaHedef=1;
+    await Promise.all([memory.kadro.yukle((dava.kazandi?sevincKadrosu:ofkeKadrosu)(dava),{nefes,ilerle:v=>ilerle(.3*v)}),memory.atolye.modelYukle()]);
+    gece=await (dava.kazandi?sevincKur:ofkeKur)({nefes,scene,lib,uniforms,havuz:world.havuz,atolye:memory.atolye,kadro:memory.kadro,golge:memory.golge,camera,dava,ses,soyle});ilerle(.45);
+    await hazirla(gece.kok,{paralel:4,ilerle:v=>ilerle(.45+.55*v)});gece.kok.visible=true;gec('gece');karaG=1;karaHedef=1;
   }
   async function arka(){
     if(yalniz)return;
@@ -97,11 +98,11 @@ world.officeCtrl.spotAl();
 
   return {
     ilk,arka,
-    get ofis(){return ofis;},get taksi(){return taksi;},get sevinc(){return sevinc;},
+    get ofis(){return ofis;},get taksi(){return taksi;},get gece(){return gece;},
     set yakin(v){yakin=v;},
-    get halk(){return sevinc?sevinc.halk:0;},
+    get halk(){return gece?.halk??0;},get ofke(){return gece?.ofke??0;},
     /** Kareden önce: kişilerin ay gölgesi */
-    onceCiz(renderer){sevinc?.golgeCiz(renderer);},
+    onceCiz(renderer){gece?.golgeCiz(renderer);},
     get durum(){return durum;},get aktif(){return !bitti;},
     /** Oyuncu köyde yürüyor ama araba henüz uzaklaşıyor */
     get ugurla(){return giden>=0;},
@@ -119,7 +120,7 @@ world.officeCtrl.spotAl();
       }
       if(durum==='taksi'&&secim){const i=['Digit1','Digit2','Digit3'].indexOf(kod),n=['Numpad1','Numpad2','Numpad3'].indexOf(kod);if(Math.max(i,n)>=0)sectim(Math.max(i,n));}
       if(durum==='taksi'&&kod==='Enter')gecilsin=true;
-      if(durum==='sevinc'&&kod==='Enter'&&sevinc.t>1)ikiYil();
+      if(durum==='gece'&&kod==='Enter'&&gece.t>1)ikiYil();
       return true;
     },
     bakis(dx,dy){if(durum==='ofis'||durum==='taksi'){yaw=kis(yaw-dx*.0021,durum==='taksi'?-1.75:-1.55,durum==='taksi'?2.35:1.55);pitch=kis(pitch-dy*.0021,-.95,.62);}},
@@ -131,9 +132,9 @@ world.officeCtrl.spotAl();
         if(giden>7){giden=-1;temizle();}
       }
       if(bitti){k.style.setProperty('--kara',(karaG=Math.max(0,karaG-dt*.7)).toFixed(3));return;}
-      if(durum==='sevinc'){
-        sevinc.update(dt);karaG=karaHedef=sevinc.kara;
-        if(sevinc.bitti)ikiYil();
+      if(durum==='gece'){
+        gece.update(dt);karaG=karaHedef=gece.kara;
+        if(gece.bitti)ikiYil();
         if(durum==='son')return;
       }
       if(durum==='yukle'&&gecen>3.6&&ofis?.hazir){ofiseGir();gec('ofis');karaHedef=0;}
@@ -167,14 +168,14 @@ world.officeCtrl.spotAl();
         camera.getWorldDirection(yon);let en=.90;for(const i of isler)if(i.olur()){v.copy(i.yer).sub(camera.position).normalize();const d=v.dot(yon)+(i.uzak?0:.0);if(d>en){en=d;etkin=i;}}
       }
       const f=durum==='ofis'&&!etkin&&ofis.fenerAlindi&&el>.9&&!mektupAcik?(fenerHedef?'<kbd>F</kbd>Işığı küçült':buyudu>1?'<kbd>E</kbd>Palto kapının yanında':'<kbd>F</kbd>Işığı büyüt'):'';
-      const m=etkin?`<kbd>E</kbd>${kac(etkin.ad)}`:f||(durum==='taksi'&&(gecilsin||sonSoz&&altS<=0)&&yakin<1?`Köye yaklaşılıyor · %${Math.floor(yakin*100)}`:durum==='taksi'&&gecen<9?'<kbd>Fare</kbd>Etrafına bak &ensp; <kbd>1 2 3</kbd>Cevap ver &ensp; <kbd>Enter</kbd>Yolu geç':durum==='sevinc'&&sevinc.t>1.5&&sevinc.t<7?'<kbd>Enter</kbd>Geç':'');
+      const m=etkin?`<kbd>E</kbd>${kac(etkin.ad)}`:f||(durum==='taksi'&&(gecilsin||sonSoz&&altS<=0)&&yakin<1?`Köye yaklaşılıyor · %${Math.floor(yakin*100)}`:durum==='taksi'&&gecen<9?'<kbd>Fare</kbd>Etrafına bak &ensp; <kbd>1 2 3</kbd>Cevap ver &ensp; <kbd>Enter</kbd>Yolu geç':durum==='gece'&&gece.t>1.5&&gece.t<7?'<kbd>Enter</kbd>Geç':'');
       tusE.hidden=!m;if(m&&tusE.__m!==m){tusE.__m=m;tusE.innerHTML=m;}
     },
     /** Hava bu sahnelerde köyünkinden koyu ve kapalıdır. atmos.guncelle'den sonra çağrılır. */
     hava(moon,hemi){
       if(bitti)return;
-      if(durum==='sevinc'){
-        const ic=sevinc.ic;scene.fog.color.setHex(0x101c2a);scene.fog.density=.034;moon.intensity=ic?0:1.5;hemi.intensity=ic?.36:.62;scene.environmentIntensity=ic?.22:.5;world.sky.visible=true;scene.background.copy(koyGogu);return;
+      if(durum==='gece'){
+        const ic=gece.ic;scene.fog.color.setHex(0x101c2a);scene.fog.density=.034;moon.intensity=ic?0:1.5;hemi.intensity=ic?.36:.62;scene.environmentIntensity=ic?.22:.5;world.sky.visible=true;scene.background.copy(koyGogu);return;
       }
       const araba=Boolean(taksi?.kok.visible);scene.fog.color.setHex(araba?0x2c3a48:0x07090c);scene.fog.density=araba?.046:.004;
       moon.intensity=araba?1.1:0;hemi.intensity=araba?.85:.20;scene.environmentIntensity=araba?.34:.16;world.sky.visible=false;scene.background.setHex(araba?0x2c3a48:0x050608);if(araba)scene.background.multiplyScalar(1.9); // sis ay yönünde parlar, gök de ona uyar
@@ -183,15 +184,15 @@ world.officeCtrl.spotAl();
     /** Elde fener ofiste kalkar; köyde kendi yerini alır. */
     isik(){
       if(bitti)return;const l=lamp.light;
-      if(durum==='sevinc'){sevinc.isik(l);return;}
+      if(durum==='gece'){gece.isik(l);return;}
       if(taksi?.kok.visible||durum!=='ofis'&&durum!=='yola'){l.intensity=0;return;}
       l.intensity*=el*(.05+.10*fenerG);
     },
     get mektupta(){return mektupAcik;},
     ikiYil,
-    sina(n=0){if(durum!=='taksi'){sevinc?.temizle();sevinc=null;takside();gec('taksi');}karaG=karaHedef=0;sira=n;bekle=.1;secim=null;sec.hidden=true;},
+    sina(n=0){if(durum!=='taksi'){gece?.temizle();gece=null;takside();gec('taksi');}karaG=karaHedef=0;sira=n;bekle=.1;secim=null;sec.hidden=true;},
     /** Sınama ve tekrar oyun: doğrudan köye */
-atla(){if(bitti||!taksi?.hazir||!world.hazir)return;sevinc?.temizle();sevinc=null;ofis.kok.visible=false;taksi.kok.visible=true;zaman.dalga[3]=0;varis();bitti=true;karaG=1;},
+atla(){if(bitti||!taksi?.hazir||!world.hazir)return;gece?.temizle();gece=null;ofis.kok.visible=false;taksi.kok.visible=true;zaman.dalga[3]=0;varis();bitti=true;karaG=1;},
     temizle(){k.remove();}
   };
   function kapatMektup(){mektupAcik=false;mek.hidden=true;if(!okundu){okundu=true;ic('“O gece kapını çalan.” Kapımızı o gece Salih çalmıştı. Bir de… biri daha.',5);}ses('sayfa');}

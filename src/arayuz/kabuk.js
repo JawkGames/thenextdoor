@@ -132,20 +132,20 @@ export function kabukKur(){
     yonetici.gec('koy3d',sahne);
   }
   /**
-   * Dava kazanıldı: masadaki oyundan sonra köyün sevinci 3D oynar. Suçlunun hikâyesi yazılmışsa oradan "2 yıl sonra"ya geçilir,
-   * yazılmamışsa sahne bitince menüye dönülür. 3D açılamazsa olmazsa() çizim pencereyi gösterir.
+   * Masadaki dava kapandı: o gece 3D oynar. Kazanıldıysa köy sevinir; suçlunun hikâyesi yazılmışsa oradan "2 yıl sonra"ya geçilir,
+   * yazılmamışsa menüye dönülür. Kaybedildiyse öfkeli kalabalık gelir ve bitince() çağrılır. 3D açılamazsa olmazsa() çizim pencereyi gösterir.
    */
-  async function koySevinci({mahkum,olenler,gun},olmazsa){
+  async function koyGecesi(dava,{bitince=()=>karart(()=>menuEkrani()),olmazsa}){
     const bar=el('progress',{sinif:'ofis-ilerleme',ozellik:{max:100,value:2,'aria-label':'Sahne yükleniyor'}}),kutu=el('div',{sinif:'koy-perde'},bar);
     const perde={ilerle:v=>{bar.value=Math.max(bar.value,4+94*v);},goster:()=>{kutu.classList.add('acildi');setTimeout(()=>kutu.remove(),900);},kaldir:()=>kutu.remove()};
     document.body.append(kutu);
     try{
-      const h=HIKAYELER.find(a=>!a.gizli&&a.mahkum===mahkum);
-      await koySahnesiAc((h??HIKAYELER[0]).id,perde,{mahkum,olenler,gun,...(h?{bastan:true}:{yalnizSevinc:true,sevincBitti:()=>karart(()=>menuEkrani())})});
+      const h=dava.kazandi&&HIKAYELER.find(a=>!a.gizli&&a.mahkum===dava.katil);
+      await koySahnesiAc((h||HIKAYELER[0]).id,perde,{dava,...(h?{bastan:true}:{yalnizGece:true,geceBitti:bitince})});
     }catch(e){console.error(e);kutu.remove();olmazsa();}
   }
 
-  const oyun=oyunAkisiKur({koySevinci,kokEl,katman,yonetici,sahneKur,karart,ses,ortam,onaySor,ustYaz,
+  const oyun=oyunAkisiKur({koyGecesi,kokEl,katman,yonetici,sahneKur,karart,ses,ortam,onaySor,ustYaz,
     defterDugme:$('defterDugme'),defterKok:$('defter'),koy,menuyeDon:yeni=>karart(()=>yeni?zorlukEkrani():menuEkrani())});
 
   async function oyunMenusu(){
