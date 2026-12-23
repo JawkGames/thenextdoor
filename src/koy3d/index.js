@@ -167,7 +167,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,dava={kaza
   const hazirlayici=hazirlayiciKur({renderer:pipeline.renderer,scene,camera,hedef:pipeline.hedef,kademe,dokular:loader}),{hazirla}=hazirlayici;
   // Hiçbir iz bulunmadıysa hikâye kazanılan geceyle başlar; yarım kaldıysa doğrudan köyde
   const adi=id=>kisiler[id]?.lakap||kisiler[id]?.ad||'';
-  let giris=yalnizGece||memory.bulunan===0?girisKur({scene,camera,root,world,lib:dokuLib,loader,lamp,uniforms,ses:oyunSes,memory,hikaye,hazirla,kademe,dava:{olenler:[],gun:7,...dava,adlar:{katil:adi(dava.katil),secilen:adi(dava.secilen)}},yalniz:yalnizGece,bitince:()=>geceBitti()}):null;
+  let giris=yalnizGece||memory.bulunan===0?girisKur({scene,camera,root,world,lib:dokuLib,loader,lamp,uniforms,ses:oyunSes,memory,hikaye,hazirla,kademe,keys,dava:{olenler:[],gun:7,...dava,adlar:{katil:adi(dava.katil),secilen:adi(dava.secilen)}},yalniz:yalnizGece,bitince:()=>geceBitti()}):null;
   if(giris){world.indoorBoxes.push({ic:true,yuk:4,minX:295,maxX:305,minZ:-4,maxZ:4});giris.kutu={yuk:1.7,minX:0,maxX:0,minZ:0,maxZ:0};world.indoorBoxes.push(giris.kutu);}
 
   async function koyuYukle(ilerle){
@@ -364,7 +364,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,dava={kaza
     lamp.update(t,dt,bob,step,yawRate*0.02,true,camera.aspect,indoorFactor,kaldir,1,buyuk);
     lamp.light.position.set(0.28+0.06*step,-0.34,-0.38).applyQuaternion(camera.quaternion).add(p);
     memory.illuminate();giris?.isik();
-    if(giris&&!giris.aktif&&!giris.ugurla){world.indoorBoxes.splice(-2,2);giris=null;}
+    if(giris&&!giris.aktif&&!giris.ugurla){world.indoorBoxes.splice(-2,2);giris.temizle();giris=null;}
     world.havuz.guncelle(eye,dt);
     uniforms.uLampPos.value.copy(lamp.light.position);
 

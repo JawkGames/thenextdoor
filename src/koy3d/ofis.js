@@ -3,9 +3,11 @@ import {parcaIzleri} from './eskime.js';
 import * as T from 'three';
 import {yagmurluCamMateryali,hacimselIsikMateryali} from './shaderler.js';
 import {worldBoxGeo} from './geometri.js';
+import {yikikTavan,dokuntu,kirikCam,camKirigi,kagitlar,aglar,otlar} from './harabe.js';
 
 export async function office({nefes,spot,kit,isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,registerTex}){
-  const plaster=mats.tuglaSiva;
+  // Sıva 1936'da sağlam, bugün dökülmüş: altından tuğla görünür
+  const sivali=(...a)=>{kit.donem('ESKI').box(mats.icSiva,...a);kit.donem('SIMDI').box(mats.tuglaSiva,...a);kit.donem();};
   const floorWood=mats.zeminMese;
   const beamWood=mats.kirisAhsap;
   const winWood=mats.pencereAhsap;
@@ -29,8 +31,11 @@ export async function office({nefes,spot,kit,isik,scene,mats,uniforms,box,cyl,me
   await nefes();
   // Zemin ve tavan
   box(floorWood,0,0.02,18.5,6.0,0.08,7.0);
-  box(beamWood,0,3.30,18.5,6.46,0.16,7.38,0,0,0,{yatay:true});
-  ridge(0,3.44,18.5,6.0,7.0);
+  const eskide=()=>kit.donem('ESKI'),bugun=()=>kit.donem('SIMDI'),hep=()=>kit.donem(),delik=[[1.75,2.0,1.0],[-1.9,-1.9,.55]];
+  eskide();box(beamWood,0,3.30,18.5,6.46,0.16,7.38,0,0,0,{yatay:true});
+  bugun();yikikTavan(kit,mats,0,3.30,18.5,6.46,7.38,{delik,tohum:7});dokuntu(kit,mats,1.7,20.3,1.05,{n:80,tavan:3.2,kiris:2,tohum:71});dokuntu(kit,mats,-1.9,16.4,.6,{n:26,tohum:72});
+  kagitlar(kit,mats,.2,17.6,1.5,16,{tohum:73});aglar(kit,mats,[[2.7,2.8,15.4,-Math.PI*.25,1.1],[-2.7,2.8,21.6,Math.PI*.75,1.2],[-2.7,2.4,19.4,Math.PI/2,.8]]);otlar(kit,1.7,20.2,1.8,1.8,6,{y:.06,tohum:74,s:.8});hep();
+  ridge(0,3.44,18.5,6.0,7.0,undefined,delik);
 
   await nefes();
   // Süpürgelikler
@@ -41,7 +46,7 @@ export async function office({nefes,spot,kit,isik,scene,mats,uniforms,box,cyl,me
 
   await nefes();
   // Arka duvar (z = 22)
-  box(plaster,0,1.65,22.0,6.0,3.30,0.22);
+  sivali(0,1.65,22.0,6.0,3.30,0.22);
   block(0,22.0,6.0,0.22);
   box(lambri,0,0.58,21.86,5.9,1.08,0.08);
   box(walnut,0,1.14,21.82,5.92,0.08,0.14,0,0,0,{yatay:true});
@@ -52,7 +57,7 @@ export async function office({nefes,spot,kit,isik,scene,mats,uniforms,box,cyl,me
   await nefes();
   // Sağ ve sol duvarlar + lambri + korkuluk pervazı + örümcek ağları
   for(const s of [-1,1]){
-    box(plaster,3.0*s,1.65,18.5,0.22,3.30,7.0);
+    sivali(3.0*s,1.65,18.5,0.22,3.30,7.0);
     block(3.0*s,18.5,0.22,7.0);
     box(lambri,2.87*s,0.58,18.5,0.08,1.08,6.94);
     box(walnut,2.82*s,1.14,18.5,0.14,0.08,6.96,0,0,0,{yatay:true});
@@ -93,15 +98,15 @@ export async function office({nefes,spot,kit,isik,scene,mats,uniforms,box,cyl,me
   for(const s of [-1,1]){
     const x=s*1.85;
     block(x,15.0,2.3,0.22);
-    box(plaster,x,0.55,15.0,2.3,1.10,0.22);
+    sivali(x,0.55,15.0,2.3,1.10,0.22);
     box(lambri,x,0.56,15.10,2.24,1.06,0.06);
     box(walnut,x,.112,15.152,1.84,.13,.055,0,0,0,{yatay:true});
     box(walnut,x,1.10,15.12,2.26,0.08,0.14,0,0,0,{yatay:true});
-    box(plaster,x,2.94,15.0,2.3,0.62,0.22);
+    sivali(x,2.94,15.0,2.3,0.62,0.22);
 
     // Pencere söveleri, denizlik ve cam kayıtları (eskitilmiş boyalı pencere ahşabı)
     for(const k of [-1,1]){
-      box(plaster,x+k*0.93,1.87,15.0,0.44,1.58,0.22);
+      sivali(x+k*0.93,1.87,15.0,0.44,1.58,0.22);
       box(winWood,x+k*0.72,1.87,15.0,0.11,1.62,0.32,0,0,0,{tile:1.5});
       box(winWood,x,1.87+k*0.78,15.0,1.64,0.12,0.38,0,0,0,{tile:1.5,yatay:true});
     }
@@ -110,8 +115,9 @@ export async function office({nefes,spot,kit,isik,scene,mats,uniforms,box,cyl,me
     for(const py of [1.48,1.87,2.26])box(winWood,x,py,15.0,1.46,0.045,0.09,0,0,0,{tile:1.5,yatay:true});
 
     // Yağmur damlalı şeffaf cam
+    bugun();kirikCam(kit,mats,x,1.87,15.02,0,1.42,1.46,{tohum:75+s});camKirigi(kit,mats,x,15.6,.5,16,{tohum:78+s});eskide();
     const glass=mesh(new T.PlaneGeometry(1.42,1.46),rainGlassMat,x,1.87,15.02);
-    glass.renderOrder=4;
+    glass.renderOrder=4;hep();
 
     // Pencere kapı sövesi yanları
     box(walnut,s*0.72,1.25,15.0,0.15,2.50,0.34,0,0,0,{tile:1.5});
@@ -128,7 +134,7 @@ export async function office({nefes,spot,kit,isik,scene,mats,uniforms,box,cyl,me
 
   await nefes();
   // Kapı üstü duvar ve MÜFETTİŞLİK tabelası
-  box(plaster,0,2.88,15.0,1.42,0.82,0.22);
+  sivali(0,2.88,15.0,1.42,0.82,0.22);
   box(walnut,0,2.46,15.0,1.68,0.17,0.36,0,0,0,{tile:1.5,yatay:true});
   box(walnut,0,2.78,15.09,1.22,0.32,0.05,0,0,0,{tile:1.5,yatay:true});
   placeLabel('MÜFETTİŞLİK','emaye',1.12,0.25,0,2.78,15.125);

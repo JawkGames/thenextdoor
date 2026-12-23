@@ -5,6 +5,7 @@ import {worldBoxGeo,zar} from './geometri.js';
 import {yagmurluCamMateryali,hacimselIsikMateryali} from './shaderler.js';
 import {sivri,duvarYuzu,yanak,kemerTaslari,serit,dikdortgen} from './kemer.js';
 import {TERAS} from './yerlesim.js';
+import {dokuntu,camKirigi,kagitlar,aglar,otlar,egik} from './harabe.js';
 
 // Sarıkuyu Camisi: tek kubbeli harim, üç gözlü son cemaat yeri, şadırvanlı avlu, minare.
 // Harimin yarı eni A, kubbe pandantiflere oturur. Kıble -z yönündedir.
@@ -14,6 +15,18 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
   const k=kit,r=zar(611),tas=dis.kesme;
   const kirmizi=registerMat(m.mermer.clone());kirmizi.color.setHex(0x8f4a3a);
   const ahsap=m.masaMese,koyu=m.dolap;
+  const eskide=()=>k.donem('ESKI'),bugun=()=>k.donem('SIMDI'),hep=()=>k.donem();
+  // Kubbenin batı yamacı bugün delik: iç ve dış yüz aynı açıdan kırılır, hat kuşağına değmez
+  const KIRIK={yon:-pi/2-.28,egim:.36,en:.23,boy:.25};
+  const kubbeDelik=(g,merkez)=>{
+    const p=g.attributes.position,x=g.index.array,kalan=[];
+    for(let i=0;i<x.length;i+=3){
+      const a=(p.getX(x[i])+p.getX(x[i+1])+p.getX(x[i+2]))/3,b=(p.getY(x[i])+p.getY(x[i+1])+p.getY(x[i+2]))/3-merkez,c=(p.getZ(x[i])+p.getZ(x[i+1])+p.getZ(x[i+2]))/3;
+      let d=Math.atan2(a,c)-KIRIK.yon;d=Math.atan2(Math.sin(d),Math.cos(d))/KIRIK.en;const e=(Math.atan2(b,Math.hypot(a,c))-KIRIK.egim)/KIRIK.boy,w=Math.atan2(e,d);
+      if(Math.hypot(d,e)>1+.17*Math.sin(w*3+1)+.11*Math.sin(w*7)+.07*Math.sin(w*15))kalan.push(x[i],x[i+1],x[i+2]);
+    }
+    g.setIndex(kalan);return g;
+  };
   const kemerY=x=>S+EZ*Math.sqrt(Math.max(0,A*A-x*x));
 
   await nefes();
@@ -122,14 +135,14 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
     k.batch(g,m.icSiva,0,Y0,0);
   }
-  const ic=(prof,mat,uk,vk=1,seg=72,v0=0)=>{ // içe bakan döner yüzey
+  const ic=(prof,mat,uk,vk=1,seg=72,v0=0,isle=g=>g)=>{ // içe bakan döner yüzey
     const g=new T.LatheGeometry(prof.map(p=>new T.Vector2(...p)),seg),u=g.attributes.uv;
     for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*uk,v0+u.getY(i)*vk);
     const x=g.index.array;for(let i=0;i<x.length;i+=3){const t=x[i];x[i]=x[i+1];x[i+1]=t;}
     g.computeVertexNormals();
     // Dikişte normaller birleşsin
     const N=g.attributes.normal,P=prof.length;for(let i=0;i<P;i++){const a=seg*P+i,nx=N.getX(i)+N.getX(a),ny=N.getY(i)+N.getY(a),nz=N.getZ(i)+N.getZ(a),l=Math.hypot(nx,ny,nz);N.setXYZ(i,nx/l,ny/l,nz/l);N.setXYZ(a,nx/l,ny/l,nz/l);}
-    k.batch(g,mat,0,Y0,0);
+    k.batch(isle(g),mat,0,Y0,0);
   };
   ic([[A-.01,KASNAK-.02],[A-.01,KASNAK+KK]],m.icSiva,16,.5);
   ic([[A-.03,KASNAK],[A-.03,KASNAK+.27]],m.kalemKusak,24);
@@ -144,7 +157,7 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
     e.batch(serit([[-.23,0],...sivri(.46,.28,10,0,.36),[.23,0]].reverse(),.07,.006,.4),m.altin);
   }
   const kub=(a,b,n,ic2=0)=>Array.from({length:n+1},(_,i)=>{const t=(a+(b-a)*i/n)*pi/2;return [(A-ic2)*Math.cos(t),KASNAK+KK+(KUBBE-ic2)*Math.sin(t)];});
-  ic(kub(0,.93,30),m.kubbe,12,.93,96);
+  eskide();ic(kub(0,.93,30),m.kubbe,12,.93,96);bugun();ic(kub(0,.93,44),m.kubbe,12,.93,192,0,g=>kubbeDelik(g,KASNAK+KK));hep();
   ic(kub(.442,.592,8,.02),m.yazi,-1,1,96);
   {const g=new T.CircleGeometry(1,64),p=g.attributes.position,R=A*Math.cos(.905*pi/2);
     for(let i=0;i<p.count;i++){const x=p.getX(i)*R,z=p.getY(i)*R,t=Math.acos(Math.min(1,Math.hypot(x,z)/A));p.setXYZ(i,x,KASNAK+KK+(KUBBE-.025)*Math.sin(t),z);}
@@ -170,8 +183,17 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
   await nefes();
   // --- Zemin: saf halısı ve pabuçluk ---
   {const g=new T.PlaneGeometry(2*A,9.75);g.rotateX(-pi/2);const u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,u.getX(i)*2*A/1.375,u.getY(i)*9.75/1.3);
-    k.batch(g,m.hali,0,Y0+.028,-A+9.75/2);
-    k.box(m.hali,0,Y0+.012,-A+9.74,2*A,.03,.03);}
+    eskide();k.batch(g,m.hali,0,Y0+.028,-A+9.75/2);
+    k.box(m.hali,0,Y0+.012,-A+9.74,2*A,.03,.03);
+    // Bugün halı sökülüp götürülmüş: çıplak tahta, köşede kalan yırtık parçalar
+    bugun();for(let i=0;i<48;i++)k.box(m.zeminMese,(r()-.5)*.03,Y0+.0+(r()-.5)*.008,-A+.1+i*.203,2*A,.05,.195,0,0,(r()-.5)*.002,{yatay:true,uOff:r()*4,vOff:r()*3});
+    for(const [x,z,w,h,a] of [[3.6,1.6,3.0,2.2,.06],[-1.2,2.4,2.2,1.5,-.2],[1.0,-3.9,2.8,1.3,.03],[-3.9,3.2,1.5,1.1,.5]]){
+      const y=new T.PlaneGeometry(w,h,26,20),p=y.attributes.position,u=y.attributes.uv,f=r()*9,kes=y.index.array,kalan=[];
+      for(let i=0;i<p.count;i++){const px=p.getX(i),py=p.getY(i),b=Math.max(Math.abs(px)/w,Math.abs(py)/h)*2;p.setZ(i,.012+.05*Math.max(0,b-.8)*(1+Math.sin(px*5+f))+.02*Math.max(0,Math.sin(px*2.3+py*3+f)));u.setXY(i,(x+px)/1.375,(z+py)/1.3);}
+      for(let i=0;i<kes.length;i+=3){const cx2=(p.getX(kes[i])+p.getX(kes[i+1])+p.getX(kes[i+2]))/3,cy=(p.getY(kes[i])+p.getY(kes[i+1])+p.getY(kes[i+2]))/3,t=Math.atan2(cy/h,cx2/w);if(Math.max(Math.abs(cx2)/w,Math.abs(cy)/h)*2<.86+.12*Math.sin(t*5+f)+.1*Math.sin(t*11+f*2))kalan.push(kes[i],kes[i+1],kes[i+2]);}
+      y.setIndex(kalan);y.computeVertexNormals();k.batch(y,m.hali,x,Y0+.028,z,-pi/2,a);
+    }
+    hep();}
   k.box(m.zeminMese,0,Y0-.02,4.9,2*A,.05,1.4,0,0,0,{yatay:true});
   k.box(m.mermer,0,Y0-.05,A+KAL/2,1.7,.13,KAL+.1,0,0,0,{pah:.015});
 
@@ -229,7 +251,7 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
     const f=alev(k.scene,registerMat,m.akis,fitil,x,Y0+.03+h*.97+.345,z,.085,.15,.085);f.material.uniforms.phase.value=x*3;
     return f;
   };
-  const alevler=[mum(-1.85,-A+.62),mum(1.85,-A+.62)];
+  eskide();const alevler=[mum(-1.85,-A+.62),mum(1.85,-A+.62)];hep();
 
   await nefes();
   // --- Minber: ceviz kündekâri, on basamak ---
@@ -310,7 +332,7 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
   // --- Top kandil: iki demir halka, cam kandiller, devekuşu yumurtaları ---
   const kandilYer=[];
   {
-    const y=Y0+3.0;
+    const y=Y0+3.0;eskide();
     for(const [R,n] of [[1.95,24],[1.08,12]]){
       k.batch(new T.TorusGeometry(R,.022,8,72),m.koyuDemir,0,y,0,pi/2);k.batch(new T.TorusGeometry(R,.014,8,72),m.koyuDemir,0,y+.13,0,pi/2);
       for(let i=0;i<n*2;i++){const a=i*pi/n;k.cyl(m.koyuDemir,Math.cos(a)*R,y+.065,Math.sin(a)*R,.006,.006,.13,5);}
@@ -323,19 +345,27 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
       if(i%2){k.batch(new T.SphereGeometry(.085,18,14).scale(1,1.32,1),m.icSiva,c*1.5,y-.32,s*1.5);k.cyl(m.koyuDemir,c*1.5,y-.12,s*1.5,.004,.004,.24,5);k.torna(m.altin,c*1.5,y-.22,s*1.5,[[0,.02],[.03,.0],[.034,-.02],[0,-.02]],12);}
     }
     k.cyl(m.koyuDemir,0,y+5.6,0,.016,.016,2.9,8);k.torna(m.altin,0,y+4.05,0,[[0,0],[.05,.02],[.16,.12],[.17,.2],[.07,.3],[.03,.36],[0,.36]],20);
+    // Bugün: zinciri kopmuş, demir halkaları yerde eğri yatıyor
+    bugun();k.cyl(m.pasliDemir,.05,y+6.1,0,.016,.016,1.9,8,0,0,.03);
+    const e=k.alt(.5,Y0+.05,1.0,.4);
+    for(const [R,q,h] of [[1.95,.11,.2],[1.08,-.2,.26]]){const g=new T.TorusGeometry(R,.022,8,64),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getY(i),p.getX(i));p.setZ(i,p.getZ(i)+.07*Math.sin(a*2+q*9)+.04*Math.sin(a*5));}g.computeVertexNormals();e.batch(g.clone(),m.pasliDemir,0,h,0,pi/2+q,0);e.batch(g,m.pasliDemir,.04,h+.12,.05,pi/2+q*1.3,0);}
+    for(let i=0;i<8;i++){const a=i*pi/4,c=Math.cos(a),s=Math.sin(a);e.cyl(m.pasliDemir,c*1.5,.2+.08*Math.sin(a*2),s*1.5,.012,.012,.9,6,pi/2+(r()-.5)*.2,pi/2-a);if(i%3)e.buk(m.pasliDemir,[[c*1.9,.28,s*1.9],[c*1.2,.55-r()*.3,s*1.1+.3],[c*.3+.4,.06,s*.4+r()]],.0075,12);}
+    camKirigi(e,m,0,0,2,90,{y:.0,tohum:61});hep();
   }
   await nefes();
   // Yan duvarlarda pirinç fenerler
+  eskide();
   for(const s of [-1,1])for(const z of [-3.6,-1.2,1.2]){
     k.model('brass_diya_lantern',s*4.35,Y0+2.32,z,s*.4,1.5,{parca:-1});kandilYer.push([s*4.35,Y0+2.5,z,.5]);
     k.cyl(m.koyuDemir,s*4.35,Y0+4.35,z,.006,.006,2.6,6);
   }
+  bugun();for(const [s,z] of [[-1,-3.6],[1,-1.2],[1,1.2]])k.cyl(m.pasliDemir,s*4.35,Y0+4.7,z,.006,.006,1.9,6,0,0,.03);k.model('brass_diya_lantern',3.9,Y0+.12,.9,1,1.5,{parca:-1,rz:1.45,renk:0x6d5f48});eskide();
   await nefes();
   // Kandil camları ve alevleri: iki çizim çağrısı
   const camProfil=[[0,0],[.018,.002],[.026,.02],[.046,.05],[.05,.085],[.044,.12],[.052,.15]].map(p=>new T.Vector2(...p));
-  const bardak=new T.InstancedMesh(new T.LatheGeometry(camProfil,18),m.sirCam,36),M=new T.Matrix4();
+  const bardak=new T.InstancedMesh(new T.LatheGeometry(camProfil,18),k.mal(m.sirCam),36),M=new T.Matrix4();
   for(let i=0;i<36;i++)bardak.setMatrixAt(i,M.makeTranslation(kandilYer[i][0],kandilYer[i][1]-.1,kandilYer[i][2]));
-  bardak.renderOrder=3;bardak.computeBoundingSphere();scene.add(bardak);
+  bardak.renderOrder=3;bardak.computeBoundingSphere();k.scene.add(bardak);hep();
   const damla=new T.LatheGeometry([[0,0],[.007,.006],[.0105,.018],[.008,.034],[.003,.05],[0,.058]].map(p=>new T.Vector2(...p)),10);
   const alevMat=registerMat(new T.MeshBasicMaterial({color:new T.Color(4.2,2.3,.72)}));
   const c=document.createElement('canvas');c.width=c.height=64;const cx=c.getContext('2d',{willReadFrequently:true}),gr=cx.createRadialGradient(32,32,0,32,32,32);
@@ -357,20 +387,33 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
       e.box(m.kitapYesil,s*.11,.43,0,.225,.012,.31,0,0,s*.36);
     }
   };
-  rahle(-1.7,-2.9,.15,true);rahle(-3.0,-1.4,-.2,false);rahle(.9,-3.2,-.1,true);
+  eskide();rahle(-1.7,-2.9,.15,true);rahle(-3.0,-1.4,-.2,false);rahle(.9,-3.2,-.1,true);bugun();rahle(-1.75,-3.0,.5,false);rahle(1.3,-3.1,-.9,false);hep();
   k.model('vintage_grandfather_clock_01',4.95,Y0+.02,2.4,-pi/2,1.0);k.block(4.95,2.4,.6,.6);
-  k.model('wooden_broom',5.2,Y0+.05,3.75,.4,1,{rz:.16});
+  eskide();k.model('wooden_broom',5.2,Y0+.05,3.75,.4,1,{rz:.16});
+  hep();
   {const e=k.alt(-5.2,Y0+.02,1.2,pi/2);k.block(-5.2,1.2,.5,1.7);
-    for(const y of [.1,.62,1.12])e.box(ahsap,0,y,0,1.6,.04,.34,0,0,0,{yatay:true});for(const x of [-.8,.8])e.box(ahsap,x,.6,0,.05,1.2,.36);
+    for(const y of [.1,.62,1.12])e.box(ahsap,0,y,0,1.6,.04,.34,0,0,0,{yatay:true});for(const x of [-.8,.8])e.box(ahsap,x,.6,0,.05,1.2,.36);eskide();
     const kap=[m.kitapYesil,m.kitapBordo,m.kitapKahve,m.kitapLacivert];
     for(const y of [.12,.64])for(let i=0,x=-.75;x<.7;i++){const g=.035+r()*.03,h=.27+r()*.12;if(r()<.9)e.box(kap[Math.floor(r()*4)],x+g/2,y+h/2,.02,g-.003,h,.2+r()*.05,0,0,r()<.12?.16:0,{pah:.005});x+=g;}
-    for(let i=0;i<3;i++)e.model('wooden_bowl_02',-.5+i*.46,1.14,0,i,.7);}
+    for(let i=0;i<3;i++)e.model('wooden_bowl_02',-.5+i*.46,1.14,0,i,.7);hep();}
   await nefes();
   // Pabuçluk rafı
-  {const e=k.alt(3.6,Y0,5.22,pi);k.block(3.6,5.2,2.2,.4);for(const y of [.12,.46,.8])e.box(ahsap,0,y,0,2.1,.035,.34,0,0,0,{yatay:true});for(const x of [-1.04,0,1.04])e.box(ahsap,x,.5,0,.04,1.0,.34);
+  {const e=k.alt(3.6,Y0,5.22,pi);k.block(3.6,5.2,2.2,.4);for(const y of [.12,.46,.8])e.box(ahsap,0,y,0,2.1,.035,.34,0,0,0,{yatay:true});for(const x of [-1.04,0,1.04])e.box(ahsap,x,.5,0,.04,1.0,.34);eskide();
     for(const [x,y] of [[-.7,.14],[.3,.14],[.75,.48],[-.3,.48]])for(const s of [-1,1]){
       const g=new T.CapsuleGeometry(.047,.15,6,14);g.rotateX(pi/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i);p.setY(i,Math.max(-.02,p.getY(i))*(z>0?.75:1.15));}g.computeVertexNormals();
-      e.batch(g,m.kemer,x+s*.058,y+.04,.02,0,s*.07);}}
+      e.batch(g,m.kemer,x+s*.058,y+.04,.02,0,s*.07);}hep();}
+  bugun();harabeIc();hep();
+  // Kubbe deliğinin altı: taş ve sıva yığını, dökülen kireç, üfürülmüş yaprak
+  function harabeIc(){
+    const x=-4.35,z=-1.25;
+    dokuntu(k,m,x,z,1.15,{y:Y0+.03,n:70,tohum:62});for(let i=0;i<34;i++){const a=r()*6.28,u=Math.sqrt(r())*1.2,s=.1+r()*.2;k.tas(i%3?m.icSiva:tas,x+Math.cos(a)*u*.8,Y0+.03+s*.35+(1.2-u)*.22*r(),z+Math.sin(a)*u,s*1.2,s*.7,s,r()*6);}
+    k.block(x-.2,z,1.0,1.2);
+    for(let i=0;i<70;i++){const s=.03+r()*.07;k.tas(m.icSiva,(r()-.5)*10,Y0+.035,(r()-.5)*10,s*1.4,s*.35,s,r()*6);}
+    egik(k,ahsap,[-2.6,Y0+3.0,3.3],[-2.2,Y0+.1,2.0],.09,.1);
+    kagitlar(k,m,-4.4,1.4,.6,6,{y:Y0+.05,tohum:63});
+    aglar(k,m,[[5.3,Y0+2.9,-5.2,-pi*.75,1.5],[-5.3,Y0+2.9,-5.2,pi*.75,1.5],[2.55,Y0+2.2,-1.5,-pi/2,.9],[-5.2,Y0+2.7,5.0,pi*.25,1.3],[.8,Y0+2.9,-5.3,pi,1.0]]);
+    otlar(k,x,z,1.8,2.0,7,{y:Y0+.05,tohum:64,s:.8});otlar(k,0,5.9,1.5,.8,5,{y:Y0,tohum:65,s:.7});
+  }
   for(let i=0;i<5;i++){const x=-3.0+i*.3;k.torna(ahsap,x,Y0+1.75,A-.05,[[0,0],[.018,.005],[.018,.03],[0,.035]],8);if(i%2===0)k.batch(new T.TorusGeometry(.085,.0065,6,34),i?m.kirmiziRaptiye:m.masaMese,x,Y0+1.66,A-.06);}
 
   await nefes();
@@ -394,8 +437,11 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
   }
   k.batch(new T.TorusGeometry(D-.02,.13,8,64),m.mermer,0,cat+2.5,0,pi/2);
   const kurs=Array.from({length:23},(_,i)=>{const t=i/22*pi/2;return new T.Vector2((D-.02)*Math.cos(t),cat+2.55+4.5*Math.sin(t));});
-  k.batch(new T.LatheGeometry(kurs,64),m.kursun);
-  for(let i=0;i<32;i++){const a=i*pi/16;k.buk(m.kursun,kurs.filter((_,j)=>j%3===0||j===22).map(p=>[Math.cos(a)*(p.x+.012),p.y+.01,Math.sin(a)*(p.x+.012)]),.034,18);}
+  eskide();k.batch(new T.LatheGeometry(kurs,64),m.kursun);
+  bugun();{const g=new T.LatheGeometry(Array.from({length:57},(_,i)=>{const t=i/56*pi/2;return new T.Vector2((D-.02)*Math.cos(t),cat+2.55+4.5*Math.sin(t));}),176);k.batch(kubbeDelik(g,cat+2.55),m.kursun);}
+  hep();
+  for(let i=0;i<32;i++){const a=i*pi/16;if(Math.abs(Math.atan2(Math.sin(pi/2-a-KIRIK.yon),Math.cos(pi/2-a-KIRIK.yon)))<KIRIK.en*1.1)eskide();else hep();k.buk(m.kursun,kurs.filter((_,j)=>j%3===0||j===22).map(p=>[Math.cos(a)*(p.x+.012),p.y+.01,Math.sin(a)*(p.x+.012)]),.034,18);}
+  hep();
   alem(k,0,cat+7.0,0,1.5);
   for(const sx of [-1,1])for(const sz of [-1,1]){
     const x=sx*(D-.75),z=sz*(D-.75);
@@ -447,7 +493,7 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
     k.batch(new T.PlaneGeometry(1.95,.365),m.besmele,0,ky+3.2,z0+.07);
     kemerTaslari(k.alt(0,ky+.16+2.16,z0+.04),m.mermer,kirmizi,{w:1.72,h:.62,kalin:.24,derin:.14,n:11});
     k.lamba(0xffa552,16,9,0,ky+3.4,z0+2.0);
-    k.model('brass_diya_lantern',0,ky+2.75,z0+1.9,0,1.8);kandilYer.push([0,ky+2.96,z0+1.9]);
+    eskide();k.model('brass_diya_lantern',0,ky+2.75,z0+1.9,0,1.8);hep();kandilYer.push([0,ky+2.96,z0+1.9]);
     k.cyl(m.koyuDemir,0,ky+4.3,z0+1.9,.007,.007,1.9,6);
   }
 
@@ -474,15 +520,26 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
     const x=8.15,z=5.4,e=k.alt(x,TERAS,z);k.block(x,z,2.3,2.3);
     e.box(tas,0,2.6,0,2.2,5.2,2.2,0,0,0,{pah:.05,tile:3});e.box(m.mermer,0,5.24,0,2.4,.16,2.4,0,0,0,{pah:.03});
     const govde=(r0,r1,y0,y1,seg=16,mat=tas)=>{const g=new T.CylinderGeometry(r1,r0,y1-y0,seg,1),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*r0*2.1,u.getY(i)*(y1-y0)/3);e.batch(g,mat,0,(y0+y1)/2,0);};
+    // Üst yarısı bugün yoktur: şerefeden sonrası yıkılıp avluya düşmüştür
     govde(1.5,.86,5.3,6.9,8);govde(.94,.94,6.9,7.1,16,m.mermer);govde(.8,.74,7.1,16.6);
     for(let i=0;i<16;i++){const a=(i+.5)*pi/8;e.batch(new T.CylinderGeometry(.05,.055,9.4,6),m.mermer,Math.sin(a)*.77,11.85,Math.cos(a)*.77);}
     govde(.86,.86,11.7,11.9,16,m.mermer);
     for(let t=0;t<5;t++){const R=.8+t*.115,n=18;govde(R,R+.1,16.6+t*.2,16.8+t*.2,24,m.mermer);for(let i=0;i<n;i++){const a=(i+(t%2)*.5)*2*pi/n;e.batch(new T.ConeGeometry(.11,.22,5),m.mermer,Math.sin(a)*(R+.02),16.66+t*.2,Math.cos(a)*(R+.02),pi);}}
     govde(1.42,1.42,17.6,17.76,32,m.mermer);
-    for(let i=0;i<24;i++){const a=i*pi/12;e.torna(m.mermer,Math.sin(a)*1.33,17.76,Math.cos(a)*1.33,[[0,0],[.04,0],[.026,.2],[.05,.42],[.026,.64],[.04,.82],[0,.82]],8);}
-    e.batch(new T.TorusGeometry(1.33,.055,8,48),m.mermer,0,18.6,0,pi/2);
+    for(let i=0;i<24;i++){const a=i*pi/12;if(i>13&&i!==17)eskide();e.torna(m.mermer,Math.sin(a)*1.33,17.76,Math.cos(a)*1.33,[[0,0],[.04,0],[.026,.2],[.05,.42],[.026,.64],[.04,.82],[0,.82]],8);}
+    eskide();e.batch(new T.TorusGeometry(1.33,.055,8,48),m.mermer,0,18.6,0,pi/2);
     govde(.62,.58,17.7,22.0);govde(.7,.7,21.9,22.1,16,m.mermer);
     e.batch(new T.ConeGeometry(.78,4.4,20,1),m.kursun,0,24.3,0);alem(e,0,26.4,0,1.1);
+    bugun();e.batch(new T.TorusGeometry(1.33,.055,8,28,pi*1.12),m.mermer,0,18.6,0,pi/2,0,0);
+    {const g=new T.CylinderGeometry(.6,.62,2.6,40,18,true),p=g.attributes.position,x=g.index.array,kalan=[],u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*1.3,u.getY(i)*.87);
+      const ust=a=>.35+.55*Math.sin(a+.6)+.22*Math.sin(a*3)+.12*Math.sin(a*7);
+      for(let i=0;i<x.length;i+=3){const a=Math.atan2(p.getZ(x[i])+p.getZ(x[i+1])+p.getZ(x[i+2]),p.getX(x[i])+p.getX(x[i+1])+p.getX(x[i+2]));if((p.getY(x[i])+p.getY(x[i+1])+p.getY(x[i+2]))/3<ust(a))kalan.push(x[i],x[i+1],x[i+2]);}
+      g.setIndex(kalan);e.batch(g.clone(),tas,0,18.95,0);for(let i=0;i<kalan.length;i+=3){const t=kalan[i];kalan[i]=kalan[i+1];kalan[i+1]=t;}g.setIndex(kalan);g.scale(.8,1,.8);g.computeVertexNormals();e.batch(g,m.komurTas,0,18.95,0);
+      for(let i=0;i<26;i++){const a=i*pi/13;e.tas(tas,Math.cos(a)*.54,18.97+ust(a),Math.sin(a)*.54,.13+r()*.07,.1+r()*.08,.12,r()*6);}}
+    // Avluya düşen külah ve gövde taşları
+    {const q=k.alt(6.7,TERAS,8.7,.7),g=new T.ConeGeometry(.78,3.4,20,8),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=p.getX(i),y=p.getY(i),c=p.getZ(i),v=1-.22*Math.max(0,Math.sin(Math.atan2(c,a)*2+y));p.setXYZ(i,a*v,y,c*v);}g.computeVertexNormals();q.batch(g,m.kursun,0,.5,0,.1,0,pi/2-.2);
+      for(let i=0;i<46;i++){const s=.12+r()*.26,a=r()*6.28,u=Math.sqrt(r())*2.0;q.tas(i%4?tas:m.mermer,Math.cos(a)*u-.4,s*.36,Math.sin(a)*u*.7,s*1.25,s*.75,s,r()*6);}k.block(6.9,8.9,2.6,1.5);}
+    hep();
     for(let i=0;i<20;i++){const a=i*pi/10;kandilYer.push([x+Math.sin(a)*1.45,TERAS+18.62,z+Math.cos(a)*1.45]);}
     e.lamba(0xffa04c,14,9,0,19.4,1.9);
     e.box(m.kapiAhsap,0,1.05,1.12,.76,1.9,.06);
@@ -508,8 +565,8 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
     e.batch(g,tas,0,2.37,-.35);kemerTaslari(e.alt(0,2.37,0),m.mermer,kirmizi,{w:3.2,h:1.5,kalin:.36,derin:.84,n:15});
     e.box(m.mermer,0,4.42,0,5.9,.16,1.0,0,0,0,{yatay:true,pah:.03});e.box(m.kursun,0,4.6,0,5.4,.22,.7,0,0,0,{yatay:true,pah:.06});
     alem(e,0,4.7,0,.62);
-    for(const s of [-1,1]){e.model('wooden_lantern_01',s*2.2,2.38,.62,s*.3,1.15);kandilYer.push([s*2.2,TERAS+2.56,17.22]);}
-    e.lamba(0xffa04a,15,9.5,0,2.3,1.4);
+    eskide();for(const s of [-1,1]){e.model('wooden_lantern_01',s*2.2,2.38,.62,s*.3,1.15);kandilYer.push([s*2.2,TERAS+2.56,17.22]);}
+    e.lamba(0xffa04a,15,9.5,0,2.3,1.4);hep();
   }
   const suMat=registerMat(new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uTime:uniforms.uTime},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -520,24 +577,31 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
     e.batch(new T.CylinderGeometry(2.05,2.1,.14,8),m.mermer,0,.06,0,0,pi/8);
     const pr=[[0,.12],[1.12,.12],[1.14,.22],[1.0,.3],[1.0,1.0],[1.1,1.08],[1.12,1.2],[.98,1.2],[.96,1.05],[0,1.05]];
     e.batch(new T.LatheGeometry(pr.map(p=>new T.Vector2(...p)),8,pi/8).toNonIndexed(),m.mermer);
-    e.mesh(new T.CircleGeometry(.97,24).rotateX(-pi/2),m.su,0,1.1,0);
+    eskide();e.mesh(new T.CircleGeometry(.97,24).rotateX(-pi/2),m.su,0,1.1,0);bugun();e.batch(new T.CircleGeometry(.98,24),m.yaprakli,0,.93,0,-pi/2);hep();
     e.torna(m.mermer,0,1.05,0,[[0,0],[.16,0],[.12,.2],[.09,.5],[.34,.62],[.36,.68],[.05,.66],[.06,.86],[0,.9]],20);
     for(let i=0;i<8;i++){
       const a=(i+.5)*pi/4,q=e.alt(Math.sin(a)*.98,0,Math.cos(a)*.98,a);
       q.batch(duvarYuzu([[-.3,.36],[.3,.36],[.3,.78],...sivri(.6,.28,10,0,.7).reverse()],[],1),m.cini,0,0,.035);
       q.cyl(m.altin,0,.76,.1,.016,.02,.16,10,pi/2);q.box(m.altin,0,.8,.15,.07,.02,.02);
       q.box(m.mermer,0,.17,.46,.46,.34,.3,0,0,0,{pah:.03});
-      if(i%3===0){const s2=q.mesh(new T.PlaneGeometry(.045,.68,1,6),suMat,0,.4,.18);s2.renderOrder=4;}
-      const b=i*pi/4;e.box(ahsap,Math.sin(b)*1.92,1.45,Math.cos(b)*1.92,.14,2.7,.14,0,b);
+      if(i%3===0){eskide();const s2=q.mesh(new T.PlaneGeometry(.045,.68,1,6),suMat,0,.4,.18);s2.renderOrder=4;hep();}
+      if([2,3,6].includes(i))eskide();const b=i*pi/4;e.box(ahsap,Math.sin(b)*1.92,1.45,Math.cos(b)*1.92,.14,2.7,.14,0,b);
       for(const s of [-1,1])e.box(ahsap,Math.sin(b)*1.9+Math.cos(b)*s*.3,2.5,Math.cos(b)*1.9-Math.sin(b)*s*.3,.07,.7,.08,0,b,0);
-      e.box(ahsap,Math.sin(a)*1.78,2.82,Math.cos(a)*1.78,1.52,.16,.12,0,a,0,{yatay:true});
+      e.box(ahsap,Math.sin(a)*1.78,2.82,Math.cos(a)*1.78,1.52,.16,.12,0,a,0,{yatay:true});hep();
     }
+    // Saçak bugün yarı yarıya çökmüş, bir yanı havuzun üstüne inmiş
+    bugun();{const g=new T.ConeGeometry(2.66,1.35,8,6,true,0,pi*1.25);e.batch(g.clone(),m.kursun,0,3.62,0,.06,pi/8,.05);const x=g.index.array;for(let i=0;i<x.length;i+=3){const t=x[i];x[i]=x[i+1];x[i+1]=t;}g.computeVertexNormals();e.batch(g,ahsap,0,3.58,0,.06,pi/8,.05);}
+    for(const [a,b] of [[[1.9,2.9,.4],[1.1,1.2,1.5]],[[.2,3.1,-.6],[2.4,.1,-.9]],[[-.3,3.0,1.9],[1.6,.1,2.3]]])egik(e,ahsap,a,b,.11,.1);
+    dokuntu(e,m,1.6,.6,1.0,{y:.05,n:30,tohum:66});otlar(e,0,0,4.6,4.6,16,{tohum:67});eskide();
     e.batch(new T.CylinderGeometry(2.55,2.6,.1,8),ahsap,0,2.93,0,0,pi/8);
     e.batch(new T.ConeGeometry(2.66,1.35,8,1),m.kursun,0,3.66,0,0,pi/8);alem(e,0,4.3,0,.6);
-    e.lamba(0xffa552,9,7,0,2.45,0);e.model('brass_diya_lantern',0,2.05,0,0,1.5);kandilYer.push([x,TERAS+2.22,z]);
+    e.lamba(0xffa552,9,7,0,2.45,0);e.model('brass_diya_lantern',0,2.05,0,0,1.5);hep();kandilYer.push([x,TERAS+2.22,z]);
   }
   {const e=k.alt(-6.4,TERAS,11.4,.03);k.block(-6.4,11.4,2.3,.9);e.box(m.mermer,0,.88,0,2.3,.16,.84,0,0,0,{pah:.03});for(const s of [-1,1])e.box(m.mermer,s*.78,.4,0,.3,.8,.62,0,0,0,{pah:.03});}
-  k.model('wooden_bucket_01',3.55,TERAS+.0,13.3,1,1);k.model('watering_can_metal_01',-8.9,TERAS,8.0,2,1);k.model('painted_wooden_bench',-9.1,TERAS,12.6,pi/2,1,{renk:0x8a7a66});k.block(-9.1,12.6,.6,1.6);
+  eskide();k.model('wooden_bucket_01',3.55,TERAS+.0,13.3,1,1);k.model('watering_can_metal_01',-8.9,TERAS,8.0,2,1);k.model('painted_wooden_bench',-9.1,TERAS,12.6,pi/2,1,{renk:0x8a7a66});
+  bugun();k.model('painted_wooden_bench',-8.9,TERAS+.3,12.6,pi/2+.3,1,{renk:0x6d6152,rx:1.5});k.block(-9.1,12.6,.8,1.6);k.model('watering_can_metal_01',-7.9,TERAS+.12,8.3,2,1,{rz:1.5,renk:0x7a5a44});
+  otlar(k,-5,12.2,8,6.6,36,{y:TERAS-.02,tohum:68});otlar(k,1,14.4,4,3.4,14,{y:TERAS-.02,tohum:69});otlar(k,0,8,9,2.4,16,{y:TERAS-.02,tohum:70,s:.8});
+  dokuntu(k,m,-3.8,8.0,1.0,{y:TERAS,n:40,tohum:71});hep();
   doga.sarmasik(k,-9.76,TERAS,12.4,pi/2,5,1.7,.8);doga.sarmasik(k,-D-.02,.1,-1,-pi/2,5,5,.55);doga.sarmasik(k,D+.02,.1,-3.4,pi/2,3.6,4.4,.55);
 
   await nefes();
@@ -575,11 +639,11 @@ export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex
         onUse:({ses,ui})=>{acik=!acik;if(acik){ses('kapi-ac');ui.gozlemGoster('Ağır ceviz kanatlar usulca açıldı. Ayakkabılarını eşikte bıraktın.');}bitisSesi=()=>ses(acik?'kapi-acildi':'kapi-kapa');}},
       {id:'cami-defter',pos:new T.Vector3(-4.2,Y0+1.4,-3.45),maxDist:2.5,minDot:.66,getLabel:()=>'E &ensp; Kürsüdeki sela defterini incele',onUse:({ui})=>ui.belgeAc('cami-defter')},
       {id:'cami-mihrap',pos:new T.Vector3(0,Y0+1.6,-A),maxDist:2.9,minDot:.74,getLabel:()=>'E &ensp; Mihraba bak',onUse:({ui})=>ui.gozlemGoster('Çinilerden yedisi sonradan değiştirilmiş. Arkalarındaki harç hâlâ is kokuyor.')},
-      {id:'cami-minber',pos:new T.Vector3(3.1,Y0+1.5,-1.3),maxDist:2.4,minDot:.72,getLabel:()=>'E &ensp; Minberin kapağını yokla',onUse:({ui,ses})=>{ses('tahta');ui.gozlemGoster('Alt dolapta katlanmış bir battaniye ve kuru ekmek var. İmam burada birini saklamış.');}},
+      {id:'cami-minber',pos:new T.Vector3(3.1,Y0+1.5,-1.3),maxDist:2.4,minDot:.72,getLabel:()=>'E &ensp; Minberin kapağını yokla',onUse:({ui,ses})=>{ses('tahta');ui.gozlemGoster('Alt dolapta güve yemiş bir battaniye ve taş kesmiş ekmek var. İmam burada birini saklamış.');}},
       {id:'cami-kandil',enabled:()=>yasam.v>.5,pos:new T.Vector3(0,Y0+1.9,1.6),maxDist:2.2,minDot:.78,getLabel:()=>yanik?'E &ensp; Top kandili söndür':'E &ensp; Top kandili yak',onUse:({ses})=>{yanik=!yanik;alevMat.color.setRGB(...(yanik?[4.2,2.3,.72]:[.06,.04,.03]));hale.visible=yanik;ses('dugme');}},
-      {id:'cami-saat',pos:new T.Vector3(4.8,Y0+1.5,2.4),maxDist:2.2,minDot:.72,getLabel:()=>'E &ensp; Ayaklı saate bak',onUse:({ui})=>ui.gozlemGoster('Saat işliyor. Kapağının içine tebeşirle yazılmış: “Yatsıdan sonra kapı sürgülü. 22 I 1936.”')},
-      {id:'cami-sadirvan',pos:new T.Vector3(4.3,TERAS+.9,12.4),maxDist:2.6,minDot:.62,getLabel:()=>'E &ensp; Şadırvanda ellerini yıka',onUse:({ui,ses})=>{ses('su');ui.gozlemGoster('Su buz gibi. Avucundan akan suda ince bir kül tortusu kalıyor.');}},
-      {id:'cami-musalla',pos:new T.Vector3(-6.4,TERAS+.9,11.4),maxDist:2.5,minDot:.66,getLabel:()=>'E &ensp; Musalla taşına bak',onUse:({ui})=>ui.gozlemGoster('Taş yeni yıkanmış. Yedi kişilik cemaat yeri ipe dizili fındıkla işaretlenmiş.')}
+      {id:'cami-saat',pos:new T.Vector3(4.8,Y0+1.5,2.4),maxDist:2.2,minDot:.72,getLabel:()=>'E &ensp; Ayaklı saate bak',onUse:({ui})=>ui.gozlemGoster('Sarkacı durmuş. Kapağının içine tebeşirle yazılmış: “Yatsıdan sonra kapı sürgülü. 22 I 1936.”')},
+      {id:'cami-sadirvan',pos:new T.Vector3(4.3,TERAS+.9,12.4),maxDist:2.6,minDot:.62,getLabel:()=>'E &ensp; Şadırvanın musluğunu çevir',onUse:({ui,ses})=>{ses('dugme');ui.gozlemGoster('Musluk kupkuru döndü. Havuzun dibinde çürümüş yaprak var.');}},
+      {id:'cami-musalla',pos:new T.Vector3(-6.4,TERAS+.9,11.4),maxDist:2.5,minDot:.66,getLabel:()=>'E &ensp; Musalla taşına bak',onUse:({ui})=>ui.gozlemGoster('Taşı yosun tutmuş. Kenarında ipe dizili yedi fındık duruyor, hepsi çürük.')}
     ]
   };
 }

@@ -2,9 +2,9 @@ import * as T from 'three';
 
 // Alaturka kiremit. Taranmış dokuda 2,5 m'de 21 oluk var; kabartma geometrisi olukları birebir izler.
 const KARO=2.5,ADIM=KARO/21;
-/** Saçaktan mahyaya bir çatı yüzü. en: saçak boyu, ust: tepe boyu, egim: rad, boy: eğim boyunca uzunluk. */
-export function kiremitYuzey(en,ust,boy,egim,kayma=0){
-  const nx=Math.round(en/ADIM)*4,ny=Math.max(3,Math.round(boy/.62)),pos=[],uv=[],idx=[];
+/** Saçaktan mahyaya bir çatı yüzü. en: saçak boyu, ust: tepe boyu, egim: rad, boy: eğim boyunca uzunluk, sira: kiremit sırası aralığı. */
+export function kiremitYuzey(en,ust,boy,egim,kayma=0,sira=.62){
+  const nx=Math.round(en/ADIM)*4,ny=Math.max(3,Math.round(boy/sira)),pos=[],uv=[],idx=[];
   const s=Math.sin(egim),c=Math.cos(egim);
   for(let j=0;j<=ny;j++){
     const v=j/ny*boy,sinir=(en+(ust-en)*j/ny)/2;

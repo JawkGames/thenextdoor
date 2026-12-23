@@ -49,6 +49,8 @@ function silecekliCam(uniforms,pivot,yari){
       }`});
 }
 
+// Kucaktaki fener ve onu tutan eller, araba koordinatında: [el, bilek, parmak yönü, avuç yönü, kavrama]
+const YASLAN=.30,FENER_BOY=.92,FENER=[.03,1.07,-.27],TUTUS=[['R',[.075,1.115,-.195],[-.42,-.30,-.86],[-.15,-1,.2],.95],['L',[-.135,.86,-.20],[.30,-.10,-.95],[1,.1,.3],.42]];
 export function taksiKur({scene,lib,uniforms,spot,havuz,tesbih}){
   const {mats,registerMat,registerTex}=lib,r=zar(1945),kok=new T.Group();kok.visible=false;scene.add(kok);
   // --- Yol ve orman tabanı ---
@@ -195,7 +197,10 @@ export function taksiKur({scene,lib,uniforms,spot,havuz,tesbih}){
   const arkaCam=new T.Mesh(new T.PlaneGeometry(.70,.32),yanC);arkaCam.position.set(C,1.44,1.81);arkaCam.rotation.y=pi;arkaCam.renderOrder=6;araba.add(arkaCam);
   // Dikiz aynası ve asılı tespih
   k.box(bakalit,C,1.515,-.535,.20,.052,.018,.18,0,0,{pah:.012});k.batch(new T.PlaneGeometry(.184,.040),krom,C,1.515,-.5245,.18);k.batch(new T.CylinderGeometry(.005,.005,.07,8),krom,C,1.555,-.552,.4);
-  const sarkac=new T.Group();sarkac.position.set(C+.012,1.49,-.522);araba.add(sarkac);if(tesbih){const b=tesbih();b.position.y=-.088;b.scale.setScalar(.72);sarkac.add(b);}
+  // Tespihin ipi aynanın sapına dolanır; bütün salınım bu düğümden olur
+  const sarkac=new T.Group();sarkac.position.set(C,1.534,-.540);araba.add(sarkac);
+  if(tesbih){const b=tesbih();b.position.set(0,-.052,.030);b.scale.setScalar(.72);sarkac.add(b);
+    for(const s of [-1,1]){const o=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0,.004,-.007],[s*.007,.002,.004],[s*.006,-.018,.024],[0,-.052,.030]].map(p=>new V(...p))),14,.0011,5),bakalit);sarkac.add(o);}}
   // Kaput, çamurluk, farlar
   {
     const g=new T.CylinderGeometry(.50,.40,1.42,30,10,false,-pi/2,pi);g.rotateX(-pi/2);const p=g.attributes.position;
@@ -215,35 +220,57 @@ export function taksiKur({scene,lib,uniforms,spot,havuz,tesbih}){
   }
   const stopM=registerMat(new T.MeshBasicMaterial({color:new T.Color(2.6,.12,.05)}));for(const s of [-1,1]){const o=new T.Mesh(new T.CircleGeometry(.05,18),stopM);o.position.set(C+s*.58,.86,1.97);araba.add(o);}
   // Işık havuzuna: gösterge aydınlığı, arka lambaların kızılı
-  const goster=new T.PointLight(0xffa44c,.16,1.5,1.6),stop=new T.PointLight(0xff2a12,.9,4,1.8),tavanI=new T.PointLight(0x86a6c8,.42,2.8,1.4);
-  goster.position.set(-.62,.96,-.44);stop.position.set(C,.6,3.3);tavanI.position.set(-.1,1.35,-.75);araba.add(goster,stop,tavanI);for(const l of [goster,stop,tavanI])havuz.ekle(l,null,true,2);
+  const goster=new T.PointLight(0xffa44c,.24,1.7,1.6),stop=new T.PointLight(0xff2a12,.9,4,1.8),tavanI=new T.PointLight(0x86a6c8,.75,2.8,1.4),torpido=new T.PointLight(0xffb878,.55,1.5,1.3);torpido.position.set(.10,1.16,-.44);
+  goster.position.set(-.62,.96,-.44);stop.position.set(C,.6,3.3);tavanI.position.set(-.1,1.35,-.75);araba.add(goster,stop,tavanI,torpido);for(const l of [goster,stop,tavanI,torpido])havuz.ekle(l,null,true,2);
 
-  // --- Sürücü ---
-  let surucu=null;const poz=[],h1=new V(),h2=new V(),hb=new V();
-  function surucuKoy(kadro){
-    const b=kadro.kur('aga2');b.kok.position.set(-.72,.235,.05);b.kok.rotation.y=pi;araba.add(b.kok);b.u.uTon.value=.9;b.u.uKenar.value.setRGB(.02,.03,.045);
-    surucu={b,h:kadro.h,p:pozKur(kadro.h)};poz.length=0;
+  // --- Sürücü ve biz ---
+  let surucu=null,yolcu=null;const h1=new V(),h2=new V(),hb=new V(),hq=new T.Quaternion(),hq2=new T.Quaternion(),M2=new T.Matrix4();
+  const oturt=(kadro,kim,x,ton)=>{const b=kadro.kur(kim,{ton});b.kok.position.set(x,kim==='ben'?.185:.10,.10);b.kok.rotation.y=pi;araba.add(b.kok);b.u.uTon.value=.9;b.u.uKenar.value.setRGB(.02,.03,.045);return {b,h:kadro.h,p:pozKur(kadro.h)};};
+  function surucuKoy(kadro){surucu=oturt(kadro,'aga2',-.72);}
+  /** Kendi bedenimiz: paltolu, kucağında sönük fener. Kamera başın yerindedir; baş çizilmez. */
+  function yolcuKoy(kadro,fenerModeli){
+    yolcu=oturt(kadro,'ben',.02,0x4b5563);yolcu.b.bas.scale.setScalar(.001);
+    yolcu.fener=fenerModeli();yolcu.fener.scale.setScalar(FENER_BOY);araba.add(yolcu.fener);
+  }
+  /** Simidi kavrayan el: parmaklar simidi dolanır, avuç göbeğe bakar. a: simit üstünde açı (0 sağ, 90 üst) */
+  const DIZ=new V(-.565,.735,-.30),vq=new T.Quaternion();
+  /** dizde: 0 el simitte, 1 dizinin üstünde. Bize dönünce sağ omuz geride kalır, o el simide yetişmez. */
+  function simidiTut(b,y,a,dizde=0){
+    const c=Math.cos(a),n=Math.sin(a);h1.set(c,n,0);h2.set(-c*.10,-n*.10+.22,-1).normalize(); // dışa bakan yön; parmakların uzandığı yön
+    const palm=hb.copy(h1).negate().addScaledVector(h2,h1.dot(h2)).normalize(),z=new V().crossVectors(h2,palm);
+    hq.setFromRotationMatrix(M2.makeBasis(h2,palm,z)).premultiply(dir.getWorldQuaternion(hq2));
+    const p=h1.clone().multiplyScalar(.196).addScaledVector(h2,-.082).addScaledVector(palm,-.030).applyMatrix4(dir.matrixWorld);
+    if(dizde>0){
+      h2.set(.05,-.10,-.99).normalize();const asagi=hb.set(0,-1,0).addScaledVector(h2,h2.y).normalize();
+      vq.setFromRotationMatrix(M2.makeBasis(h2,asagi,new V().crossVectors(h2,asagi))).premultiply(araba.quaternion);
+      const s=dizde*dizde*(3-2*dizde);h1.copy(DIZ).addScaledVector(h2,-.085).addScaledVector(asagi,-.03).applyMatrix4(araba.matrixWorld);
+      p.lerp(h1,s);p.y+=.05*Math.sin(s*pi);hq.slerp(vq,s);
+    }
+    b.uzan(y,p,1,{yon:hq,kutup:new V(y==='L'?-.55:.55,-1,.25).applyQuaternion(araba.quaternion)});b.kavra(y,.95-.72*dizde);
   }
   // Yol kenarındaki kişi: fenerini kaldırır, far geçince yoktur
   let golgeKisi=null,golgeZ=null;const golgeFener=new T.PointLight(0xffa050,0,9,1.6);kok.add(golgeFener);havuz.ekle(golgeFener,null,true,2);
   function golgeKoy(kadro,kim='karalti'){const b=kadro.kur(kim);b.kok.visible=false;kok.add(b.kok);golgeKisi={b,h:kadro.h,p:pozKur(kadro.h)};}
 
-  let z=-8,hizi=0,konus=0,bakis=0;const goz=new V(),M=new T.Matrix4();
+  let z=-8,hizi=0,bakis=0,bakisH=0;const goz=new V(),gozE=new T.Euler(0,0,0,'YXZ');
   const S={
     kok,araba,
-    surucuKoy,golgeKoy,
-    get z(){return z;},get hiz(){return hizi;},
-    /** Oyuncunun gözü: dünya konumu ve arabanın yönü */
-    goz(v){return v.set(.02,1.375,.10).applyMatrix4(araba.matrixWorld);},
+    surucuKoy,yolcuKoy,golgeKoy,
+    get z(){return z;},get hiz(){return hizi;},get sina(){return {surucu,yolcu,bakis,bakisH,goz};},
+    /** Oyuncunun gözü: baş boyundan döner, göz onunla birlikte yer değiştirir. yaw, pitch arabaya göredir. */
+    goz(v,yaw=0,pitch=0){
+      v.set(0,.115,-.105).applyEuler(gozE.set(pitch*.8,yaw*.85,0));
+      if(yolcu)v.add(araba.worldToLocal(yolcu.b.basYeri(h2)));else v.add(h2.set(.02,1.27,.12));
+      return v.applyMatrix4(araba.matrixWorld);
+    },
     get yon(){return araba.rotation.y;},
-    konustur(v){konus=v;},bak(v){bakis=v;},
+    /** 0 yola, 1 bize bakar */
+    bak(v){bakisH=v;},
     kisiCikar(ileri=46){golgeZ=z-ileri;},
     get kisiUzak(){return golgeZ===null?null:z-golgeZ;},
-    /** Araba köyde: yolcu inmiş, uzaklaşır. */
-    koyde:false,
     update(t,dt,hedef=9){
       hizi+=(hedef-hizi)*Math.min(1,dt*.55);
-      if(!S.koyde){
+      {
         z-=hizi*dt;if(z<-BOY+2){z+=BOY;if(golgeZ!==null)golgeZ+=BOY;}
         const s=.4+.6*Math.min(1,hizi/9),x=yolMerkez(z)+.55;
         araba.position.set(x,-.02+s*(.010*Math.sin(z*2.9)+.007*Math.sin(z*7.7+1)),z);
@@ -251,7 +278,7 @@ export function taksiKur({scene,lib,uniforms,spot,havuz,tesbih}){
       }
       araba.updateMatrixWorld(true);
       for(const o of hucreler){const c=o.boundingSphere.center;o.visible=c.z<z+34&&c.z>z-82;}
-      dir.rotation.z=kis((yolYon(z-7)-yolYon(z-1))*5,-1.1,1.1)+.03*Math.sin(t*2.3);
+      dir.rotation.z=kis((yolYon(z-7)-yolYon(z-1))*2.6,-.5,.5)*Math.min(1,hizi/3)+.018*Math.sin(t*1.3)*Math.min(1,hizi/3);
       ibre.rotation.z=-(-pi*.72+pi*1.44*kis(hizi*3.6/120,0,1))+.02*Math.sin(t*23);
       const a=.98*Math.sin(t*1.9);for(const c of camlar)c.g.rotation.z=-a;
       sarkac.rotation.set(.10*Math.sin(t*3.1)+.05*Math.sin(z*1.7),0,.09*Math.sin(t*2.7+1)+.06*Math.sin(z*1.3));
@@ -259,19 +286,24 @@ export function taksiKur({scene,lib,uniforms,spot,havuz,tesbih}){
       spot.intensity=1500*f;spot.color.setHex(0xffe6c4);spot.distance=70;spot.angle=.56;spot.penumbra=.85;spot.decay=1.5;
       spot.position.set(C,1.45,-2.6).applyMatrix4(araba.matrixWorld);spot.target.position.set(C+.1,-.4,-17).applyMatrix4(araba.matrixWorld);spot.target.updateMatrixWorld();
       if(surucu){
-        const {b,h,p}=surucu;klipOku(h,h.klip.get('otur'),t,p);p.yon=0;b.pozla(p);b.guncelle();
-        // Eller direksiyonda; konuşurken sağ el bir an kalkar
-        const q=dir.rotation.z;
-        h1.set(Math.cos(.35+q)*.205,Math.sin(.35+q)*.196-.03,.085).applyMatrix4(M.copy(dir.matrixWorld));h2.set(-Math.cos(.5-q)*.205,Math.sin(.5-q)*.196-.03,.085).applyMatrix4(M);
-        if(konus>.01)h1.y+=.10*konus*(.5+.5*Math.sin(t*2.1)),h1.x+=.02*konus*Math.sin(t*3.3);
-        b.uzan('R',h1,1,{kutup:hb.set(.3,-1,.1).clone()});b.uzan('L',h2,1,{kutup:hb.set(-.3,-1,.1).clone()});b.kavra('R',.9);b.kavra('L',.9);
-        S.goz(goz);h1.set(-.72,1.33,-9).applyMatrix4(araba.matrixWorld);h1.lerp(goz,0);b.bak(h1,.9);if(bakis>.01)b.bak(goz,bakis*.8);
+        // Eller direksiyonda, onunla birlikte döner; bize bakarken omuzları da çevrilir
+        const {b,h,p}=surucu;bakis+=(bakisH-bakis)*Math.min(1,dt*3.2);
+        klipOku(h,h.klip.get('otur'),t,p);p.yon=0;b.pozla(p);b.guncelle();b.yasla(YASLAN+.10);b.cevir(-.55*bakis);
+        h1.set(-.72,1.33,-9).applyMatrix4(araba.matrixWorld);b.bak(h1,.9*(1-bakis));if(bakis>.01)for(let i=0;i<2;i++)b.bak(S.goz(goz),bakis,1.1);
+        simidiTut(b,'R',pi*.13,bakis);simidiTut(b,'L',pi*.87); // bakış gövdeyi de çevirir; eller en son oturur
+      }
+      if(yolcu){
+        const {b,h,p,fener}=yolcu;klipOku(h,h.klip.get('otur'),t*.8+3,p);p.yon=0;b.pozla(p);b.guncelle();b.yasla(YASLAN);
+        // Fener iki bacağın arasında, kucakta: sağ el kulpta, sol el gövdesinde
+        fener.position.set(FENER[0],FENER[1],FENER[2]);fener.rotation.set(.05*Math.sin(z*1.7)*Math.min(1,hizi/5),.5,.04*Math.sin(z*1.3+1)*Math.min(1,hizi/5));fener.updateMatrixWorld(true);
+        for(const [y,q,x,u,w] of TUTUS){h1.set(...q).applyMatrix4(araba.matrixWorld);h2.set(...x).normalize();hb.set(...u);hb.addScaledVector(h2,-hb.dot(h2)).normalize();
+          hq.setFromRotationMatrix(M2.makeBasis(h2,hb,new V().crossVectors(h2,hb))).premultiply(araba.quaternion);b.uzan(y,h1,1,{yon:hq,kutup:new V(y==='L'?-.5:.5,-1,.35).applyQuaternion(araba.quaternion)});b.kavra(y,w);}
       }
       if(golgeKisi){
         const u=golgeZ===null?null:z-golgeZ,g=golgeKisi,acik=u!==null&&u>4.6&&u<60;g.b.kok.visible=acik;golgeFener.intensity=acik?3.2*(1+.1*Math.sin(t*13)):0;
         if(acik){
           const gx=yolMerkez(golgeZ)+3.35;g.b.kok.position.set(gx,engebe(3.35,golgeZ),golgeZ);g.b.kok.rotation.y=Math.atan2(araba.position.x-gx,z-golgeZ);
-          klipOku(g.h,g.h.klip.get('dur2'),t,g.p);g.p.yon=0;g.b.pozla(g.p);g.b.guncelle();S.goz(goz);h1.set(gx-.42,1.42,golgeZ+.34);g.b.uzan('R',h1,1,{kutup:hb.set(-.5,-.7,0)});g.b.kavra('R',.9);g.b.bak(goz,.9);golgeFener.position.set(gx-.46,1.24,golgeZ+.4);
+          klipOku(g.h,g.h.klip.get('dur2'),t,g.p);g.p.yon=0;g.b.pozla(g.p);g.b.guncelle();S.goz(goz);h1.set(gx-.42,1.42,golgeZ+.34);g.b.egil('R',h1,1);g.b.uzan('R',h1,1,{kutup:hb.set(-.5,-.7,0)});g.b.kavra('R',.9);g.b.bak(goz,.9);golgeFener.position.set(gx-.46,1.24,golgeZ+.4);
         }else if(u!==null&&u<=4.6)golgeZ=null;
       }
     }

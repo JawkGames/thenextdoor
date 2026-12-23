@@ -1,4 +1,5 @@
 // Taksideki konuşma. Hangi hikâye açılırsa açılsın aynıdır: kimsenin adı geçmez, olayları etkilemez.
+// Yıldızla başlayan söz bize bakarak söylenir (araba yavaşken).
 // [kim,metin]: söz. {sec:[[cevabım,[şoförün karşılığı...]],...]}: oyuncunun seçimi. {ol:'...'}: yolda olan şey.
 const S='Şoför',B='Ben';
 export const SOHBET=[
@@ -26,12 +27,14 @@ export const SOHBET=[
     ['…',['Siz de susarsınız. İyi. Orada konuşacak kimse yok zaten.']]
   ]},
   {ol:'kisi'},
-  {bekle:5.6},
+  {bekle:4.4},
+  {ol:'yavasla'},
   {sec:[
-    ['Yolun kenarında biri vardı.',['Ben bir şey görmedim beyim.','Siz de görmediniz.']],
-    ['Dur! Adama çarpacaktın.',['Durmam beyim. Bu yolda durulmaz.']],
-    ['Gördün mü onu?',['Neyi beyim?','Yağmurdur. Yağmur insana benzer bu saatte.']]
+    ['Yolun kenarında biri vardı.',['*Ben bir şey görmedim beyim.','*Siz de görmediniz.']],
+    ['Dur! Adama çarpacaktın.',['*Durmam beyim. Bu yolda durulmaz.']],
+    ['Gördün mü onu?',['*Neyi beyim?','*Yağmurdur. Yağmur insana benzer bu saatte.']]
   ]},
+  {ol:'hizlan'},
   {bekle:3.4},
   [S,'Geceleri ışık görenler var. Tek bir fener, evlerin arasında gezermiş.'],
   [S,'Ben inanmam. Ama camı da açmam.'],
@@ -42,9 +45,9 @@ export const SOHBET=[
   ]},
   {bekle:3},
   {ol:'var'},
-  [S,'Burası. Bundan öteye girmem, kusura bakmayın.'],
-  [S,'Sabah altıda yine burada olurum. Gelmezseniz…'],
-  [S,'Gelirsiniz beyim. Allah’a emanet olun.']
+  [S,'*Burası. Bundan öteye girmem, kusura bakmayın.'],
+  [S,'*Sabah altıda yine burada olurum. Gelmezseniz…'],
+  [S,'*Gelirsiniz beyim. Allah’a emanet olun.']
 ];
 export const okuma=s=>1.5+s.length*.058;
 export {S as SOFOR,B as BEN};

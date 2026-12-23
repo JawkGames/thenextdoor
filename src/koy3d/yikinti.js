@@ -7,7 +7,7 @@ const pi=Math.PI;
 export function yikintiKur(k,m,{w,d,tas,siva,tur=0,tohum=1,cati}){
   const r=zar(tohum*97+13),on=d/2,kal=.44,ahsap=m.kirisAhsap;
   k.block(0,0,w+.3,d+.4);
-  k.box(m.camur,0,.02,0,w+1.4,.09,d+1.4,0,0,0,{pah:.03});
+  k.box(m.camur,0,-.01,0,w+.2,.09,d+.2,0,0,0,{pah:.03});
   /** Üst kenarı ufalanmış duvar parçası. bos: [merkez,genişlik] kapı ya da pencere boşluğu */
   const duvar=(x0,z0,x1,z1,h0,h1,bos=[])=>{
     const u=Math.hypot(x1-x0,z1-z0),a=Math.atan2(-(z1-z0),x1-x0),n=Math.max(2,Math.round(u/.34)),b=k.alt((x0+x1)/2,0,(z0+z1)/2,a),faz=r()*6;

@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {tasGeo} from './geometri.js';
+import {kirikSandik,egik} from './harabe.js';
 
 const iri=Array.from({length:6},(_,i)=>tasGeo(i+1,2)),ufak=Array.from({length:6},(_,i)=>tasGeo(i+11,1));
 
@@ -75,7 +76,9 @@ export function masaDetay({tools,mats,box,cyl,mesh,registerMat,registerTex}){
 }
 
 export function dukkanDetay({bakkal,yanik,mats,tabelaUret}){
-  const {box,cyl,block,tools}=bakkal,{torna,buk,halka}=tools;
+  // Dükkânın malı ve süsü 1936'ya aittir; bugün rafı da tezgâhı da soyulmuştur
+  bakkal.donem('ESKI');
+  const {box,cyl,tools}=bakkal,{torna,buk,halka}=tools;
   const bronze=mats.bronz,iron=mats.koyuDemir;
   // Eski mala ait aynı tenekeler hem raf dibinde hem yangın yerinde görülür.
   const label=tabelaUret('GAZYAĞI',{stil:'tabela',genislik:512,yukseklik:192});
@@ -119,7 +122,6 @@ export function dukkanDetay({bakkal,yanik,mats,tabelaUret}){
       bakkal.model(z>6&&k%3===0?'food_pomegranate_01':'food_apple_01',ax,base+.255+.062*Math.floor(k/20),az,k*2.4,1+.08*Math.sin(k*5),{rx:.2*Math.sin(k*9)});
     }
   }
-  block(3.75,5.741,.46,1.266);
   // Yağmur başlıklı sundurma feneri ve tezgâh lambasının pirinç kafesleri
   for(const [x,y,z] of [[3.62,2.30,7.60],[7.42,1.16,6.12]]){
     torna(iron,x,y,z,[[0,.088],[.124,.088],[.122,.098],[.058,.142],[.034,.144],[.027,.161],[0,.164]],14);
@@ -166,4 +168,10 @@ export function dukkanDetay({bakkal,yanik,mats,tabelaUret}){
   buk(bronze,[[x,.675,z-.06],[x,.688,z-.122],[x,.75,z-.171],[x,.762,z-.208]],.017);
   buk(iron,[[x,.74,z+.067],[x,.75,z+.123],[x,.687,z+.137],[x,.666,z+.081]],.012);
   halka(bronze,5.15,.616,9.65,.33,.009);
+  bakkal.donem('SIMDI');
+  for(let j=0;j<10;j++)if(![2,3,6].includes(j))box(mats.lambri,7.001-(j===5?.03:0),.49,5.79+j*.26,.031,.81,.242,0,0,j===5?.06:0);
+  kirikSandik(bakkal,mats,3.72,5.5,{tohum:21});kirikSandik(bakkal,mats,3.66,6.2,{tohum:22,s:.8});
+  // Yağmur oluğu saçaktan sıyrılmış, bir ucu yerde
+  egik(bakkal,mats.pasliDemir,[3.12,2.6,8.9],[2.95,.1,11.7],.07,.07);
+  bakkal.donem();
 }

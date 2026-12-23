@@ -14,7 +14,7 @@ export const yasam={
 const DIS=new Set(['tas','siva','kosetas','sariTas','yosunTas','tuglaSiva','maviSiva','sariSiva','kesmeTas']);
 /**
  * Köy malzemelerinin tek zamana ait kopyaları. tanim: GECMIS_EV (Salih'in evi), GECMIS_ESKI (1936 evleri), GECMIS_SIMDI (1945 yıkıntısı).
- * kanca(s): gölgelendiriciye ek. Dönen nesne mats gibi okunur.
+ * kanca(s): gölgelendiriciye ek. Dönen nesne mats gibi okunur; cevir(m) herhangi bir malzemenin o zamana ait kopyasını verir.
  */
 export function donemMalzemesi(lib,tanim,{kanca,ek='',ayar}={}){
   const kopya=new Map();
@@ -28,5 +28,5 @@ export function donemMalzemesi(lib,tanim,{kanca,ek='',ayar}={}){
     y.customProgramCacheKey=()=>anahtar+tanim+ek+(dis?'d':'');
     kopya.set(m,y);return y;
   };
-  return new Proxy(lib.mats,{get:(o,k)=>o[k]?.isMaterial&&o[k].isMeshStandardMaterial?isle(o[k],DIS.has(k)):o[k]});
+  return new Proxy(lib.mats,{get:(o,k)=>k==='cevir'?m=>m.isMeshStandardMaterial?isle(m,false):m:o[k]?.isMaterial&&o[k].isMeshStandardMaterial?isle(o[k],DIS.has(k)):o[k]});
 }

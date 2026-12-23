@@ -15,7 +15,8 @@ import {demirciKur} from './demirci.js';
 import {meydanKur} from './meydan.js';
 import {evKur} from './evler.js';
 import {yikintiKur,tahtaCak,moloz} from './yikinti.js';
-import {donemMalzemesi} from './donem.js';
+import {yikikBesik} from './harabe.js';
+import {donemMalzemesi,yasam} from './donem.js';
 import {esyaKur} from './bakkalEsya.js';
 import {dogaKur} from './doga.js';
 import {catiAtolyesi} from './cati.js';
@@ -78,8 +79,12 @@ export function temelKur(scene,{mats,uniforms,registerMat}){
 export async function koyuKur(temel,{mats,uniforms,tabelaUret,pbr,registerMat,registerTex,nefes,ilerle=()=>{}}){
   const {kok:scene,havuz,moon,spot}=temel;
   const rand=zar(1943),walls=[];
-  const modeller=modelAtolyesi({scene,registerMat});
-  const {kit,bitirYavas:kitBitir}=kitKur({scene,modeller,isikHavuz:havuz,duvarlar:walls});
+  // İki zaman: eski yalnız geçmişin ışığında, simdi yalnız dışında görünür
+  const lib={mats,registerMat},eskiMal=donemMalzemesi(lib,'GECMIS_ESKI'),simdiMal=donemMalzemesi(lib,'GECMIS_SIMDI');
+  const eskiKoy=new T.Group(),yikik=new T.Group();eskiKoy.visible=false;scene.add(eskiKoy,yikik);
+  const donemler={ESKI:{grup:eskiKoy,cevir:eskiMal.cevir},SIMDI:{grup:yikik,cevir:simdiMal.cevir}};
+  const modeller=modelAtolyesi({scene,registerMat,donemler});
+  const {kit,bitirYavas:kitBitir}=kitKur({scene,modeller,isikHavuz:havuz,duvarlar:walls,donemler});
   const koy=kit(),cati=catiAtolyesi({mats});
   const {box,cyl,mesh,block,tools}=koy;
   korYuzeyi(mats.kozMat,mats.akis,uniforms.uTime);
@@ -101,17 +106,17 @@ export async function koyuKur(temel,{mats,uniforms,tabelaUret,pbr,registerMat,re
   const dark=mats.koyuDemir;
   const litMat=registerMat(isikliPencereMateryali(uniforms)),eskiLit=registerMat(isikliPencereMateryali(uniforms,true));
   await nefes();
-  // İki zaman: eski yalnız geçmişin ışığında, simdi yalnız dışında görünür
-  const lib={mats,registerMat},eskiMal=donemMalzemesi(lib,'GECMIS_ESKI'),simdiMal=donemMalzemesi(lib,'GECMIS_SIMDI');
-  const eskiKoy=new T.Group(),yikik=new T.Group();eskiKoy.visible=false;scene.add(eskiKoy,yikik);
-  const bosModel={koy(){},tak(){}},eskiKit=kitKur({scene:eskiKoy,modeller:bosModel,isikHavuz:havuz,duvarlar:[]}),yikikKit=kitKur({scene:yikik,modeller:bosModel,isikHavuz:havuz,duvarlar:[]});
+  const zamanli=donem=>({koy:(ad,x,y,z,ry,s,ek)=>modeller.koy(ad,x,y,z,ry,s,{...ek,donem}),tak(){}});
+  const eskiKit=kitKur({scene:eskiKoy,modeller:zamanli('ESKI'),isikHavuz:havuz,duvarlar:[]}),yikikKit=kitKur({scene:yikik,modeller:zamanli('SIMDI'),isikHavuz:havuz,duvarlar:[]});
 
   islakArnavutUygula(mats.arnavut,uniforms,mats.toprak.map,mats.toprak.normalMap);
 
   await nefes();
   // Beşik çatı + alın üçgeni + mertekler
-  const catiKur=k=>(x,y,z,w,d,duvar=disKiris)=>{
-    const h=cati.besik(k,x,y,z,w,d,{egim:.5,sacak:.5,on:.48});
+  // Çatı iki zamanda da vardır: 1936'da sağlam, bugün delik deşik. delik: [x,z,yarıçap], yapının merkezine göre
+  const catiKur=k=>(x,y,z,w,d,duvar=disKiris,delik=[[-w*.22,d*.12,Math.min(w,d)*.17]])=>{
+    const h=cati.besik(k.donem('ESKI'),x,y,z,w,d,{egim:.5,sacak:.5,on:.48});
+    yikikBesik(k.donem('SIMDI'),mats,x,y,z,w,d,{egim:.5,sacak:.5,on:.48,delik,tohum:Math.round(w*7+d*3)});k.donem();
     const shape=new T.Shape();
     shape.moveTo(-w/2,0);shape.lineTo(w/2,0);shape.lineTo(0,w/2*Math.tan(.5));shape.closePath();
     const g=new T.ExtrudeGeometry(shape,{depth:d-.04,bevelEnabled:false});g.translate(0,0,-(d-.04)/2);
@@ -175,23 +180,18 @@ export async function koyuKur(temel,{mats,uniforms,tabelaUret,pbr,registerMat,re
     if(tur&4)doga.sarmasik(k,-w/2-.04,.1,.6,-pi/2,2.6,yuk*.9,.7);
   };
   await nefes();
-  // Üç ev ayakta ama boştur; ötekiler 1936'da sağlam, bugün yıkıktır.
-  const AYAKTA=new Set([2,5,7]),YUZ=Object.fromEntries(Object.entries(dis).map(([ad,mal])=>[mal.uuid,{tas:'tas',tugla:'tuglaSiva',siva:'siva',sariTas:'sariTas',yosunTas:'yosunTas',mavi:'maviSiva',sari:'sariSiva',kesme:'kesmeTas'}[ad]]));
+  // Bütün evler 1936'da sağlam, bugün yıkıktır.
+  const YUZ=Object.fromEntries(Object.entries(dis).map(([ad,mal])=>[mal.uuid,{tas:'tas',tugla:'tuglaSiva',siva:'siva',sariTas:'sariTas',yosunTas:'yosunTas',mavi:'maviSiva',sari:'sariSiva',kesme:'kesmeTas'}[ad]]));
   for(const [i,{x,z,yon,o}] of evler.entries()){
     await nefes();
-    if(AYAKTA.has(i)){
-      const k=kit(x,z,yon);k.baca=p=>bacalar.push(p);k.sarmasik=(tur,b)=>sarmasik(tur,b,k);
-      await evKur(k,mats,{nefes,...o,r:rand,litMat,cati});if(rand()<.8)k.lamba(0xff9a42,9,8,0,2.4,o.d/2+1.5);
-      moloz(yikikKit.kit(x,z,yon),simdiMal,o.w*.3,o.d/2+1.1,{en:1.2,n:16,tohum:i+1});
-      continue;
-    }
     const mal=(M,ad)=>M[YUZ[ad.uuid]],e=eskiKit.kit(x,z,yon),y=yikikKit.kit(x,z,yon);
     e.baca=p=>bacalar.push(p);
     await evKur(e,eskiMal,{nefes,...o,tas:mal(eskiMal,o.tas),siva:mal(eskiMal,o.siva),r:rand,litMat:eskiLit,cati:catiAtolyesi({mats:eskiMal}),sarmasik:0});
     if(rand()<.8)e.lamba(0xff9a42,9,8,0,2.4,o.d/2+1.5);
     kit(x,z,yon).block(0,0,o.w+.3,o.d+.4);
-    yikintiKur(y,simdiMal,{w:o.w,d:o.d,tas:mal(simdiMal,o.tas),siva:mal(simdiMal,o.siva),tur:[1,0,1,2,0,2,2,1,1,0,2,0][i],tohum:i+3,cati:catiAtolyesi({mats:simdiMal})});
-    for(let j=0;j<3;j++)kit(x,z,yon).model(j%2?'weed_plant_02':'shrub_04',(rand()-.5)*o.w*.6,.1,(rand()-.5)*o.d*.6,rand()*6,.7+rand()*.5);
+    yikintiKur(y,simdiMal,{w:o.w,d:o.d,tas:mal(simdiMal,o.tas),siva:mal(simdiMal,o.siva),tur:[1,0,2,1,0,1,2,1,1,0,2,0][i],tohum:i+3,cati:catiAtolyesi({mats:simdiMal})});
+    if(o.sarmasik)sarmasik(o.sarmasik,{on:o.d/2,yuk:2.4,w:o.w},kit(x,z,yon));
+    for(let j=0;j<3;j++)kit(x,z,yon).donem('SIMDI').model(j%2?'weed_plant_02':'shrub_04',(rand()-.5)*o.w*.6,.1,(rand()-.5)*o.d*.6,rand()*6,.7+rand()*.5);
   }
   {
     // Dükkân ve kamu yapıları ayakta kaldı: pencereler tahtalı, eşikler molozlu
@@ -239,7 +239,7 @@ export async function koyuKur(temel,{mats,uniforms,tabelaUret,pbr,registerMat,re
     box(disKiris,wx+s*1.04,1.68,wz,0.16,2.45,0.16);
     box(disKiris,wx+s*0.86,2.48,wz,0.10,0.52,0.10,0,0,s*0.72);
   }
-  ridge(wx,2.80,wz,2.45,1.62,disKiris);
+  ridge(wx,2.80,wz,2.45,1.62,disKiris,[[-.7,.3,.55],[.8,-.5,.3]]);
 
   for(const s of [-1,1]){
     const x=wx+s*1.04;
@@ -302,20 +302,20 @@ export async function koyuKur(temel,{mats,uniforms,tabelaUret,pbr,registerMat,re
   // Kuyu feneri
   const lx=wx-1.08,ly=1.96,lz=wz+0.68;
   uniforms.uWellLightPos.value.set(lx,ly,lz);
-  box(dark,wx-0.96,2.26,wz+0.36,0.12,0.06,0.68);
+  koy.donem('ESKI');box(dark,wx-0.96,2.26,wz+0.36,0.12,0.06,0.68);
   cyl(dark,lx,ly+0.16,lz,0.11,0.03,0.12,12);
   cyl(dark,lx,ly-0.14,lz,0.10,0.11,0.06,12);
-  kandil(scene,mats,registerMat,uniforms,lx,ly,lz,.22);
+  kandil(koy.scene,mats,registerMat,uniforms,lx,ly,lz,.22);
   warm(lx,ly,lz,18,12.5);
   const wellHaloMat=registerMat(hacimselIsikMateryali(0xff9b44,0.075));
   const wellHalo=mesh(new T.SphereGeometry(0.85,16,12),wellHaloMat,lx,ly,lz);
-  wellHalo.renderOrder=5;
+  wellHalo.renderOrder=5;yasam.gorunur(wellHalo);
 
   for(let i=0;i<4;i++){
     const a=i*pi/2;
     cyl(dark,lx+.068*Math.cos(a),ly,lz+.068*Math.sin(a),.006,.006,.255,7);
   }
-  tools.halka(mats.bronz,lx,ly+.233,lz,.043,.006,0);
+  tools.halka(mats.bronz,lx,ly+.233,lz,.043,.006,0);koy.donem();
   await nefes();
   // --- KAVŞAK YÖN TABELASI ---
   const spX=2.55,spZ=2.75;

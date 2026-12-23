@@ -127,12 +127,14 @@ export function sahneKur({grup,kadro,atolye,golge}){
           const w=k.guc*yum(k.t0,k.t0+k.gir,t)*(1-yum(k.t1,k.t1+k.gir,t));if(w<=.001)continue;
           b.bak(hedefBul(k.hedef,t,1.6),w);
         }
+        const uzanan=[];
         for(const k of r.eller){
           const w=k.guc*yum(k.t0,k.t0+k.gir,t)*(1-yum(k.t1,k.t1+k.cik,t));if(w<=.001)continue;
           const kutup=k.kutup?v2.set(...k.kutup).applyAxisAngle(Y,yerler.get(r).yon).clone():null;
           const yon=k.yon?new Q().setFromEuler(e.set(k.yon[0],yerler.get(r).yon+k.yon[1],k.yon[2])):null;
-          b.uzan(k.y,hedefBul(k.hedef,t,1.1),w,{kutup,yon});
+          uzanan.push([k.y,hedefBul(k.hedef,t,1.1),w,{kutup,yon}]);
         }
+        for(const [y,p,w] of uzanan)b.egil(y,p,w);for(const u of uzanan)b.uzan(...u);
         for(const k of r.kavra_){const w=k.guc*yum(k.t0,k.t0+.3,t)*(1-yum(k.t1,k.t1+.3,t));if(w>.001)b.kavra(k.y,w,k.ac);}
         r.son?.(t,b,s);
       }

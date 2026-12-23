@@ -77,11 +77,15 @@ export function ofisimizKur({scene,lib,uniforms,loader,spot,havuz,fenerModeli,ma
     for(const [i,p] of ip.entries())if(i!==3){const q=ip[3],o=p.clone().lerp(q,.5);o.y-=.03;const l=new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(p,o,q),10,.0032,5),m.kirmiziRaptiye);kok.add(l);}
   }
   // Dolap, raflar ve askıda palto
+  const palto=new T.Group();palto.position.set(W/2-.07,0,-1.3);palto.rotation.y=-pi/2;kok.add(palto);
   {const e=k.alt(-W/2+.32,0,.35,pi/2);e.box(m.dolap,0,.72,0,1.5,1.44,.5,0,0,0,{pah:.01});for(let i=0;i<3;i++)for(let j=0;j<4;j++){e.box(m.masaMese,-.5+i*.5,.22+j*.34,.255,.46,.30,.02,0,0,0,{yatay:true});e.box(m.pirinc,-.5+i*.5,.22+j*.34,.272,.12,.016,.02);}
     const cl=[m.kitapBordo,m.kitapKahve,m.kitapYesil,m.kitapLacivert];let x=-.68;while(x<.5){const w=.03+r()*.035,h=.2+r()*.1;e.box(cl[Math.floor(r()*4)],x+w/2,1.44+h/2,0,w-.002,h,.2,0,0,0,{pah:.004});x+=w;}}
   {const e=k.alt(W/2-.07,0,-1.3,-pi/2);e.box(m.masaMese,0,1.86,.02,.9,.11,.03,0,0,0,{yatay:true});for(const x of [-.3,0,.3])e.buk(m.pirinc,[[x,1.86,.03],[x,1.82,.10],[x,1.88,.12]],.007,8);
-    const g=new T.CylinderGeometry(.13,.27,1.12,30,16,true),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),y=p.getY(i),q=1+.10*Math.sin(a*7+1)*(.5-y)+.05*Math.sin(a*13);p.setXYZ(i,p.getX(i)*q*1.15,y,p.getZ(i)*q*.52);}g.computeVertexNormals();e.batch(g,registerMat(Object.assign(m.kumas.clone(),{side:T.DoubleSide})),0,1.26,.15);
+    const g=new T.CylinderGeometry(.13,.27,1.12,30,16,true),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),y=p.getY(i),q=1+.10*Math.sin(a*7+1)*(.5-y)+.05*Math.sin(a*13);p.setXYZ(i,p.getX(i)*q*1.15,y,p.getZ(i)*q*.52);}g.computeVertexNormals();{const o=new T.Mesh(g,registerMat(Object.assign(m.kumas.clone(),{side:T.DoubleSide,color:new T.Color(0x4b5563)})));o.position.set(0,1.26,.15);o.castShadow=o.receiveShadow=true;palto.add(o);}
     e.torna(m.kumas,.31,1.80,.13,[[0,.10],[.085,.095],[.095,.03],[.16,.012],[.165,0],[0,.004]],26);}
+  // Odanın kapısı: paltonun yanında, sağ duvarda
+  {const e=k.alt(W/2-.03,0,.55,-pi/2),a=m.masaMese;e.box(m.kapiAhsap,0,1.05,.02,.92,2.1,.05);for(const s of [-1,1])e.box(a,s*.52,1.09,.04,.13,2.18,.09);e.box(a,0,2.21,.04,1.2,.13,.10,0,0,0,{yatay:true});
+    for(const [y,h] of [[.52,.72],[1.52,.86]])for(const s of [-1,1]){e.box(a,s*.22,y,.05,.33,h,.018,0,0,0,{pah:.008});}e.box(m.pirinc,-.38,1.05,.055,.045,.20,.012);e.cyl(m.pirinc,-.38,1.08,.085,.011,.011,.06,12,pi/2);e.cyl(m.pirinc,-.33,1.08,.11,.010,.010,.11,12,0,0,pi/2);}
   // --- Kutu: ip bağlı tahta sandık; kapağı arkadan menteşeli ---
   const KX=.02,KZ=-.13,kw=.27,kh=.23,kd=.25,kal=.012,t=m.citAhsap,B=k.alt(KX,MY,KZ,-.06);
   B.box(t,0,.008,0,kw,.016,kd);for(const s of [-1,1]){B.box(t,s*(kw/2-kal/2),kh/2,0,kal,kh,kd);B.box(t,0,kh/2,s*(kd/2-kal/2),kw-kal*2,kh,kal,0,0,0,{yatay:true});for(const y of [.05,kh-.05])B.box(m.koyuDemir,s*(kw/2+.001),y,0,.004,.024,kd+.006);}
@@ -103,7 +107,10 @@ export function ofisimizKur({scene,lib,uniforms,loader,spot,havuz,fenerModeli,ma
   let ac=0,acHedef=0,yuk=0,yukHedef=0;
   const S={
     kok,OX,
-    goz:new V(OX+.02,1.44,.98),
+    goz:new V(OX+1.72,1.66,1.05),yon:.86,
+    /** Yürünebilir mi? Dünya koordinatı. */
+    bos(x,z){x-=OX;const p=.26;return x>-W/2+.62+p&&x<W/2-.10-p&&z>Z0+.12+p&&z<Z1-.06-p&&!(Math.abs(x)<1.2+p&&Math.abs(z)<.53+p)&&!(x>W/2-.42-p&&Math.abs(z+1.3)<.30);},
+    paltoAl(){palto.visible=false;},
     hedef:{mektup:new V(OX+.04,MY,.28),kutu:new V(OX+KX,MY+.24,KZ),palto:new V(OX+W/2-.2,1.5,-1.3),pano:new V(OX+1.18,1.9,Z0),dosya:new V(OX+.40,MY,.30)},
     mektupAc(){zarf.position.set(-.16,MY+.014,.36);zarf.rotation.y=-.5;mektup.visible=true;},
     kutuAc(){acHedef=1;ip.visible=false;},fenerAl(){yukHedef=1;},

@@ -8,7 +8,8 @@ export const zaman={
   dalga:new Float32Array(4), // merkez x, merkez z, yarıçap, açık/kapalı
   ayar:new Float32Array(4),  // kar kalınlığı, yıkıntıyı gizle, evin yangını, tipi
   pencere:new Float32Array(4), // köşe başındaki evler: z eşiği, güç
-  kisiM:new Float32Array(16)
+  kisiM:new Float32Array(16),
+  yas:new Float32Array([1,0,0,0]) // bugünün eskimesi: 1 terk edilmiş köy, 0 yaşanan yer (ofisimiz, taksi)
 };
 export const EV={minX:-20.45,maxX:-12.35,minZ:-12.75,maxZ:-5.75};
 
@@ -17,12 +18,12 @@ export const gokDoku=kendisi(new T.DataTexture(new Uint16Array(GOK.n*GOK.n),GOK.
 gokDoku.minFilter=gokDoku.magFilter=T.LinearFilter;gokDoku.needsUpdate=true;
 export const kisiHedef=new T.WebGLRenderTarget(1024,1024,{depthTexture:kendisi(new T.DepthTexture(1024,1024,T.UnsignedIntType))});
 
-const ortak={uGec:{value:zaman.dalga},uGecA:{value:zaman.ayar},uGok:{value:gokDoku},uKisiG:{value:kisiHedef.depthTexture},uKisiM:{value:zaman.kisiM}};
+const ortak={uGec:{value:zaman.dalga},uGecA:{value:zaman.ayar},uGok:{value:gokDoku},uKisiG:{value:kisiHedef.depthTexture},uKisiM:{value:zaman.kisiM},uYas:{value:zaman.yas}};
 for(const ad of ['standard','physical'])Object.assign(T.ShaderLib[ad].uniforms,ortak);
 
 const s=v=>v.toFixed(3);
 export const GECMIS_GLSL=`
-  uniform vec4 uGec,uGecA;uniform sampler2D uGok;
+  uniform vec4 uGec,uGecA,uYas;uniform sampler2D uGok;
   float gHas(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
   float gGur(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
     return mix(mix(gHas(i),gHas(i+vec2(1.,0.)),f.x),mix(gHas(i+vec2(0.,1.)),gHas(i+1.),f.x),f.y);}
@@ -53,9 +54,9 @@ T.ShaderChunk.fog_pars_fragment+=`
 // Kar: göğü gören ve yukarı bakan her yüzeye oturur. Saçak altı, sundurma ve oda içi kuru kalır.
 T.ShaderChunk.clearcoat_normal_fragment_begin=`
 #if defined(STANDARD) && defined(USE_FOG)
-  float gecKar=0.;
+  float gecKar=0.,gBugun=uYas.x;
   if(uGec.w>0.){
-    float gU=gUzak(vSisYer),gK=smoothstep(.0,.55,uGec.z-gU);
+    float gU=gUzak(vSisYer),gK=smoothstep(.0,.55,uGec.z-gU);gBugun*=1.-gK;
     // Geçmişin kendi malı (ev, kişi, eşya) yalnız dalganın içinde vardır; iz ve leke kenarda silinir, kar tutmayan yere basılmaz
     #if defined(GECMIS_IZ)
       diffuseColor.a*=gK*smoothstep(.2,.8,gAcik(vSisYer+vec3(0.,.06,0.)));
@@ -98,6 +99,24 @@ T.ShaderChunk.clearcoat_normal_fragment_begin=`
     float gh=uGec.z-gU;
     totalEmissiveRadiance+=vec3(2.6,1.15,.3)*(exp(-gh*gh*26.)+.35*exp(-abs(gh)*2.4)*gGur(vSisYer.xz*9.+vSisYer.y*7.))*smoothstep(.0,2.5,uGec.z)*(1.-smoothstep(40.,64.,uGec.z))*mix(.13,1.,step(.9,uGec.w)); // w<.9: oyuncunun kaldırdığı fener, sakin kenar
   }
+  // Bugün: iki kışlık bakımsızlık. Duvarda akıntı ve rutubet, açıkta yosun, kapalı yerde toz, demirde pas.
+  #if !defined(GECMIS_YOK) && !defined(GECMIS_KISI) && !defined(GECMIS_IZ) && !defined(GECMIS_LEKE) && !defined(GECMIS_EV) && !defined(GECMIS_ESKI)
+  if(gBugun>.01&&vSisYer.y>.04){
+    vec3 aN=inverseTransformDirection(normal,viewMatrix),aY=vSisYer;
+    float ac=gAcik(aY),dik=1.-abs(aN.y),yan=aY.x+aY.z;
+    float a1=gGur(vec2(yan,aY.y)*.75+aY.xz*.35),a2=gGur(aY.xz*3.3+aY.y*2.7),a3=gGur(vec2(yan*7.,aY.y*.7+a1*1.5)),a4=gGur(vec2(yan*19.,aY.y*17.));
+    float leke=smoothstep(.42,.78,a1*.68+a2*.36),akinti=smoothstep(.5,.86,a3*.66+a1*.42)*dik,nem=(1.-smoothstep(.0,.95,aY.y+(a2-.5)*.8))*dik;
+    diffuseColor.rgb*=1.-gBugun*min(.62,.06+.27*leke+.36*akinti+.30*nem);
+    float gri=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(gri)*vec3(1.02,.98,.9),.34*gBugun);
+    float pas=metalnessFactor*smoothstep(.34,.66,a2*.6+a4*.45)*gBugun;
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.085,.032,.014),vec3(.19,.075,.026),a4),pas*.85);metalnessFactor*=1.-.85*pas;roughnessFactor=mix(roughnessFactor,.92,pas);
+    float yos=smoothstep(.46,.74,a1*.55+a2*.42+nem*.22)*smoothstep(-.35,.75,aN.y+nem*.7)*ac*gBugun;
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.022,.034,.011),vec3(.075,.085,.028),a4),yos*.74);roughnessFactor=mix(roughnessFactor,.9,yos);
+    float toz=smoothstep(.45,.9,aN.y+(a2-.5)*.25)*(1.-ac)*(.62+.38*a1)*gBugun;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.135,.122,.102)*(.72+.5*a4),toz*.66);roughnessFactor=mix(roughnessFactor,.96,toz);metalnessFactor*=1.-.8*toz;
+    gecKar=max(gecKar,max(yos,toz)*.8+gBugun*.25);
+  }
+  #endif
 #endif
 `+T.ShaderChunk.clearcoat_normal_fragment_begin;
 

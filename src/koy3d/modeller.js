@@ -23,19 +23,19 @@ function duz(g,M){
   return n.applyMatrix4(M);
 }
 
-export function modelAtolyesi({scene,registerMat}){
+export function modelAtolyesi({scene,registerMat,donemler=null}){
   const istek=new Map(),tekil=[];
   const kayit=ad=>{
     if(!dosyalar['./model/'+ad+'.glb'])throw new Error('Eksik model: '+ad);
     if(!istek.has(ad))istek.set(ad,[]);
     return istek.get(ad);
   };
-  /** Sabit nesne. y taban yüksekliğidir. parca: takımın kaçıncı üyesi (yoksa tamamı). */
-  function koy(ad,x,y,z,ry=0,s=1,{rx=0,rz=0,parca=-1,renk=null,golge=true}={}){
-    kayit(ad).push({x,y,z,ry,s,rx,rz,parca,renk,golge});
+  /** Sabit nesne. y taban yüksekliğidir. parca: takımın kaçıncı üyesi (yoksa tamamı). donem: yalnız ESKI ya da SIMDI zamanda görünür. */
+  function koy(ad,x,y,z,ry=0,s=1,{rx=0,rz=0,parca=-1,renk=null,golge=true,donem=null}={}){
+    kayit(ad).push({x,y,z,ry,s,rx,rz,parca,renk,golge,donem});
   }
   /** Hareketli nesne: yüklendiğinde ebeveyne asılır, hazir(nesne) çağrılır. */
-  function tak(ad,parent,hazir=()=>{},parca=-1){kayit(ad);tekil.push({ad,parent,hazir,parca});}
+  function tak(ad,parent,hazir=()=>{},parca=-1,donem=null){kayit(ad);tekil.push({ad,parent,hazir,parca,donem});}
 
   function hazirla(ad,gltf){
     const kok=gltf.scene;
@@ -75,15 +75,15 @@ export function modelAtolyesi({scene,registerMat}){
       const gltf=await gltfYukle(dosyalar['./model/'+ad+'.glb']);await nefes();
       const parcalar=hazirla(ad,gltf),grup=new Map();
       for(const k of liste){
-        const anahtar=[k.parca,k.golge,Math.floor(k.x/HUCRE),Math.floor(k.z/HUCRE)].join();
+        const anahtar=[k.parca,k.golge,k.donem,Math.floor(k.x/HUCRE),Math.floor(k.z/HUCRE)].join();
         if(!grup.has(anahtar))grup.set(anahtar,[]);
         grup.get(anahtar).push(k);
       }
       const M=new T.Matrix4(),S=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(0,0,0,'YXZ'),renk=new T.Color();
       for(const uyeler of grup.values()){
-        await nefes();
+        await nefes();const D=donemler?.[uyeler[0].donem];
         for(const {g,m,M:yerel} of parcalar(uyeler[0].parca)){
-          const im=new T.InstancedMesh(g,m,uyeler.length);
+          const im=new T.InstancedMesh(g,D?D.cevir(m):m,uyeler.length);
           uyeler.forEach((k,i)=>{
             M.compose(new T.Vector3(k.x,k.y,k.z),q.setFromEuler(e.set(k.rx,k.ry,k.rz)),new T.Vector3(k.s,k.s,k.s));
             im.setMatrixAt(i,S.multiplyMatrices(M,yerel));
@@ -91,13 +91,13 @@ export function modelAtolyesi({scene,registerMat}){
           });
           im.castShadow=uyeler[0].golge&&!m.transparent;im.receiveShadow=true;
           im.computeBoundingSphere();im.computeBoundingBox();
-          scene.add(im);
+          (D?D.grup:scene).add(im);
         }
       }
       for(const t of tekil.filter(a=>a.ad===ad)){
-        const g=new T.Group();
+        const g=new T.Group(),D=donemler?.[t.donem];
         for(const a of parcalar(t.parca)){
-          const o=new T.Mesh(a.g,a.m);
+          const o=new T.Mesh(a.g,D?D.cevir(a.m):a.m);
           o.matrixAutoUpdate=false;o.matrix.copy(a.M);o.castShadow=o.receiveShadow=true;g.add(o);
         }
         t.parent.add(g);t.hazir(g);

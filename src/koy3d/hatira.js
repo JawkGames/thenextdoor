@@ -72,7 +72,7 @@ export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,
   }
   /** Her şey ekran kartında: tepeden yükseklik haritası çekilir, geçmiş açılmaya hazırdır. */
   async function tamamla({nefes}){
-    await gokHaritasi(pipeline.renderer,scene,{gizle:[ev.grup,grup,world.yikik],goster:[world.kok,world.eskiKoy],nefes});
+    await gokHaritasi(pipeline.renderer,scene,{gizle:[grup,world.yikik],goster:[world.kok,world.eskiKoy,ev.grup],nefes});
     ev.grup.visible=world.eskiKoy.visible=grup.visible=false;if(hapis)hapis.grup.visible=false;world.yikik.visible=true;sahne.kapat();oran=1;
   }
 
@@ -251,15 +251,22 @@ export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,
     iz.guncelle(isik.saat);leke.guncelle(isik.saat);filmSaati.value=kar.u.uT.value=bulut.u.uT.value=isik.saat;bulut.u.uGuc.value=1;kar.u.uSiddet.value=1;dizilim();
   }
   function indir(){if(isik.acik){isik.acik=false;ses('dalga-geri',{guc:.45});}}
-  function isikSon(){isik.acik=false;isik.g=0;isaret.visible=false;sahne?.kapat();zaman.dalga[3]=0;zaman.ayar[2]=0;grup.visible=false;ev.grup.visible=world.eskiKoy.visible=false;lamp.light.color.setHex(0xffa862);dizilim();}
+  function isikSon(){isik.acik=false;isik.g=0;isaret.visible=false;sahne?.kapat();zaman.dalga[3]=0;zaman.ayar[2]=0;grup.visible=false;ev.grup.visible=world.eskiKoy.visible=false;for(const o of world.yikik.children)if(o.userData.golgeli)o.castShadow=true;if(golgeImza>=0)world.moon.shadow.needsUpdate=true;golgeImza=-1;golgeSure=9;lamp.light.color.setHex(0xffa862);dizilim();}
+  let golgeImza=-1,golgeSure=9;
   function isikGuncelle(dt,t){
     if(!isik.acik&&isik.g<=0)return;
     isik.g=kis(isik.g+dt*(isik.acik?1.25:-1.9),0,1);if(isik.g<=0){isikSon();return;}
     const g=isik.g*isik.g*(3-2*isik.g),a=camera.rotation.y;
     isik.x=camera.position.x-Math.sin(a)*1.5*g;isik.z=camera.position.z-Math.cos(a)*1.5*g;isik.R=YARI*g*(1+.012*Math.sin(t*5.1)+.008*Math.sin(t*17));
     zaman.dalga.set([isik.x,isik.z,isik.R,.8]);kar.u.uGoz.value.copy(camera.position);
-    for(const o of world.eskiKoy.children){const c=o.geometry?.boundingSphere;o.visible=!c||Math.hypot(c.center.x-isik.x,c.center.z-isik.z)<c.radius+isik.R;}
-    const e=Math.hypot(isik.x+16.4,isik.z+9.2)<isik.R+6;ev.grup.visible=e;zaman.ayar[1]=1;ev.yan(e?isik.ates[0]:0,isik.saat,isik.ates[1],isik.ates[2]);
+    const icinde=o=>{const c=o.boundingSphere??o.geometry?.boundingSphere;return !c||Math.hypot(c.center.x-isik.x,c.center.z-isik.z)<c.radius+isik.R;};
+    for(const o of world.eskiKoy.children)o.visible=icinde(o);
+    // Bugünün yıkıntısı geçmişin içine gölge düşürmez
+    for(const o of world.yikik.children)if(o.isMesh){o.userData.golgeli??=o.castShadow;o.castShadow=o.userData.golgeli&&!icinde(o);}
+    const e=Math.hypot(isik.x+16.4,isik.z+9.2)<isik.R+6;ev.grup.visible=e;
+    // Ayın durağan gölgesi geçmişin çatılarını da görsün: çevredeki yapılar değişince bir kez tazelenir
+    let imza=e?1000:0;for(const o of world.eskiKoy.children)if(o.visible)imza++;golgeSure+=dt;if(imza!==golgeImza&&isik.g>.9&&golgeSure>1.2){golgeImza=imza;golgeSure=0;world.moon.shadow.needsUpdate=true;}
+   zaman.ayar[1]=1;ev.yan(e?isik.ates[0]:0,isik.saat,isik.ates[1],isik.ates[2]);
     const k=kayit[bulunan];if(k&&!gercekMi(bulunan)){
       const u=Math.hypot(k.p.x-isik.x,k.p.z-isik.z);k.o.visible=isik.g>.35;k.s.visible=isik.g>.35&&u<isik.R-.2;
       kozUcur(t,k.p.x,k.p.z,u,isik.g>.9&&u>isik.R-.2);

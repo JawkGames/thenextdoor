@@ -45,8 +45,8 @@ export function ev1936Kur({scene,lib,litMat,uniforms}){
   k.box(m.kirisAhsap,0,H+.02,on+.012,W+.04,.12,.08,0,0,0,{yatay:true});
   // Oda: tahta döşeme, badanalı duvar, tavan kirişleri, arka duvarda ocak
   for(let i=0;i<20;i++)k.box(m.citAhsap,-W/2+.55+i*.258,.285,0,.25,.03,D-.9,0,0,0,{tile:1.6,uOff:i*.37});
-  k.box(m.siva,0,H/2+.1,-on+kal+.012,W-.86,H-.2,.02);for(const s of [-1,1]){k.box(m.siva,s*(W/2-kal-.012),H/2+.1,0,.02,H-.2,D-.86);k.box(m.siva,s*(kw+(W/2-kal-kw)/2),H/2+.1,on-kal-.012,W/2-kal-kw,H-.2,.02);}
-  k.box(m.siva,0,kh+.27,on-kal-.012,kw*2,H-kh-.1,.02);
+  k.box(m.icSiva,0,H/2+.1,-on+kal+.012,W-.86,H-.2,.02);for(const s of [-1,1]){k.box(m.icSiva,s*(W/2-kal-.012),H/2+.1,0,.02,H-.2,D-.86);k.box(m.icSiva,s*(kw+(W/2-kal-kw)/2),H/2+.1,on-kal-.012,W/2-kal-kw,H-.2,.02);}
+  k.box(m.icSiva,0,kh+.27,on-kal-.012,kw*2,H-kh-.1,.02);
   for(let i=0;i<7;i++)k.box(m.kirisAhsap,0,H-.03,-on+.8+i*.92,W-.8,.14,.12,0,0,0,{yatay:true});
   k.box(m.citAhsap,0,H+.05,0,W-.7,.03,D-.7);
   k.box(m.kosetas,0,.95,-on+.62,1.5,1.4,.4,0,0,0,{pah:.02});k.box(m.komur,0,.72,-on+.83,.8,.86,.03);k.box(m.kirisAhsap,0,1.72,-on+.68,1.8,.1,.5,0,0,0,{yatay:true});

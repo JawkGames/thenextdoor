@@ -31,6 +31,12 @@ hüküm giyen köylü hapistedir ama gerçek katilden bir mektup gelir.
 - **Kademeli yükleme** (`src/koy3d/yukleme/`): yalnız ilk sahne beklenir. Ofis ve taksi sevinç oynarken, köy ofiste ve yolda hazırlanır; köy bitmeden
   araba varmaz. `kademe.js` kare başına süre bütçesi, `hazirla.js` gölgelendirici/doku/geometri hazırlığı, `resim.js` resimleri işçide çözme.
   Uzun kurulum yapan her işlev `async` olmalı ve arada `await nefes()` demelidir.
+- **Ofis ve varış:** ofiste yürünür (`ofisimiz.js` → `bos`), fener orada yanmaz; mektup ve fener alınınca palto yolculuğu başlatır.
+  Araba köyde görünmez: ekran kararır, karda adımlar duyulur, köyün girişinde açılır.
+- **İki zaman** (`kit.js`, `donem.js`): `k.donem('ESKI')` sonrası çizilen her şey yalnız 1936'da, `k.donem('SIMDI')` sonrası yalnız bugün görünür;
+  `k.donem()` ikisinde de. Bugünün ortak yıkıntı parçaları `harabe.js` (delik çatı ve tavan, devrik soba, döküntü, cam kırığı, ot).
+  Bugünün pası, tozu, yosunu ve akıntısı `gecmis/zaman.js` içindeki ortak gölgelendiricidedir (`zaman.yas`). Çarpışma (`block`) bugüne aittir.
+- **Beden** (`gecmis/beden.js`): dirsek menteşedir, bilek burkulması ön kolla paylaşılır, gövde sınırlı eğilir. Sınırları `testler/kol.test.js` denetler.
 - **Yoldaki konuşma:** `src/koy3d/giris/sohbet.js`; bütün hikâyelerde aynıdır, olayı etkilemez.
 
 ## Çalıştırma
