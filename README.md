@@ -19,12 +19,17 @@ göster ("Bu kimin?"). Eşyanın sahibi katilin sıradaki kapısıdır; onu koru
 "3D Köy" biten hikâyelerin listesini açar. İlk hikâye: **Muhtarın Karısı**. Masadaki dava kapanalı iki yıl olmuştur;
 hüküm giyen köylü hapistedir ama gerçek katilden bir mektup gelir.
 
-- **Akış:** kendi ofisimiz (mektup, kutu, fener) → yağmurda taksi → terk edilmiş köy → yedi film → yüzleşme → karar → iki sondan biri.
+- **Akış:** kazanılan gece (köyün sevinci) → iki yıl sonra kendi ofisimiz (mektup, kutu, fener) → yağmurda taksi → terk edilmiş köy → yedi film → yüzleşme → karar → iki sondan biri.
 - **F:** fenerin ışığı büyür (1936 açılır) ya da küçülür; hiç sönmez. **R:** hikâye kaldığı yerden, oyuncunun durduğu yerde açılır.
   **T / Y / Boşluk:** geri, ileri, durdur. **C:** kameradan izle. **K:** bitince kararı yeniden ver.
 - **Gerçek katil** her hikâyede aynı kişidir (Selim) ve köy listesinde yoktur; masadaki suçlu hikâyeye göre değişir.
 - **Yeni hikâye:** `src/koy3d/gecmis/hikayeler/` içine `{halkalar, sonlar, karar}` dışa veren bir dosya ve `liste.js` içine bir satır.
   Zaman çizelgesi `testler/hikaye.test.js` ile denetlenir. `kumandan.js` eski dokuz halkalı zincirdir, menüde gizlidir.
+- **Masadaki oyundan geçiş:** dava kazanılınca sayımın ardından aynı sevinç sahnesi 3D oynar (`giris/sevinc.js`); suçlunun hikâyesi yazılmışsa
+  oradan sürer, yazılmamışsa menüye döner. O oyunda ölenler kalabalıkta yoktur.
+- **Kademeli yükleme** (`src/koy3d/yukleme/`): yalnız ilk sahne beklenir. Ofis ve taksi sevinç oynarken, köy ofiste ve yolda hazırlanır; köy bitmeden
+  araba varmaz. `kademe.js` kare başına süre bütçesi, `hazirla.js` gölgelendirici/doku/geometri hazırlığı, `resim.js` resimleri işçide çözme.
+  Uzun kurulum yapan her işlev `async` olmalı ve arada `await nefes()` demelidir.
 - **Yoldaki konuşma:** `src/koy3d/giris/sohbet.js`; bütün hikâyelerde aynıdır, olayı etkilemez.
 
 ## Çalıştırma

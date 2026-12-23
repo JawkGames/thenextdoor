@@ -63,8 +63,8 @@ export function kitKur({scene,modeller,isikHavuz,duvarlar}){
     Object.assign(k,k.tools);
     return k;
   }
-  function bitir(){
-    for(const {m,liste} of kume.values()){
+  function birlestir({m,liste}){
+    {
       const ad=new Set(liste.flatMap(g=>Object.keys(g.attributes)));
       const uyum=liste.filter(g=>[...ad].every(a=>g.attributes[a]));
       if(uyum.length!==liste.length)throw new Error('Kit: eksik öznitelik '+[...ad]);
@@ -75,7 +75,8 @@ export function kitKur({scene,modeller,isikHavuz,duvarlar}){
       if(m.transparent)o.renderOrder=3;
       scene.add(o);
     }
-    kume.clear();
   }
-  return {kit:(x=0,z=0,ry=0,y=0)=>kit(new T.Matrix4().makeRotationY(ry).setPosition(x,y,z)),bitir};
+  function bitir(){for(const k of kume.values())birlestir(k);kume.clear();}
+  async function bitirYavas(nefes){for(const k of kume.values()){await nefes();birlestir(k);}kume.clear();}
+  return {kit:(x=0,z=0,ry=0,y=0)=>kit(new T.Matrix4().makeRotationY(ry).setPosition(x,y,z)),bitir,bitirYavas};
 }

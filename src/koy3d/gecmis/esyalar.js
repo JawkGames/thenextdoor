@@ -1,6 +1,5 @@
 import * as T from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {gltfYukle} from '../yukleme/gltf.js';
 import {worldBoxGeo,sabitParcalar} from '../geometri.js';
 import {alev,korYuzeyi} from '../ates.js';
 
@@ -220,6 +219,11 @@ export function esyaAtolyesi(lib,{fener,saat}){
       g.traverse(o=>{if(o.isLight)at.push(o);else if(o.isMesh&&o.material.isMeshStandardMaterial){o.material=M(o.material,{fenerlik:1});o.castShadow=false;}});
       for(const o of at)o.removeFromParent();return g;
     },
+    mesale(){ // elde yukarı tutulur: sap, gazlı bez, alev
+      const g=grup();g.koy(new T.CylinderGeometry(.016,.021,.62,12),M('kirisAhsap'),0,.10,0);
+      g.koy(new T.SphereGeometry(.05,14,10).scale(1,1.45,1),M('komur'),0,.45,0);for(const y of [.40,.45,.50])g.koy(new T.TorusGeometry(.049,.007,7,18),M('pasliDemir'),0,y,0,pi/2);
+      bitir(g);alev(g,lib.registerMat,lib.mats.akis,saat,0,.42,0,.24,.46,.24,false,true);return g;
+    },
     cekic(){ // sap elde, baş başparmak tarafında
       const g=new T.Group(),m=hazir.get('cross_pein_hammer').clone(true),k=new T.Box3().setFromObject(m),o=k.getCenter(new T.Vector3());
       const ic=new T.Group();m.position.sub(o).setY(m.position.y-k.min.y+o.y*0);ic.add(m);ic.scale.setScalar(1.2);ic.rotation.x=pi/2;ic.position.z=-.09;g.add(ic);return g;
@@ -240,9 +244,8 @@ export function esyaAtolyesi(lib,{fener,saat}){
     }
   };
   async function modelYukle(){
-    const y=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     await Promise.all(Object.entries(model).map(async([yol,url])=>{
-      const g=await y.loadAsync(url);g.scene.traverse(o=>{if(o.isMesh){lib.registerMat(o.material);o.material.defines={...o.material.defines,GECMIS_YOK:''};o.castShadow=o.receiveShadow=true;}});
+      const g=await gltfYukle(url);g.scene.traverse(o=>{if(o.isMesh){lib.registerMat(o.material);o.material.defines={...o.material.defines,GECMIS_YOK:''};o.castShadow=o.receiveShadow=true;}});
       hazir.set(yol.split('/').pop().slice(0,-4),g.scene);
     }));
   }

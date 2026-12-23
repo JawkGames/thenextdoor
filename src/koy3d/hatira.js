@@ -3,7 +3,7 @@ import {vakaSec,delil} from './izler.js';
 import {arayuzKur} from './gecmis/arayuz.js';
 import {zaman,gokHaritasi,kisiGolgesi} from './gecmis/zaman.js';
 import {karYagisi,bulutlar,ayakIzleri,lekeler} from './gecmis/parcacik.js';
-import {kadroYukle} from './gecmis/kisiler.js';
+import {kadroKur} from './gecmis/kisiler.js';
 import {esyaAtolyesi} from './gecmis/esyalar.js';
 import {ev1936Kur} from './gecmis/ev1936.js';
 import {sahneKur,Halka} from './gecmis/sahne.js';
@@ -37,9 +37,9 @@ export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,
       const o=new T.Group(),s=new T.Sprite(),p=new V(...h.yer);world.interactables.push({id:'hatira-'+i,pos:p.clone().setY(1.5),maxDist:3.4,minDot:.7,enabled:()=>i===bulunan&&!mod,getLabel:()=>'E &ensp; '+h.ad,onUse:()=>al(i)});
       return {p,o,s};
     }
-    const o=h.tur==='vaka'?delil(vaka.id,lib.mats):atolye.yap[h.tur](),p=new V(...h.yer);o.scale.setScalar(h.boy??1.9);yerlestir({o,p},i);scene.add(o);
+    const o=h.tur==='vaka'?delil(vaka.id,lib.mats):atolye.yap[h.tur](),p=new V(...h.yer);o.scale.setScalar(h.boy??1.9);yerlestir({o,p},i);world.kok.add(o);
     const s=new T.Sprite(lib.registerMat(new T.SpriteMaterial({map:parilti,blending:T.AdditiveBlending,transparent:true,depthWrite:false})));
-    s.position.copy(p).y+=.05;s.renderOrder=7;scene.add(s);
+    s.position.copy(p).y+=.05;s.renderOrder=7;world.kok.add(s);
     world.interactables.push({id:'hatira-'+i,pos:p,maxDist:3,minDot:.74,enabled:()=>i===bulunan&&!mod&&(gercekMi(i)||isik.g>.6&&Math.hypot(p.x-isik.x,p.z-isik.z)<isik.R),
       getLabel:()=>'E &ensp; '+h.ad+' · Al',onUse:()=>al(i)});
     return {p,o,s};
@@ -48,35 +48,33 @@ export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,
   // Düdük ile vakanın eşyası 1943'te de yerindedir; ötekiler yalnız geçmişin ışığında
   const gercekMi=i=>i===0||Boolean(liste[i]?.tarih||liste[i]?.gercek);
   const isik={acik:false,g:0,x:0,z:0,R:0};
-  const isaret=new T.Sprite(kayit[0].s.material.clone());lib.registerMat(isaret.material);isaret.renderOrder=7;isaret.visible=false;scene.add(isaret);
+  const isaret=new T.Sprite(kayit[0].s.material.clone());lib.registerMat(isaret.material);isaret.renderOrder=7;isaret.visible=false;world.kok.add(isaret);
   const dizilim=()=>kayit.forEach((k,i)=>{const f=mod==='film'||mod==='giris';const s=!f&&i===bulunan&&(gercekMi(i)||isik.g>.35);k.s.visible=s;k.o.visible=s||f&&i===no&&i>0;if(!f)yerlestir(k,i);});
   const sonuBekler=()=>!mod&&bulunan<N&&liste[bulunan].tur==='kisi';
 
   // --- 1936 sahnesi: köy açıldıktan sonra arkadan yüklenir ---
-  const grup=new T.Group();scene.add(grup);
+  const grup=new T.Group();world.kok.add(grup);
   const kar=karYagisi(lib.registerMat,uniforms),bulut=bulutlar(lib.registerMat,uniforms,lib.mats.akis),iz=ayakIzleri(lib.registerMat,lib.registerTex),leke=lekeler(lib.registerMat,lib.registerTex);
   grup.add(kar.o,bulut.o,iz.o,leke.o);
-  let hazirken=null; // derleme anında başka sahneler de görünür olsun
-  let hazir=null,oran=0,bekleyen=null,kapali=false; // bekleyen: yükleme bitince yapılacak iş
-  let sahne=null,kamera=null,ev=null,golge=null,film=null,kadro=null,hapis=null;
-  function yukle(){
-    return hazir??=(async()=>{
-      golge=kisiGolgesi(world.moonDir);
-      [kadro]=await Promise.all([kadroYukle({anisotropy:Math.min(8,pipeline.renderer.capabilities.getMaxAnisotropy()),ilerle:v=>{oran=v*.86;}}),atolye.modelYukle()]);
-      if(kapali)return;
-      ev=ev1936Kur({scene,lib,litMat:world.litMat,uniforms});world.havuz.ekle(ev.isik);world.havuz.ekle(ev.icIsik);oran=.9;
-      if(sonlar.length)hapis=hapishaneKur({scene,lib,havuz:world.havuz});
-      await nefesAl();world.eskiKoy.visible=true;world.yikik.visible=false;gokHaritasi(pipeline.renderer,scene,[ev.grup,grup]);world.eskiKoy.visible=false;world.yikik.visible=true;
-      sahne=sahneKur({grup,kadro,atolye,golge});Object.assign(sahne,{ev,hapis,harlat:world.demirci.harlat,bakkal:world.bakkalIsigi,zaman});
-      kamera=kameraKur({bos:(x,z)=>Math.abs(x)>60||world.free(x,z)});
-      film=[];for(const [i,h] of liste.entries()){const k=new Halka(sahne,h.id);h.kur(k,film[i-1],vaka);film.push(k);await nefesAl();}
-      for(const k of film)sahne.hazirla(k);
-      oran=.96;grup.visible=ev.grup.visible=world.eskiKoy.visible=true;if(hapis)hapis.grup.visible=true;hazirken?.(true);
-      await pipeline.renderer.compileAsync?.(scene,camera).catch(()=>{});
-      ev.grup.visible=world.eskiKoy.visible=grup.visible=false;if(hapis)hapis.grup.visible=false;hazirken?.(false);sahne.kapat();oran=1;
-    })().catch(e=>{hazir=null;bekleyen=null;ui.yukleme(null);console.error(e);});
+  let oran=0,bekleyen=null; // bekleyen: yükleme bitince yapılacak iş
+  const kadro=kadroKur({anisotropy:Math.min(8,pipeline.renderer.capabilities.getMaxAnisotropy())}),golge=kisiGolgesi(world.moonDir);
+  let sahne=null,kamera=null,ev=null,film=null,hapis=null;
+  /** Köy kurulduktan sonra arka planda: 1936 evi, hapishane, kişiler ve filmler. */
+  async function kur({nefes,ilerle=()=>{}}){
+    await Promise.all([kadro.yukle(undefined,{nefes,ilerle:v=>ilerle(.6*v)}),atolye.modelYukle()]);
+    await nefes();ev=ev1936Kur({scene:world.kok,lib,litMat:world.litMat,uniforms});world.havuz.ekle(ev.isik);world.havuz.ekle(ev.icIsik);
+    await nefes();if(sonlar.length)hapis=hapishaneKur({scene:world.kok,lib,havuz:world.havuz});
+    await nefes();sahne=sahneKur({grup,kadro,atolye,golge});Object.assign(sahne,{ev,hapis,harlat:world.demirci.harlat,bakkal:world.bakkalIsigi,zaman});
+    kamera=kameraKur({bos:(x,z)=>Math.abs(x)>60||world.free(x,z)});
+    film=[];for(const [i,h] of liste.entries()){await nefes();const k=new Halka(sahne,h.id);h.kur(k,film[i-1],vaka);film.push(k);ilerle(.6+.3*i/liste.length);}
+    for(const k of film)for(const r of [...k.roller.map(a=>()=>sahne.beden(a)),...k.esyalar.map(o=>()=>{o.nesne=sahne.esya(o.tur);})]){await nefes();r();}
+    ilerle(1);
   }
-  const nefesAl=()=>new Promise(r=>setTimeout(r,0));
+  /** Her şey ekran kartında: tepeden yükseklik haritası çekilir, geçmiş açılmaya hazırdır. */
+  async function tamamla({nefes}){
+    await gokHaritasi(pipeline.renderer,scene,{gizle:[ev.grup,grup,world.yikik],goster:[world.kok,world.eskiKoy],nefes});
+    ev.grup.visible=world.eskiKoy.visible=grup.visible=false;if(hapis)hapis.grup.visible=false;world.yikik.visible=true;sahne.kapat();oran=1;
+  }
 
   // --- Oynatım ---
   let mod='',no=0,saat=0,gercek=0,oncekiSaat=0,tumu=false,durdu=false,serbest=false,hizi=1,perde=0,soz='',sozGuc=0,evGolge=null;
@@ -85,7 +83,7 @@ export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,
   const simdi=()=>film?.[no];
   function yukluyken(is){
     if(oran>=1){is();return;}
-    bekleyen=is;yukle();ui.yukleme(oran);
+    bekleyen=is;ui.yukleme(oran);
   }
   function al(i){if(liste[i].tur!=='kisi')ses('ipucu');yukluyken(()=>baslat(i,liste[i].tur!=='kisi',false,yarim?.no===i?yarim.saat:0));}
   /** R: hikâye, oyuncu neredeyse orada, kaldığı andan açılır. Kamera yerinden oynamaz; olay yerine yürünür. */
@@ -182,7 +180,7 @@ export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,
   function bakis(dx,dy){if(mod!=='film')return;bk.x=kis(bk.x-dx*.0018,-1.1,1.1);bk.y=kis(bk.y-dy*.0018,-.6,.6);bk.son=0;}
 
   const sonaUzak=()=>{const p=kayit[N-1].p;return Math.hypot(camera.position.x-p.x,camera.position.z-p.z);};
-  let gecen=0,bekleyenVar=false;
+  let bekleyenVar=false;
   /** Son iz bir eşya değil, bizi bekleyen kişidir: bugünün köyünde, fenersiz de görünür. */
   function bekleyeniCiz(t){
     const v=sonuBekler()&&oran>=1&&!isik.acik&&isik.g<=0&&sonaUzak()<60;
@@ -192,7 +190,6 @@ export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,
   }
   let L0=null;const selamI=new T.PointLight(0xffa862,0,11,1.7);world.havuz.ekle(selamI,null,true);
   function update(dt,t){
-    gecen+=dt;if(!hazir&&gecen>3)yukle();
     const k=kayit[Math.min(N-1,bulunan)];if(k?.s.visible&&k.s.material.map){k.s.material.opacity=.5+.32*Math.sin(t*2.4)**2;k.s.scale.setScalar(.34+.09*Math.sin(t*2.4)+.10*yum(4,14,camera.position.distanceTo(k.p)));k.s.material.rotation=t*.22;}
     if(bekleyen!==null){ui.yukleme(oran);if(oran>=1){const is=bekleyen;bekleyen=null;ui.yukleme(null);is();}}
     if(kara>0&&mod!=='cikis')kara=Math.max(0,kara-dt*1.7);
@@ -392,18 +389,17 @@ export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,
     get isikDairesi(){return !mod&&isik.g>0?[isik.x,isik.z,isik.R]:null;},
     get gecmis(){return Boolean(mod)&&simdi()?.kar!==0&&zaman.dalga[2]>9;},
     get heat(){return mod?kis((ev?.isik.intensity??0)/40,0,1)*Math.exp(-camera.position.distanceTo(ev.isik.position)*.07):0;},
-    get kadro(){return kadro;},
-    /** 0..1; ilk sorulduğunda yükleme başlar */
-    get hazirlik(){if(!hazir)yukle();return oran;},
-    derlemede(f){hazirken=f;},sondaCagir(f){sonaGeldi=f;},
+    kadro,golge,kur,tamamla,
+    get hazirlik(){return oran;},
+    sondaCagir(f){sonaGeldi=f;},
     /** Hapishane gibi kapalı bir set: yağmur düşmez */
     get icMekan(){return Boolean(mod&&simdi()?.hapis);},
     get fener(){return mod?0:isik.g;},get bulunan(){return bulunan;},get adet(){return N;},
     // Sınama: n. halkanın t anına git
-    async git(n,t,{serbestce=false,yer=null}={}){await yukle();if(oran<1)await hazir;if(mod!=='film'||no!==n){if(mod)kapat();baslat(n);}mod='film';zaman.dalga[2]=120;saat=t;oncekiSaat=t;durdu=true;hizi=0;serbest=serbestce;if(yer){camera.position.set(yer[0],yer[1],yer[2]);}return {sure:film[n].sure,kare:film[n].kameralar.map(k=>k.t)};},
+    async git(n,t,{serbestce=false,yer=null}={}){while(oran<1)await new Promise(r=>setTimeout(r,100));if(mod!=='film'||no!==n){if(mod)kapat();baslat(n);}mod='film';zaman.dalga[2]=120;saat=t;oncekiSaat=t;durdu=true;hizi=0;serbest=serbestce;if(yer){camera.position.set(yer[0],yer[1],yer[2]);}return {sure:film[n].sure,kare:film[n].kameralar.map(k=>k.t)};},
     kapat(){if(mod)kapat();if(isik.g>0)isikSon();},
     sina(n){bulunan=n;dizilim();},
     get film(){return film;},
-    temizle(){kapali=true;kadro?.temizle();sahne?.temizle();golge?.temizle();}
+    temizle(){kadro.temizle();sahne?.temizle();golge.temizle();}
   };
 }

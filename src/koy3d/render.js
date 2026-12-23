@@ -53,7 +53,8 @@ const CinematicGradeShader={
 };
 
 export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar}){
-  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  const renderer=new T.WebGLRenderer({antialias:!baslangicAyar.post,powerPreference:'high-performance'});
+  renderer.debug.checkShaderErrors=Boolean(import.meta.env?.DEV); // her programda ekran kartını bekletir
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.08;
@@ -192,7 +193,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
       lamp.light.shadow.needsUpdate=true;
     }
 
-    dokuLib.anisotropyUygula(cfg.anisotropy);
+    dokuLib.anisotropyUygula(cfg.anisotropy,renderer);
   }
 
   function renderFrame(t){
@@ -259,6 +260,8 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
 
   return {
     renderer,
+    /** Dünyanın çizildiği hedef: gölgelendirici bu hedefin renk uzayına göre derlenir. */
+    hedef:()=>cfg.post?hdrTarget:null,
     canvas:renderer.domElement,
     boyutlandir,
     kaliteUygula,

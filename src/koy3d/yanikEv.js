@@ -3,13 +3,14 @@ import {worldBoxGeo,zar} from './geometri.js';
 
 const pi=Math.PI;
 
-export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabelaUret,registerMat,registerTex,uniforms,doga}){
+export async function yanikEvKur({nefes,kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabelaUret,registerMat,registerTex,uniforms,doga}){
   const minX=-11.4,maxX=-4.4,minZ=-9.2,maxZ=-3.2,r=zar(3611);
   const cx=(minX+maxX)*0.5,cz=(minZ+maxZ)*0.5;
   const w=maxX-minX,d=maxZ-minZ;
   const charred=mats.yanikAhsap;
   const sootStone=mats.komurTas;
 
+  await nefes();
   // Yanmış döşeme: aralıklı tahtalar, altından toprak görünür
   box(mats.camur,cx,-.02,cz,w,.05,d);
   for(let i=0;i<26;i++){
@@ -22,6 +23,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
     }
   }
 
+  await nefes();
   // Yıkık taş duvarlar: sütun sütun ufalanan üst kenar, kopan taşlar dibinde
   const harap=(x0,z0,x1,z1,h0,h1,kal=.42)=>{
     const u=Math.hypot(x1-x0,z1-z0),a=Math.atan2(-(z1-z0),x1-x0),n=Math.round(u/.36),b=k.alt((x0+x1)/2,0,(z0+z1)/2,a),faz=r()*6;
@@ -38,6 +40,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
   harap(minX,maxZ,-8,maxZ,2.5,.95);harap(-7.1,maxZ,maxX,maxZ,1.05,2.6);block(-7.55,maxZ,.9,.42);
   for(let j=0;j<22;j++){const s=.09+r()*.13;tools.tas(j%3?sootStone:mats.kosetas,-7.55+(r()-.5)*1.1,s*.5+r()*.18,maxZ+(r()-.5)*1.1,s,s*.7,s*.85,r()*6);}
 
+  await nefes();
   // Ön duvar (x = -4.4): 1.60m kapı açıklığı z = -6.2 (z ∈ [-7.0, -5.4])
   harap(maxX,minZ,maxX,-7.05,2.6,2.75,.3);
   harap(maxX,-5.35,maxX,maxZ,2.7,2.5,.3);
@@ -45,12 +48,14 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
   box(charred,maxX,1.22,-7.05,0.28,2.44,0.14);
   box(charred,maxX,1.22,-5.35,0.28,2.44,0.14);
 
+  await nefes();
   // GİRİLMEZ · 1936 uyarı tahtası (kapı yanında)
   box(charred,maxX+0.18,1.52,-4.45,0.08,0.36,1.18);
   const warnMat=tabelaUret('GİRİLMEZ  ·  1936',{stil:'uyari'});
   const warnMesh=mesh(new T.PlaneGeometry(1.12,0.30),warnMat,maxX+0.23,1.52,-4.45);
   warnMesh.rotation.y=Math.PI/2;
 
+  await nefes();
   // Çökmüş çatı: bir ucu duvarda, bir ucu yerde kalmış kirişler ve dökülen kiremit
   const kiris=(a,b,kal=.17)=>{
     const A=new T.Vector3(...a),B=new T.Vector3(...b),y=B.clone().sub(A),L=y.length();
@@ -72,6 +77,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
     if(x<minX+.5||x>maxX-.35||z<minZ+.4||z>maxZ-.4||(x>-6.4&&Math.abs(z+6.2)<.85))continue;
     k.batch(oluk.clone(),i%3?mats.isliKiremit:sootStone,x,.09+Math.max(0,.17-u*.12)*r()*1.6,z,pi/2+(r()-.5)*.6,r()*6.28,(r()-.5)*.5);
   }
+  await nefes();
   // Demir karyola, çıkrık ve beşik: yangından kalanlar
   k.model('old_bed_frame',-10.35,.03,-3.95-.35,pi/2,.86,{renk:0x5a4a42,rz:.03});block(-10.35,-4.3,1.75,.85);
   k.model('spinning_wheel_01',-5.25,.03,-8.45,2.5,1,{renk:0x4a3c34});block(-5.25,-8.45,.6,.6);
@@ -88,6 +94,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
   }
   k.model('wicker_basket_01',-6.1,.04,-3.75,.7,.85,{renk:0x3c342e});k.model('brass_pot_02',-9.9,.05,-7.5,.3,1,{rz:1.35,renk:0x6d5f52});
   k.model('can_rusted',-6.9,.05,-7.2,1.2,1,{rz:1.5});k.model('metal_jug',-10.55,.27,-7.35,2,1,{renk:0x5c534a});
+  await nefes();
   // Yedi yıldır kimse yok: ısırgan, eğrelti ve sarmaşık içeri girmiş
   for(let i=0;i<26;i++){
     const kn=i%4,u=.35+r()*.5,x=kn===0?minX+u:kn===1?maxX-u:minX+.6+r()*(w-1.2),z=kn===2?minZ+u:kn===3?maxZ-u:minZ+.6+r()*(d-1.2);
@@ -97,6 +104,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
   }
   if(doga){doga.sarmasik(k,minX+.24,.05,-8,pi/2,1.9,2.5,.9);doga.sarmasik(k,-5.6,.05,minZ+.24,0,2.1,2.1,.9);doga.sarmasik(k,maxX+.2,.05,-8.3,pi/2,1.5,2.4,.9);doga.sarmasik(k,-9.8,.05,maxZ+.25,0,2.6,1.9,1);}
 
+  await nefes();
   // --- BATI DUVARI TAŞ OCAK & İSLİ AİLE KUTUSU ---
   const ox=-10.85,oz=-6.2;
   block(ox,oz,1.1,2.0);
@@ -108,6 +116,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
   cyl(charred,ox+0.12,0.28,oz-0.12,0.06,0.08,0.52,8,0.4,0.3,1.45);
   cyl(charred,ox+0.16,0.28,oz+0.14,0.05,0.07,0.48,8,-0.3,0.8,1.52);
 
+  await nefes();
   // İsli ocak, geride kalmış demir üçayak ve kömürleşmiş odun kırıkları
   for(let i=0;i<48;i++){
     const a=i*2.4,r=.09+.27*((i*13)%17)/17;
@@ -125,6 +134,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
     box(mats.komur,ox+.465,1.329,z,.031,.052,.125,0,.07*j);
     box(sootStone,ox+.492,1.462,z,.065,.19,.156,.01,.03,.019*j);
   }
+  await nefes();
   // Çöküntü çizgisindeki çivi, kiremit ve yanık döşeme kıymıkları
   for(let i=0;i<81;i++){
     const a=i*2.4,x=-7.8+2.76*Math.cos(a),z=cz+2.28*Math.sin(a),k=(i*53%23)/23;
@@ -132,6 +142,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
     else tools.tas(i%5?sootStone:mats.kiremit,x,.081,z,.042+k*.126,.032+k*.055,.064+k*.055,a);
     if(i%7===0)cyl(mats.koyuDemir,x,.144,z,.009,.006,.122,6,.45,a,-.3);
   }
+  await nefes();
   // Tekerleği kırılmış oyuncak at arabası
   const toyX=-6.85,toyZ=-4.9;
   box(charred,toyX,.164,toyZ,.33,.041,.18,0,0,-.12);
@@ -145,6 +156,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
   }
   cyl(mats.masaMese,toyX+.33,.077,toyZ+.26,.063,.063,.025,12);
   tools.buk(mats.ip,[[toyX+.16,.157,toyZ],[toyX+.25,.075,toyZ+.03],[toyX+.48,.068,toyZ+.11],[toyX+.55,.072,toyZ+.034]],.005);
+  await nefes();
   // İsli teneke aile kutusu (hafif pirinç parlaklığı)
   const boxKeep=mesh(new T.BoxGeometry(0.28,0.12,0.20),mats.pasliDemir,ox+0.20,0.30,oz+0.04);
   boxKeep.rotation.y=0.35;
@@ -155,6 +167,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
   clasp.position.set(0,.021,.105);boxKeep.add(clasp);
   mesh(new T.BoxGeometry(0.126,0.009,0.168),mats.aile,ox+0.20,0.374,oz+0.04).rotation.y=0.45;
 
+  await nefes();
   // Yıkıntı içine süzülen soğuk ay ışığı dolgusu + ocak kovuğunda sönmüş kor ışıltısı
   const ruinMoon=new T.PointLight(0x7ea6d8,17,12,1.35);
   ruinMoon.position.set(-7.6,2.85,-6.2);
@@ -163,6 +176,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
   hearthGlow.position.set(ox+0.55,0.52,oz);
   isik(hearthGlow,null);
 
+  await nefes();
   // Hafif yüzen kül zerreleri (yumuşak dairesel nokta dokusu)
   const ashCanvas=document.createElement('canvas');
   ashCanvas.width=ashCanvas.height=32;
@@ -200,6 +214,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
   })));
   scene.add(ashPts);
 
+  await nefes();
   // Yanık eğri kapı (menteşe x=-4.4, z=-7.0 -> dışa/içe hafif aralanır)
   const hinge=new T.Group();
   hinge.position.set(maxX,0,-7.0);
@@ -211,6 +226,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
   doorSlab.receiveShadow=true;
   hinge.add(doorSlab);
 
+  await nefes();
   // Sıçan: fener yaklaşınca duvar dibinden kaçar
   const sican=new T.Group(),iz=[[-9.9,-8.75],[-7.9,-8.7],[-6.1,-8.72],[-4.95,-8.1],[-4.85,-7.35]];
   sican.position.set(iz[0][0],.045,iz[0][1]);scene.add(sican);
@@ -287,6 +303,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
     }
   ];
 
+  await nefes();
   return {
     door:hinge,
     setDoorOpen:v=>{doorOpen=Boolean(v);hinge.rotation.y=doorOpen?-Math.PI*0.48:0.14;},

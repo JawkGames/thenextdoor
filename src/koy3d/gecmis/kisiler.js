@@ -1,6 +1,7 @@
 import * as T from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {gltfYukle} from '../yukleme/gltf.js';
+import {sirayla} from '../yukleme/kademe.js';
+import {resimCoz} from '../yukleme/resim.js';
 import {hareketYukle} from './hareket.js';
 import {bedenKur} from './beden.js';
 import hareketUrl from './hareket.bin?url';
@@ -50,22 +51,34 @@ function aniIsigi(m,u){
   m.customProgramCacheKey=()=>'ani-kisi-6';
 }
 
-export async function kadroYukle({anisotropy=8,ilerle=()=>{}}={}){
-  const yukleyici=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),dokular=new Set(),mallar=new Set(),adlar=Object.keys(dosya);
-  let biten=0;const say=v=>{ilerle(++biten/(adlar.length+3));return v;};
-  const doku=async(url,renk)=>{const t=await new T.TextureLoader().loadAsync(url);t.colorSpace=renk?T.SRGBColorSpace:T.NoColorSpace;t.flipY=false;t.anisotropy=anisotropy;dokular.add(t);return say(t);};
-  const [h,renk,orm,...gltf]=await Promise.all([hareketYukle(hareketUrl).then(say),doku(aksRenk,true),doku(aksOrm,false),...adlar.map(a=>yukleyici.loadAsync(dosya[a]).then(say))]);
-  const kaynak=new Map(adlar.map((a,i)=>[a.split('/').pop().slice(0,-4),gltf[i]]));
-  for(const g of gltf)g.scene.traverse(o=>{
-    if(!o.isMesh)return;
-    const m=o.material;
-    for(const k of ['map','normalMap','roughnessMap','metalnessMap'])if(m[k]){m[k].anisotropy=anisotropy;dokular.add(m[k]);}
-    if(m.name==='aks'){m.map=renk;m.roughnessMap=m.metalnessMap=orm;m.metalness=1;}
-    m.roughness=1;m.envMapIntensity=.8;m.side=T.FrontSide;
-    if(m.name==='kil'||m.transparent){m.transparent=false;m.alphaTest=.34;m.side=T.DoubleSide;m.depthWrite=true;m.roughness=.7;}
-    if(m.name==='govde'||m.name==='aks')m.side=T.DoubleSide;
-    m.normalScale?.setScalar(1.15);
-  });
+/** Kişiler istendikçe iner: ilk sahne yalnız kendi oyuncularını bekler, ötekiler arkadan gelir. */
+export function kadroKur({anisotropy=8}={}){
+  const dokular=new Set(),mallar=new Set(),kaynak=new Map(),istek=new Map();
+  let h=null,ortak=null;
+  const doku=async(url,renk)=>{const t=new T.Texture(await resimCoz(url));t.needsUpdate=true;t.colorSpace=renk?T.SRGBColorSpace:T.NoColorSpace;t.flipY=false;t.anisotropy=anisotropy;dokular.add(t);return t;};
+  const temel=()=>ortak??=Promise.all([hareketYukle(hareketUrl).then(v=>{h=v;}),doku(aksRenk,true),doku(aksOrm,false)]).then(([,renk,orm])=>({renk,orm}));
+  const kisi=ad=>{
+    if(!istek.has(ad))istek.set(ad,(async()=>{
+      const url=dosya['./kisi/'+ad+'.glb'];if(!url)throw new Error('Eksik kişi: '+ad);
+      const [{renk,orm},g]=await Promise.all([temel(),gltfYukle(url)]);
+      g.scene.traverse(o=>{
+        if(!o.isMesh)return;
+        const m=o.material;
+        for(const k of ['map','normalMap','roughnessMap','metalnessMap'])if(m[k]){m[k].anisotropy=anisotropy;dokular.add(m[k]);}
+        if(m.name==='aks'){m.map=renk;m.roughnessMap=m.metalnessMap=orm;m.metalness=1;}
+        m.roughness=1;m.envMapIntensity=.8;m.side=T.FrontSide;
+        if(m.name==='kil'||m.transparent){m.transparent=false;m.alphaTest=.34;m.side=T.DoubleSide;m.depthWrite=true;m.roughness=.7;}
+        if(m.name==='govde'||m.name==='aks')m.side=T.DoubleSide;
+        m.normalScale?.setScalar(1.15);
+      });
+      kaynak.set(ad,g);
+    })());
+    return istek.get(ad);
+  };
+  /** adlar verilmezse herkes. */
+  async function yukle(adlar=Object.keys(dosya).map(a=>a.split('/').pop().slice(0,-4)),{nefes=()=>{},ilerle=()=>{}}={}){
+    let n=0;await temel();await sirayla(adlar,2,async a=>{await nefes();await kisi(a);ilerle(++n/adlar.length);});
+  }
   /** Yeni bir kişi. ton: kumaş rengi çarpanı. */
   function kur(kim,{olcek=1,ton=null}={}){
     const u={uVar:{value:1},uTon:{value:.8},uNur:{value:0},uKenar:{value:new T.Color(.16,.22,.34)}},b=bedenKur(kaynak.get(kim),h,{olcek});
@@ -76,8 +89,8 @@ export async function kadroYukle({anisotropy=8,ilerle=()=>{}}={}){
     }
     return Object.assign(b,{kim,u});
   }
-  return {h,kur,lisans,temizle(){
-    for(const g of gltf)g.scene.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+  return {get h(){return h;},yukle,kur,lisans,temizle(){
+    for(const g of kaynak.values())g.scene.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
     for(const t of dokular)t.dispose();for(const m of mallar)m.dispose();
   }};
 }

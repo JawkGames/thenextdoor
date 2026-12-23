@@ -5,8 +5,9 @@ import {zar} from './geometri.js';
 
 // Meydanın ve bahçelerin ortak eşyası: çeşme, sokak fenerleri, kağnı, saman yığınları, taş duvarlar, çitler, baca dumanı.
 const pi=Math.PI;
-export function meydanKur({kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,registerTex,tabelaUret,scene,bacalar}){
+export async function meydanKur({nefes,kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,registerTex,tabelaUret,scene,bacalar}){
   const r=zar(733);
+  await nefes();
   // --- Telgraf direkleri ve sarkan teller ---
   const direkler=[-19,-8.2,5.6,15.4,25];
   for(const [i,z] of direkler.entries()){
@@ -19,6 +20,7 @@ export function meydanKur({kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,re
       if(son)k.batch(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(x+dx,7.26,z),new T.Vector3(x+dx,5.7,(z+son)/2),new T.Vector3(x+dx,7.26,son)),18,.012,5),m.koyuDemir);
     }
   }
+  await nefes();
   // --- Sokak fenerleri ---
   const fener=(x,z,ry=0,guc=15)=>{
     const e=yeniKit(x,z,ry);e.block(0,0,.2,.2);
@@ -31,6 +33,7 @@ export function meydanKur({kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,re
   const alevM=registerMat(new T.MeshBasicMaterial({color:new T.Color(3.6,1.9,.6)}));
   for(const [x,z,ry,g] of [[-4.2,12.2,0],[4.1,9.4,pi],[-8.6,4.4,-.4],[7.6,-6.6,2.4],[-9.7,-6.4,-.3],[3.5,-14.6,pi],[-3.3,-18.6,0],[16.6,2.6,1.2],[-16.4,2.7,1.6],[27.6,2.4,1.2],[-27.2,3.0,1.6],[-12.6,-21.4,.4],[18.6,15.2,2.2],[-8.2,17.2,.3],[20.2,-17.4,.9]])fener(x,z,ry,g);
 
+  await nefes();
   // --- Çeşme: sivri kemerli taş ayna, kurna, bakır lüle ---
   const cs=yeniKit(-7.2,-9.0,.5);cs.block(0,0,2.8,1.6);
   cs.box(dis.kesme,0,1.5,-.3,2.7,3.0,.6,0,0,0,{pah:.04});cs.box(m.mermer,0,3.08,-.27,2.95,.18,.78,0,0,0,{yatay:true,pah:.035});
@@ -50,11 +53,13 @@ export function meydanKur({kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,re
   cs.model('metal_jug',.66,.62,.98,.8,1);cs.model('wooden_bucket_01',-1.35,.02,.8,2,1);
   doga.sarmasik(cs,-.9,.2,.02,0,1,2.6,.7);doga.sarmasik(cs,0,.1,-.62,pi,2.6,2.6,.8);
 
+  await nefes();
   // --- Çınar sekisi ---
   {const e=yeniKit(-8.6,-13.2);for(let i=0;i<22;i++){const a=i*2*pi/22;e.box(dis.kesme,Math.sin(a)*1.95,.24,Math.cos(a)*1.95,.6,.52,.42,0,a,0,{pah:.035,uOff:i*.4});}
     for(const a of [.4,2.1,4.4]){e.model('painted_wooden_bench',Math.sin(a)*3,.0,Math.cos(a)*3,a,1.05,{renk:0x857460});e.block(Math.sin(a)*3,Math.cos(a)*3,.9,.6);}
     e.block(0,0,3.6,3.6);}
 
+  await nefes();
   // --- Kağnı: masif tekerler, uzun ok ---
   const kagni=(x,z,ry,yuk)=>{
     const e=yeniKit(x,z,ry);e.block(0,0,1.7,2.6);
@@ -67,12 +72,14 @@ export function meydanKur({kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,re
   function boz(g,k2){const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),v=1+k2*(Math.sin(x*7+z*5)+.6*Math.sin(y*13+x*9)+.5*Math.sin(z*17));p.setXYZ(i,x*v,y*v,z*v);}g.computeVertexNormals();return g;}
   function uvK(g,s){const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*s*2,u.getY(i)*s);return g;}
   kagni(-10.8,3.9,1.9,'odun');kagni(28.6,-5.2,-.7,'saman');
+  await nefes();
   // Saman yığınları (tınaz)
   for(const [x,z,s] of [[31.4,-13.4,1.25],[29.0,-16.2,1],[-31.6,12.2,1.1]]){
     const e=yeniKit(x,z,r()*6),g=new T.LatheGeometry([[0,0],[1.35,0],[1.5,.35],[1.42,.9],[1.15,1.55],[.7,2.15],[.2,2.55],[0,2.6]].map(p=>new T.Vector2(p[0]*s,p[1]*s)),30);
     e.batch(uvK(boz(g,.035),3),m.saman,0,-.05,0);e.cyl(m.citAhsap,0,2.6*s,0,.035,.045,1.2,8);e.block(0,0,2.4*s,2.4*s);
     e.model('rusted_spade_01',1.45*s,0,.4,2,1.2,{rx:-.2});
   }
+  await nefes();
   // --- Bahçe duvarları ve çitler ---
   function tasDuvar(x0,z0,x1,z1,h=.82){
     const L=Math.hypot(x1-x0,z1-z0),e=yeniKit((x0+x1)/2,(z0+z1)/2,Math.atan2(-(z1-z0),x1-x0));
@@ -90,6 +97,7 @@ export function meydanKur({kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,re
   for(const a of [[-9.6,14.2,-9.6,23.8],[-9.6,14.2,-6.6,14.2],[9.6,14.6,9.6,24.6],[-16.2,-4.0,-9.2,-3.4],[11.6,-16.4,11.6,-26],[-17.8,4.6,-17.4,11],[19.6,12.2,29.6,12.2],[16.4,-5.2,16.4,-14.2],[-34,-14.6,-24.4,-14.6],[24.2,-29.6,34,-29.6]])tasDuvar(...a);
   for(const a of [[-10.2,5.9,-10.2,7.6],[-10.2,12.2,-10.2,14],[17.4,16.2,20.8,16.2],[-22.4,12.0,-22.4,14.4],[-22.4,18.8,-22.4,22.6],[20.6,4.0,23.2,4.0],[26.2,4.0,29.8,4.0],[29.8,4.0,29.8,11.8],[19.2,-5.4,21.8,-5.4],[25.0,-5.4,27,-5.4],[14.6,-18.6,14.6,-20.6],[14.6,-24.6,14.6,-30],[-25,-11.6,-25,-13.6],[-25,-5.4,-25,-3.4]])cit(...a);
 
+  await nefes();
   // --- Eşya kümeleri ---
   const kume=(liste)=>{for(const [ad,x,z,ry=0,s=1,o={}] of liste){k.model(ad,x,o.y??0,z,ry,s,o);if(o.b)k.block(x,z,o.b,o.b);}};
   kume([
@@ -99,11 +107,13 @@ export function meydanKur({kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,re
     ['wine_barrel_01',22.1,3.4,1,.95,{b:.7}],['wooden_military_crate',25.6,-6.1,.2,.9,{b:.8}],['picke_dirty_01',-23.6,14.6,1.1,1.1,{rx:.2}],['rusted_spade_01',-14.9,16.4,.2,1.2,{rx:.16}],
     ['wooden_bucket_01',24.0,16.0,.7,1],['ceramic_pot',-9.8,9.2,0,.8],['ceramic_pot',-9.75,10.3,2,.6],['wicker_basket_02',15.3,16.2,.4,1.4,{parca:0}]
   ]);
+  await nefes();
   // Çamaşır ipi: iki direk arası, ıslak bezler
   {const e=yeniKit(27.2,14.2,.1);for(const x of [-1.9,1.9]){e.box(m.citAhsap,x,1.1,0,.09,2.2,.09);e.block(x,0,.12,.12);}
     e.buk(m.ip,[[-1.9,2.1,0],[0,1.9,0],[1.9,2.1,0]],.006,16);
     for(const [x,w,h,c] of [[-1.25,.62,.9,m.keten],[-.35,.7,1.1,m.keten],[.55,.5,.72,m.kumas],[1.25,.56,.8,m.keten]]){const g=new T.PlaneGeometry(w,h,10,10),p=g.attributes.position;for(let i=0;i<p.count;i++){const v=.5-p.getY(i)/h;p.setZ(i,.05*Math.sin(p.getX(i)*14+x*5)*v+.03*v);}g.computeVertexNormals();const o=e.mesh(g,c,x,2.0-h/2-.02+.05*Math.abs(x),0);o.castShadow=o.receiveShadow=true;const a=e.mesh(g.clone(),c,x,o.position.y,-.004);a.rotation.y=pi;}}
 
+  await nefes();
   // --- Baca dumanı: gürültüyle yükselen kartlar ---
   const c=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d',{willReadFrequently:true});
   for(let i=0;i<46;i++){const a=r()*6.28,d=r()*34,R=12+r()*20,g=q.createRadialGradient(64+Math.cos(a)*d,64+Math.sin(a)*d,0,64+Math.cos(a)*d,64+Math.sin(a)*d,R);g.addColorStop(0,'rgba(255,255,255,.13)');g.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=g;q.fillRect(0,0,128,128);}
@@ -124,6 +134,7 @@ export function meydanKur({kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,re
     g.setAttribute('aD',new T.InstancedBufferAttribute(new Float32Array(a),4));o.frustumCulled=false;o.renderOrder=5;scene.add(o);yasam.gorunur(o);
   }
 
+  await nefes();
   return {
     update(t){halka.forEach(([o,f])=>{const u=(t*.8+f)%1,s=.03+.32*u;o.scale.set(s,1,s*.8);o.material.opacity=.26*(1-u);});},
     interactables:[

@@ -10,12 +10,13 @@ import {TERAS} from './yerlesim.js';
 // Harimin yarı eni A, kubbe pandantiflere oturur. Kıble -z yönündedir.
 const pi=Math.PI,A=5.5,KAL=.8,S=3.5,EZ=.62,KASNAK=S+EZ*A,Y0=TERAS+.16,KK=1.05,KUBBE=3.9;
 
-export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,oda,scene}){
+export async function camiKur({nefes,kit,mats:m,uniforms,registerMat,registerTex,dis,doga,oda,scene}){
   const k=kit,r=zar(611),tas=dis.kesme;
   const kirmizi=registerMat(m.mermer.clone());kirmizi.color.setHex(0x8f4a3a);
   const ahsap=m.masaMese,koyu=m.dolap;
   const kemerY=x=>S+EZ*Math.sqrt(Math.max(0,A*A-x*x));
 
+  await nefes();
   // --- Avlu terası ve basamaklar ---
   k.box(tas,0,TERAS/2-.02,5.2,20.5,TERAS-.02,23.4,0,0,0,{pah:.03});
   const doseme=new T.PlaneGeometry(20.3,23.2,1,1);doseme.rotateX(-pi/2);
@@ -23,6 +24,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
   k.batch(doseme,m.avluTas,0,TERAS+.002,5.2);
   for(let i=0;i<3;i++)k.box(m.mermer,0,.075+i*.15,17.75-i*.34,5.4,.15,.42,0,0,0,{pah:.018});
 
+  await nefes();
   // --- Dört duvar: iç yüz çini + sıva, dış yüz kesme taş, gerçek açıklıklar ---
   const alt=x=>({x,y:1.02,w:1.0,h:1.9}),ustP=x=>({x,y:3.72,w:.82,h:1.62,tip:'kemer'}),goz={x:0,y:5.62,w:.86,h:.86,tip:'daire'};
   const mih={x:0,y:0,w:1.3,h:3.0,tip:'kemer',yay:1.0},kap={x:0,y:0,w:1.72,h:2.78,tip:'kemer',yay:.62};
@@ -38,6 +40,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
   const huzme=registerMat(hacimselIsikMateryali(0x8fb4e6,.05));
   const ayYon=uniforms.uMoonDir.value.clone().multiplyScalar(-1);
   for(const {ry,delik,ozel,ay} of duvarlar){
+    await nefes();
     const e=k.alt(0,Y0,0,ry),hepsi=ozel?[...delik,ozel]:delik,altlar=delik.filter(d=>d.y<2);
     e.batch(duvarYuzu([[-A,0],[A,0],...kemerNok.slice().reverse()],hepsi,2.2),m.icSiva,0,0,-A);
     e.batch(duvarYuzu(dikdortgen(0,0,2*A,3.06),ozel?[...altlar,ozel]:altlar,1),m.cini,0,0,-A+.014);
@@ -87,6 +90,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
       if(ay>.9)isikHuzmesi(e,d.tip==='daire'?{...d,y:yy}:d,-A-.2);
     }
   }
+  await nefes();
   // Ay ışığı pencereden halıya iner
   function isikHuzmesi(e,d,z){
     const L=Math.min(9,(d.y+d.h*.5)/-ayYon.y),v=ayYon.clone().multiplyScalar(L),pos=[],uv=[],ix=[];
@@ -101,6 +105,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
     const h=e.mesh(g,huzme);h.renderOrder=5;
   }
 
+  await nefes();
   // --- Pandantifler, kasnak ve kubbe (iç) ---
   {
     const pos=[],uv=[],ix=[],n=22,q=10;
@@ -145,6 +150,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
     for(let i=0;i<p.count;i++){const x=p.getX(i)*R,z=p.getY(i)*R,t=Math.acos(Math.min(1,Math.hypot(x,z)/A));p.setXYZ(i,x,KASNAK+KK+(KUBBE-.025)*Math.sin(t),z);}
     g.computeVertexNormals();k.batch(g,m.gobek,0,Y0,0);}
 
+  await nefes();
   // Hat levhaları: Lafzatullah ve İsm-i Nebî kıble duvarında, dört halife pandantiflerde, Hasan ve Hüseyin girişte
   const levha=(e,i,R)=>{
     const g=new T.CircleGeometry(R,48),u=g.attributes.uv;
@@ -161,6 +167,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
   }
   levha(k.alt(3.95,Y0+4.5,A-.02,pi),6,.42);levha(k.alt(-3.95,Y0+4.5,A-.02,pi),7,.42);
 
+  await nefes();
   // --- Zemin: saf halısı ve pabuçluk ---
   {const g=new T.PlaneGeometry(2*A,9.75);g.rotateX(-pi/2);const u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,u.getX(i)*2*A/1.375,u.getY(i)*9.75/1.3);
     k.batch(g,m.hali,0,Y0+.028,-A+9.75/2);
@@ -168,6 +175,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
   k.box(m.zeminMese,0,Y0-.02,4.9,2*A,.05,1.4,0,0,0,{yatay:true});
   k.box(m.mermer,0,Y0-.05,A+KAL/2,1.7,.13,KAL+.1,0,0,0,{pah:.015});
 
+  await nefes();
   // --- Mihrap: mermer niş, mukarnas kavsara, çini çerçeve ---
   {
     const e=k.alt(0,Y0,-A);
@@ -212,6 +220,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
       e.batch(new T.TorusGeometry(.058,.012,8,20),m.altin,q*.76,1.83,.12,pi/2);
     }
   }
+  await nefes();
   // Mihrabın iki yanında pirinç şamdanlar
   const fitil={value:0};
   const mum=(x,z,h=1.25)=>{
@@ -222,6 +231,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
   };
   const alevler=[mum(-1.85,-A+.62),mum(1.85,-A+.62)];
 
+  await nefes();
   // --- Minber: ceviz kündekâri, on basamak ---
   {
     const e=k.alt(3.1,Y0+.02,-1.35),n=9,bas=.255,yuk=.262,w=.92,L=n*bas,H=n*yuk;
@@ -262,6 +272,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
     e.batch(new T.TorusGeometry(.19*s,.03*s,8,28,pi*1.62),m.altin,x,y+1.32*s,z,0,0,pi/2+pi*.19);
   }
 
+  await nefes();
   // --- Vaaz kürsüsü (sela defteri burada) ---
   {
     const e=k.alt(-4.35,Y0+.03,-3.9,.35);k.block(-4.35,-3.9,1.3,1.4);
@@ -274,6 +285,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
     e.box(m.kitapYesil,0,1.41,.49,.4,.035,.27,.28);e.box(m.kagit,.0,1.432,.483,.37,.012,.25,.28);for(const s of [-1,1])e.batch(new T.PlaneGeometry(.176,.24),m.sela,s*.091,1.4392,.4852,-Math.PI/2+.28);
   }
 
+  await nefes();
   // --- Kadınlar mahfili ---
   {
     const y=Y0+2.98,z=4.36,w=2*A-.04;
@@ -294,6 +306,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
     k.block(-A+.4,4.2,.9,2.4);
   }
 
+  await nefes();
   // --- Top kandil: iki demir halka, cam kandiller, devekuşu yumurtaları ---
   const kandilYer=[];
   {
@@ -311,11 +324,13 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
     }
     k.cyl(m.koyuDemir,0,y+5.6,0,.016,.016,2.9,8);k.torna(m.altin,0,y+4.05,0,[[0,0],[.05,.02],[.16,.12],[.17,.2],[.07,.3],[.03,.36],[0,.36]],20);
   }
+  await nefes();
   // Yan duvarlarda pirinç fenerler
   for(const s of [-1,1])for(const z of [-3.6,-1.2,1.2]){
     k.model('brass_diya_lantern',s*4.35,Y0+2.32,z,s*.4,1.5,{parca:-1});kandilYer.push([s*4.35,Y0+2.5,z,.5]);
     k.cyl(m.koyuDemir,s*4.35,Y0+4.35,z,.006,.006,2.6,6);
   }
+  await nefes();
   // Kandil camları ve alevleri: iki çizim çağrısı
   const camProfil=[[0,0],[.018,.002],[.026,.02],[.046,.05],[.05,.085],[.044,.12],[.052,.15]].map(p=>new T.Vector2(...p));
   const bardak=new T.InstancedMesh(new T.LatheGeometry(camProfil,18),m.sirCam,36),M=new T.Matrix4();
@@ -328,6 +343,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
   const hale=new T.Points(new T.BufferGeometry(),registerMat(new T.PointsMaterial({map:registerTex(new T.CanvasTexture(c),true),size:.42,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.62,fog:false})));
   hale.renderOrder=6;scene.add(hale);
 
+  await nefes();
   // --- Eşyalar: rahleler, saat, kitaplık, süpürge ---
   const rahle=(x,z,ry,acik)=>{
     const e=k.alt(x,Y0+.03,z,ry);
@@ -349,6 +365,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
     const kap=[m.kitapYesil,m.kitapBordo,m.kitapKahve,m.kitapLacivert];
     for(const y of [.12,.64])for(let i=0,x=-.75;x<.7;i++){const g=.035+r()*.03,h=.27+r()*.12;if(r()<.9)e.box(kap[Math.floor(r()*4)],x+g/2,y+h/2,.02,g-.003,h,.2+r()*.05,0,0,r()<.12?.16:0,{pah:.005});x+=g;}
     for(let i=0;i<3;i++)e.model('wooden_bowl_02',-.5+i*.46,1.14,0,i,.7);}
+  await nefes();
   // Pabuçluk rafı
   {const e=k.alt(3.6,Y0,5.22,pi);k.block(3.6,5.2,2.2,.4);for(const y of [.12,.46,.8])e.box(ahsap,0,y,0,2.1,.035,.34,0,0,0,{yatay:true});for(const x of [-1.04,0,1.04])e.box(ahsap,x,.5,0,.04,1.0,.34);
     for(const [x,y] of [[-.7,.14],[.3,.14],[.75,.48],[-.3,.48]])for(const s of [-1,1]){
@@ -356,6 +373,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
       e.batch(g,m.kemer,x+s*.058,y+.04,.02,0,s*.07);}}
   for(let i=0;i<5;i++){const x=-3.0+i*.3;k.torna(ahsap,x,Y0+1.75,A-.05,[[0,0],[.018,.005],[.018,.03],[0,.035]],8);if(i%2===0)k.batch(new T.TorusGeometry(.085,.0065,6,34),i?m.kirmiziRaptiye:m.masaMese,x,Y0+1.66,A-.06);}
 
+  await nefes();
   // --- Dış kütle: silmeler, kasnak, kurşun kubbe, ağırlık kuleleri ---
   const D=A+KAL,cat=8.05;
   for(const [y,w,h] of [[cat-.02,2*D+.5,.2],[cat-.2,2*D+.28,.18],[cat-.36,2*D+.12,.14]])for(const s of [-1,1]){
@@ -386,6 +404,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
   }
   for(const [x,z,w,d] of [[-D+KAL/2,0,KAL,2*D],[D-KAL/2,0,KAL,2*D],[0,-D+KAL/2,2*D,KAL],[-3.6,D-KAL/2,5.4,KAL],[3.6,D-KAL/2,5.4,KAL]])k.block(x,z,w-.1,d-.1);
 
+  await nefes();
   // --- Son cemaat yeri ---
   {
     const z0=D,z1=D+3.5,ky=TERAS,by=2.75,yk=1.62,sut=[-5.7,-1.9,1.9,5.7];
@@ -432,6 +451,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
     k.cyl(m.koyuDemir,0,ky+4.3,z0+1.9,.007,.007,1.9,6);
   }
 
+  await nefes();
   // --- Kündekâri kapı kanatları ---
   const menteseler=[-1,1].map(s=>{
     const h=new T.Group();h.position.set(s*.86,Y0,D-.36);k.scene.add(h);
@@ -448,6 +468,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
     return h;
   });
 
+  await nefes();
   // --- Minare ---
   {
     const x=8.15,z=5.4,e=k.alt(x,TERAS,z);k.block(x,z,2.3,2.3);
@@ -466,6 +487,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
     e.lamba(0xffa04c,14,9,0,19.4,1.9);
     e.box(m.kapiAhsap,0,1.05,1.12,.76,1.9,.06);
   }
+  await nefes();
   // --- Avlu duvarı, taç kapı, şadırvan, musalla taşı ---
   const avluDuvar=(x,z,w,d)=>{
     const uz=Math.max(w,d),yat=w>d;
@@ -518,6 +540,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
   k.model('wooden_bucket_01',3.55,TERAS+.0,13.3,1,1);k.model('watering_can_metal_01',-8.9,TERAS,8.0,2,1);k.model('painted_wooden_bench',-9.1,TERAS,12.6,pi/2,1,{renk:0x8a7a66});k.block(-9.1,12.6,.6,1.6);
   doga.sarmasik(k,-9.76,TERAS,12.4,pi/2,5,1.7,.8);doga.sarmasik(k,-D-.02,.1,-1,-pi/2,5,5,.55);doga.sarmasik(k,D+.02,.1,-3.4,pi/2,3.6,4.4,.55);
 
+  await nefes();
   // Bütün kandiller tek alev ve tek hale çizimi
   {
     const n=new T.InstancedMesh(damla.scale(1.5,1.55,1.5),alevMat,kandilYer.length);
@@ -526,12 +549,14 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
     hale.geometry.setAttribute('position',new T.Float32BufferAttribute(kandilYer.flatMap(([x,y,z])=>[x,y-.01,z]),3));
   }
 
+  await nefes();
   // --- Harim ışıkları ---
   const ev={...oda,erim:9};
   const isik=[k.lamba(0xffb566,34,14,0,Y0+2.7,0,ev),k.lamba(0xffb972,15,11,0,Y0+5.9,0,ev),k.lamba(0xffa650,9,6.5,0,Y0+2.2,-A+1.5,ev),k.lamba(0xffb060,8,7,0,Y0+2.1,4.2,ev)];
   const guc=isik.map(l=>l.intensity);
 
   let acik=false,bitisSesi=null,yanik=true;
+  await nefes();
   return {
     kanatlar:menteseler,
     setDoorOpen(v){acik=Boolean(v);menteseler.forEach((h,i)=>{h.rotation.y=acik?(i?1:-1)*pi*.56:0;});},

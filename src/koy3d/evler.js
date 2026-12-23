@@ -64,7 +64,8 @@ export function kapi(k,m,{w=1.22,h=2.16,ahsap=m.disKapi,tas,sacak=true,cati}){
   }
 }
 
-export function evKur(k,m,{w=6.4,d=5.6,kat=2,tas,siva,cumba=true,aydin=.4,kepenk=true,r,litMat,cati,ahsap=m.kirisAhsap,sarmasik=0,odun=false,sedir=false}){
+/** nefes verilirse kareler arasına bölünür. */
+export async function evKur(k,m,{nefes=()=>{},w=6.4,d=5.6,kat=2,tas,siva,cumba=true,aydin=.4,kepenk=true,r,litMat,cati,ahsap=m.kirisAhsap,sarmasik=0,odun=false,sedir=false}){
   const on=d/2,h1=2.75,h2=2.7,tasma=.3,ust=kat===2;
   k.block(0,0,w+.3,d+.4);
   k.box(tas,0,.16,0,w+.22,.36,d+.22,0,0,0,{pah:.03});
@@ -83,7 +84,7 @@ export function evKur(k,m,{w=6.4,d=5.6,kat=2,tas,siva,cumba=true,aydin=.4,kepenk
   for(const s of [-1,1])P(s*w*.335,1.62,on,0,{w:.74,h:1.12,parmak:true,kepenk:0,saksi:r()<.4});
   for(const s of [-1,1])for(const z of [-.24,.24])if(r()<.8)P(s*w/2,1.66,z*d,s*pi/2,{w:.68,h:1.0,parmak:true});
   if(r()<.7)P(w*.2,1.66,-on,pi,{w:.68,h:1.0,parmak:true});
-  let tepe=h1+.1,W=w,D=d;
+  await nefes();let tepe=h1+.1,W=w,D=d;
   if(ust){
     W=w+tasma*2;D=d+tasma*2;tepe=h1+h2+.16;
     const y=h1+.12+h2/2;
@@ -103,7 +104,7 @@ export function evKur(k,m,{w=6.4,d=5.6,kat=2,tas,siva,cumba=true,aydin=.4,kepenk
     }
     for(const x of [-.36,-.12,.12,.36])k.box(ahsap,x*W,y,-D/2-.012,.13,h2,.07);
     for(const x of [-.24,.24])P(x*W,y+.14,-D/2,pi,{w:.7,h:1.24});
-    const cw=W*.44,cz=cumba?.82:0;
+    await nefes();const cw=W*.44,cz=cumba?.82:0;
     if(cumba){
       k.box(siva,0,y,D/2+cz/2,cw,h2,cz);
       for(const s of [-1,1]){
@@ -125,7 +126,7 @@ export function evKur(k,m,{w=6.4,d=5.6,kat=2,tas,siva,cumba=true,aydin=.4,kepenk
       k.box(ahsap,0,tepe-.02,D/2+cz*.6,cw+.7,.05,cz+.9,0,0,0,{yatay:true});
     }
   }
-  const cy=cati.kirma(k,0,tepe+.06,0,W,D,{sacak:.74,egim:.44,ahsap});
+  await nefes();const cy=cati.kirma(k,0,tepe+.06,0,W,D,{sacak:.74,egim:.44,ahsap});
   // Baca: taş gövde, sıva bilezik, kapak taşı
   const bx=w*.27,bz=-d*.16;
   k.box(m.kosetas,bx,tepe+cy*.62+.42,bz,.56,1.9,.5,0,0,0,{pah:.02});

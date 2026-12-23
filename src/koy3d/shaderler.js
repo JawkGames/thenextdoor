@@ -182,6 +182,7 @@ export function islakArnavutUygula(material,uniforms,mudMap,mudNormal){
       );
   };
   material.customProgramCacheKey=()=>'islak-arnavut-v2';
+  material.needsUpdate=true;
 }
 
 export function duvarEskitmeUygula(material,kimlik,mask){
@@ -220,6 +221,7 @@ export function duvarEskitmeUygula(material,kimlik,mask){
       );
   };
   material.customProgramCacheKey=()=>'duvar-eskitme-'+kimlik;
+  material.needsUpdate=true;
 }
 
 export function tenSssUygula(material,uniforms){
@@ -255,6 +257,7 @@ export function tenSssUygula(material,uniforms){
     );
   };
   material.customProgramCacheKey=()=>'ten-sss-v2';
+  material.needsUpdate=true;
 }
 
 export function ruzgarUygula(material,uniforms){
@@ -272,6 +275,7 @@ export function ruzgarUygula(material,uniforms){
     );
   };
   material.customProgramCacheKey=()=>'ruzgar-ot-v1';
+  material.needsUpdate=true;
 }
 
 export function yagmurluCamMateryali(uniforms){
@@ -520,7 +524,9 @@ export function yaprakUygula(material,uniforms,{guc=.05,boy=1}={}){
       vec3 normal=normalize(vNormal);
       vec3 nonPerturbedNormal=normal;`);
   };
+  material.userData.ozelNormal=true; // normali kendi hesaplar, normal haritası eklenmez
   material.customProgramCacheKey=()=>'yaprak-'+guc+'-'+boy;
+  material.needsUpdate=true;
 }
 
 // Köy toprağı: yapraklı zemin, çiğnenmiş çamur patika ve kuru çim. Karo izi iki ölçek ve gürültüyle kırılır.
@@ -554,4 +560,5 @@ export function zeminUygula(material,uniforms,{camur,camurNormal,cim}){
         normal=normalize(tbn*(nk+dalga));`);
   };
   material.customProgramCacheKey=()=>'koy-zemin-1';
+  material.needsUpdate=true;
 }

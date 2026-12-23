@@ -67,7 +67,7 @@ export function telgrafOkunusu(tg){
   return l;
 }
 
-export function oyunAkisiKur({kokEl,katman,yonetici,sahneKur,karart,ses,ortam,onaySor,ustYaz,ustDugmeler,defterDugme,defterKok,menuyeDon,koy,ayarlar}){
+export function oyunAkisiKur({koySevinci=null,kokEl,katman,yonetici,sahneKur,karart,ses,ortam,onaySor,ustYaz,ustDugmeler,defterDugme,defterKok,menuyeDon,koy,ayarlar}){
   let d=null, ui=null, foto=null, fotoModul=null;
   const ids=Object.keys(koy.kisiler).sort();
   const dugme=(yazi,tik,sinif='')=>el('button',{sinif:'dugme '+sinif,yazi,tik:()=>{ses('dugme'); tik();}});
@@ -398,11 +398,14 @@ export function oyunAkisiKur({kokEl,katman,yonetici,sahneKur,karart,ses,ortam,on
       el('p',{sinif:'liste-baslik',yazi:T.son.liste}),
       el('div',{sinif:'kurban-listesi'},...sira.slice(0,7).map(k=>el('span',{sinif:oluMu(d,k)?'olu':kurtulduMu(d,k)?'kurtuldu':'',yazi:ad(k)}))),
     ],{karart:.8,sinif:'son-itiraf',okuma:[parcala(T.son.yangin)]}));
-    // 4) pencere: meydandaki kalabalık
-    bolumler.push(()=>pencereBolum(b.kazandi));
-    // 5) sayım
-    bolumler.push(()=>kagitBolum([el('h2',{yazi:m.baslik}),
-      el('p',{yazi:doldur(T.son.sayim,{kurtulan:(d.kurtulanlar||[]).length,olen:d.olenler.length,gun:b.gun})})],{karart:.7,son:true}));
+    // 4) kazanılan dava: sayım, ardından köyün sevinci 3D. Kaybedilen dava: pencerede öfkeli kalabalık, ardından sayım
+    const sayim=son=>()=>kagitBolum([el('h2',{yazi:m.baslik}),
+      el('p',{yazi:doldur(T.son.sayim,{kurtulan:(d.kurtulanlar||[]).length,olen:d.olenler.length,gun:b.gun})})],{karart:.7,son});
+    const sevinc3d=b.kazandi&&koySevinci;
+    if(sevinc3d){
+      import('../koy3d/index.js').catch(()=>{}); // kâğıtlar okunurken kod insin
+      bolumler.push(sayim(false),()=>{okuyucuSus();ortam('yok',{gecis:1});katman.replaceChildren();koySevinci({mahkum:katil,olenler:d.olenler.map(o=>o.kisi),gun:b.gun},()=>{bolumler.push(sayim(true));pencereBolum(true);});});
+    }else bolumler.push(()=>pencereBolum(b.kazandi),sayim(true));
     let i=1;
     const ilerle=()=>{ const f=bolumler[i++]; if(f) karart(()=>f()); };
     function kagitBolum(icerik,{karart:kr=.7,sinif='',son=false,okuma=null}={}){

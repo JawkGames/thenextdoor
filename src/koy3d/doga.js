@@ -2,7 +2,7 @@ import * as T from 'three';
 import {kisAgaci,dalKartlari,koknar} from './agac.js';
 import {ornekle} from './modeller.js';
 import {zar,tasGeo} from './geometri.js';
-import {zeminUygula,yaprakUygula} from './shaderler.js';
+import {zeminUygula} from './shaderler.js';
 import {SINIR,YER,tasMaske,patikaMaske,yapiIci,yolX,yolZ,TERAS} from './yerlesim.js';
 
 const pi=Math.PI,V=T.Vector3;
@@ -15,14 +15,16 @@ export function tepe(x,z){
   return yumusak(d,0,42)*(7+13*n)+.35*yumusak(d,0,6)*Math.sin(x*.6)*Math.cos(z*.55);
 }
 
-export function dogaKur({scene,kit,mats,uniforms,registerMat}){
+export async function dogaKur({nefes,scene,kit,mats,uniforms,registerMat}){
   const r=zar(1907);
+  await nefes();
   // --- Arazi ---
   const zemin=registerMat(mats.yaprakli.clone());
   zeminUygula(zemin,uniforms,{camur:mats.camur.map,camurNormal:mats.camur.normalMap,cim:mats.kuruCim});
   const g=new T.PlaneGeometry(210,210,210,210);g.rotateX(-pi/2);g.translate(0,0,-10);
   const p=g.attributes.position,iz=new Float32Array(p.count);
   for(let i=0;i<p.count;i++){
+    if((i&1023)===0)await nefes();
     const x=p.getX(i),z=p.getZ(i);
     p.setY(i,tepe(x,z)-(tasMaske(x,z)>.6?.03:0));
     iz[i]=Math.max(patikaMaske(x,z),.55*tasMaske(x,z),yapiIci(x,z,1.1)?.62:0);
@@ -30,6 +32,7 @@ export function dogaKur({scene,kit,mats,uniforms,registerMat}){
   g.setAttribute('aPatika',new T.BufferAttribute(iz,1));g.computeVertexNormals();
   const yer=new T.Mesh(g,zemin);yer.receiveShadow=true;scene.add(yer);
 
+  await nefes();
   // --- Taş döşeme: maske neresiyse orada ---
   const adim=.29,pos=[],uv=[],mas=[],ix=[],no=new Map();
   const kose=(i,j)=>{
@@ -41,7 +44,7 @@ export function dogaKur({scene,kit,mats,uniforms,registerMat}){
     }
     return no.get(k);
   };
-  for(let i=Math.floor(-37/adim);i<37/adim;i++)for(let j=Math.floor(-21/adim);j<16/adim;j++){
+  for(let i=Math.floor(-37/adim);i<37/adim;i++,i&7||await nefes())for(let j=Math.floor(-21/adim);j<16/adim;j++){
     const x=(i+.5)*adim,z=(j+.5)*adim;
     if(tasMaske(x,z)<=0&&tasMaske(x+adim,z)<=0&&tasMaske(x,z+adim)<=0&&tasMaske(x-adim,z)<=0&&tasMaske(x,z-adim)<=0)continue;
     const a=kose(i,j),b=kose(i+1,j),c=kose(i,j+1),d=kose(i+1,j+1);
@@ -52,12 +55,8 @@ export function dogaKur({scene,kit,mats,uniforms,registerMat}){
   yol.setAttribute('aRoad',new T.Float32BufferAttribute(mas,1));yol.setIndex(ix);yol.computeVertexNormals();
   const dose=new T.Mesh(yol,mats.arnavut);dose.receiveShadow=true;scene.add(dose);
 
+  await nefes();
   // --- Ağaçlar ---
-  yaprakUygula(mats.dalcik,uniforms,{guc:.05,boy:6});
-  yaprakUygula(mats.ibre,uniforms,{guc:.10,boy:9});
-  yaprakUygula(mats.servi,uniforms,{guc:.07,boy:8});
-  yaprakUygula(mats.otObek,uniforms,{guc:.07,boy:.6});
-  yaprakUygula(mats.sarmasik,uniforms,{guc:.012,boy:1});
   function ciplak(yon,ayar,kabuk,liste,kart=1){
     const uclar=[],govde=kisAgaci(new V(),new V(...yon),r,{...ayar,uclar}),dal=dalKartlari(uclar,r,kart);
     ornekle(scene,govde,kabuk,liste);ornekle(scene,dal,mats.dalcik,liste);
@@ -65,10 +64,10 @@ export function dogaKur({scene,kit,mats,uniforms,registerMat}){
   const A=[[-3.85,0,2.2,0,1],[3.8,0,13.6,2.1,.92],[9.6,0,-3.3,4,1.04],[-10.2,0,-14.6,1,1.1],[8.6,0,-15.2,5.2,1.05],[-15.4,0,-16.2,2.6,.95],[20.4,0,2.9,3.3,1],[-26.4,0,-4.6,.4,1.12],[30.6,0,-9.4,2.2,1.08],[17.6,0,12.6,5.5,.9],[-17.8,0,12.4,3.6,1.02],[-31,0,8.4,1.7,1],[31.5,0,10.8,4.4,.95],[-6.6,0,13.8,2.9,.86]];
   A.forEach(([x,,z])=>kit.block(x,z,.44,.44));
   ciplak([.5,2.95,.2],{},mats.kabuk,A.filter((_,i)=>i%3===0));
-  ciplak([-.45,3.2,-.3],{},mats.kabuk,A.filter((_,i)=>i%3===1));
-  ciplak([.15,2.5,.55],{kok:.3},mats.kabuk,A.filter((_,i)=>i%3===2));
+  await nefes();ciplak([-.45,3.2,-.3],{},mats.kabuk,A.filter((_,i)=>i%3===1));
+  await nefes();ciplak([.15,2.5,.55],{kok:.3},mats.kabuk,A.filter((_,i)=>i%3===2));
   // Ulu çınar: kahvenin ve çeşmenin gölgesi
-  ciplak([.35,3.7,-.25],{kok:.92,kat:6},mats.cinarKabuk,[[-8.6,-.08,-13.2,.6,1.12]],1.25);
+  await nefes();ciplak([.35,3.7,-.25],{kok:.92,kat:6},mats.cinarKabuk,[[-8.6,-.08,-13.2,.6,1.12]],1.25);
   kit.block(-8.6,-13.2,2.3,2.3);
 
   // Köknarlar: köyün içinde birkaç, çevrede orman
@@ -79,11 +78,12 @@ export function dogaKur({scene,kit,mats,uniforms,registerMat}){
     if(x>SINIR.minX-1.4&&x<SINIR.maxX+1.4&&z>SINIR.minZ-1.4&&z<SINIR.maxZ+2.4)continue;
     orman[j%3].push([x,tepe(x,z)-.25,z,r()*6.28,.72+r()*.75]);
   }
-  [8.5,10.4,7].forEach((h,i)=>{
-    const {govde,tac}=koknar(h,r);
+  for(const [i,h] of [8.5,10.4,7].entries()){
+    await nefes();const {govde,tac}=koknar(h,r);
     ornekle(scene,govde,mats.kabuk,orman[i],{hucre:26});ornekle(scene,tac,mats.ibre,orman[i],{hucre:26});
-  });
+  }
 
+  await nefes();
   // --- Kuru otlar: çapraz kartlar, yapı ve yol dışında ---
   const kart=new T.BufferGeometry();
   {
@@ -103,6 +103,7 @@ export function dogaKur({scene,kit,mats,uniforms,registerMat}){
   };
   const genislik=SINIR.maxX-SINIR.minX+5,derin=SINIR.maxZ-SINIR.minZ+5;
   for(let j=0;j<9200;j++){
+    if((j&511)===0)await nefes();
     const x=SINIR.minX-2.5+r()*genislik,z=SINIR.minZ-2.5+r()*derin;
     const kume=.5+.5*Math.sin(x*.43+2*Math.sin(z*.21))*Math.cos(z*.39);
     if(r()>.18+.9*kume||yapiIci(x,z,.1)||tasMaske(x,z)>.02||patikaMaske(x,z)>.24)continue;
@@ -117,9 +118,11 @@ export function dogaKur({scene,kit,mats,uniforms,registerMat}){
   }
   ornekle(scene,kart,mats.otObek,ot,{golge:false,hucre:12});
 
+  await nefes();
   // --- Taşlar: taranmış yosunlu kayalar ve yol kenarı çakılı ---
   const ufak=[1,2,3].map(i=>tasGeo(i+40,1)),cakil=[[],[],[]];
   for(let j=0;j<1300;j++){
+    if((j&255)===0)await nefes();
     const x=SINIR.minX+r()*(genislik-5),z=SINIR.minZ+r()*(derin-5),a=tasMaske(x,z),b=patikaMaske(x,z);
     if(yapiIci(x,z)||a>.35||(a<.01&&b<.1&&r()<.72))continue;
     const s=.018+r()**4*.085;
@@ -145,6 +148,7 @@ export function dogaKur({scene,kit,mats,uniforms,registerMat}){
   for(const [x,z,ry,s] of [[-29.6,3.8,.4,1],[27.4,-14.6,2,1],[-13.6,-18.4,1,.8]]){kit.model('tree_stump_01',x,-.1,z,ry,s*.55);kit.block(x,z,1,1);}
   kit.model('dead_tree_trunk_02',-22.6,-.12,-16.4,.7,.55);kit.block(-22.6,-16.4,2.6,1);
 
+  await nefes();
   // --- Duvar sarmaşığı ---
   const yapragi=[],plan=new T.PlaneGeometry(1,1,1,1);
   {const n=plan.attributes.normal;for(let i=0;i<n.count;i++)n.setXYZ(i,.0,.35,.94);}
@@ -159,6 +163,7 @@ export function dogaKur({scene,kit,mats,uniforms,registerMat}){
   }
   function bitir(){ornekle(scene,plan,mats.sarmasik,yapragi,{golge:false,hucre:12});}
 
+  await nefes();
   // --- Selviler ---
   const selviler=[];
   const selvi=(x,z,s)=>{selviler.push([x,-.05,z,r()*6,s]);kit.block(x,z,.55,.55);};
@@ -167,5 +172,6 @@ export function dogaKur({scene,kit,mats,uniforms,registerMat}){
   const s=koknar(8.6,r,{dar:true});
   selviler.forEach(a=>{if(a[2]>cz+5.6&&Math.abs(a[0]-cx)<10)a[1]+=TERAS;});
   ornekle(scene,s.govde,mats.kabuk,selviler);ornekle(scene,s.tac,mats.servi,selviler);
+  await nefes();
   return {sarmasik,bitir};
 }

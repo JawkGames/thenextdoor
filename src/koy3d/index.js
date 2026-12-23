@@ -6,7 +6,11 @@ import {girisKur} from './giris/index.js';
 import {yasam} from './donem.js';
 import {tahtaTakibi} from './ahsap.js';
 import * as T from 'three';
-import {village} from './koy.js';
+import {temelKur,koyuKur} from './koy.js';
+import {kademeKur} from './yukleme/kademe.js';
+import {dokuYukleyici} from './yukleme/doku.js';
+import {hazirlayiciKur} from './yukleme/hazirla.js';
+import kisiler from '../dil/tr/kisiler.js';
 import {lantern} from './lamba.js';
 import {dokuKutuphanesi,ortamHaritasiUret} from './dokular.js';
 import {PRESETLER,ayarlariOku,ayarlariYaz,presetUygula} from './ayarlar.js';
@@ -18,8 +22,11 @@ import {ses3dKur,yuzeyBul} from './ses3d.js';
 import {bolgeBul} from './yerlesim.js';
 import './koy.css';
 
-/** hikaye: hikayeYukle'nin döndürdüğü nesne. bastan: kayıt silinir, girişten başlanır. */
-export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,ortam=()=>{}}){
+/**
+ * hikaye: hikayeYukle'nin döndürdüğü nesne. bastan: kayıt silinir, girişten başlanır.
+ * mahkum, olenler, gun: masadaki oyunun sonucu (yoksa hikâyenin suçlusu, yedinci gün). yalnizSevinc: kazanma sahnesi oynar ve sevincBitti() çağrılır; köy yüklenmez.
+ */
+export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,mahkum=hikaye.mahkum,olenler=[],gun=7,yalnizSevinc=false,sevincBitti=()=>{},ortam=()=>{}}){
   let cfg=ayarlariOku();
   yasam.sifirla();
 
@@ -101,20 +108,12 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,ortam=()=>
     uWellLightPos:{value:new T.Vector3(0.05,1.98,-0.86)}
   };
 
-  const manager=new T.LoadingManager();
+  // --- Kademeli yükleme: her iş kare süresini aşmayan dilimlerle ilerler ---
+  const kademe=kademeKur(),{nefes}=kademe;
   let ilkKare=true;
-  if(gecis)manager.onProgress=(_,adet,toplam)=>gecis.ilerle(adet/toplam);
-  const loader=new T.TextureLoader(manager);
-  const dokuLib=dokuKutuphanesi(loader,cfg.anisotropy,cfg.kalite==='dusuk');
-
-  const world=village(scene,loader,{
-    mats:dokuLib.mats,
-    uniforms,
-    tabelaUret:dokuLib.tabelaUret,
-    pbr:dokuLib.pbr,
-    registerMat:dokuLib.registerMat,
-    registerTex:dokuLib.registerTex
-  });
+  const loader=dokuYukleyici({yarim:cfg.kalite==='dusuk'});
+  const dokuLib=dokuKutuphanesi(loader,cfg.anisotropy);
+  const world=temelKur(scene,{mats:dokuLib.mats,uniforms,registerMat:dokuLib.registerMat});
 
   let worldEnv=null;
   let lampEnv=null;
@@ -164,13 +163,30 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,ortam=()=>
   const tahtayaBas=tahtaTakibi(oyunSes);
 
   const memory=hatiraKur({hikaye,bastan,scene,camera,root,world,keys,ses:oyunSes,lib:dokuLib,lamp,uniforms,pipeline});
-  scene.traverse(o=>{
-    if(o.isMesh&&o.material.userData?.wood)
-      parcaIzleri(o.geometry,o.material,o.position.x,o.position.y,o.position.z,true);
-  });
-  // Hiçbir iz bulunmadıysa hikâye ofisimizde, mektupla başlar; yarım kaldıysa doğrudan köyde
-  let giris=memory.bulunan===0?girisKur({scene,camera,root,world,lib:dokuLib,loader,lamp,uniforms,ses:oyunSes,memory,hikaye}):null;
-  if(giris){world.indoorBoxes.push({ic:true,yuk:4,minX:295,maxX:305,minZ:-4,maxZ:4});giris.kutu={yuk:1.7,minX:0,maxX:0,minZ:0,maxZ:0};world.indoorBoxes.push(giris.kutu);memory.derlemede(v=>giris?.derle(v));}
+  const hazirlayici=hazirlayiciKur({renderer:pipeline.renderer,scene,camera,hedef:pipeline.hedef,kademe,dokular:loader}),{hazirla}=hazirlayici;
+  // Hiçbir iz bulunmadıysa hikâye kazanılan geceyle başlar; yarım kaldıysa doğrudan köyde
+  let giris=yalnizSevinc||memory.bulunan===0?girisKur({scene,camera,root,world,lib:dokuLib,loader,lamp,uniforms,ses:oyunSes,memory,hikaye,hazirla,kademe,mahkum,olenler,gun,mahkumAd:kisiler[mahkum]?.lakap||kisiler[mahkum]?.ad||'',yalniz:yalnizSevinc,bitince:()=>sevincBitti()}):null;
+  if(giris){world.indoorBoxes.push({ic:true,yuk:4,minX:295,maxX:305,minZ:-4,maxZ:4});giris.kutu={yuk:1.7,minX:0,maxX:0,minZ:0,maxZ:0};world.indoorBoxes.push(giris.kutu);}
+
+  async function koyuYukle(ilerle){
+    await koyuKur(world,{mats:dokuLib.mats,uniforms,tabelaUret:dokuLib.tabelaUret,pbr:dokuLib.pbr,registerMat:dokuLib.registerMat,registerTex:dokuLib.registerTex,nefes,ilerle:v=>ilerle(.25*v)});
+    await memory.kur({nefes,ilerle:v=>ilerle(.25+.15*v)});
+    const ahsap=[];world.kok.traverse(o=>{if(o.isMesh&&o.material.userData?.wood)ahsap.push(o);});
+    for(const [i,o] of ahsap.entries()){if((i&7)===0)await nefes();parcaIzleri(o.geometry,o.material,o.position.x,o.position.y,o.position.z,true);}
+    await hazirla(world.kok,{ilerle:v=>ilerle(.4+.55*v)});
+    await memory.tamamla({nefes});ilerle(1);
+  }
+  /** Önce yalnız ilk görünen sahne; gerisi oyuncu oynarken arkada. */
+  async function yukle(){
+    if(giris){
+      await giris.ilk(v=>gecis?.ilerle(v));hazirOl();
+      if(yalnizSevinc)return;
+      await giris.arka();await koyuYukle(v=>{if(giris)giris.yakin=v;});
+    }else{
+      await hazirla(lamp.scene,{sahne:lamp.scene,bak:lamp.camera,paralel:4});
+      await koyuYukle(v=>gecis?.ilerle(v));world.officeCtrl.spotAl();world.kok.visible=true;hazirOl();
+    }
+  }
   memory.sondaCagir(()=>ui.gozlemGoster('Hikâye bitti. Köyde kalabilir, K ile kararı yeniden verebilirsin.'));
   // Müfettişin fotoğraf makinesi: bakılan delile flaşla yakından bir kare
   const fk=new T.Vector3(),fh=new T.Vector3(),fy=new T.Vector3();
@@ -252,12 +268,12 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,ortam=()=>
     if(document.pointerLockElement===pipeline.canvas)document.exitPointerLock();
   }
 
-  manager.onLoad=()=>{
-    ready=true;
+  function hazirOl(){
+    ready=true;last=0;
     loading.remove();
     world.moon.shadow.needsUpdate=true;
     atmos.setLampLightUpdate(true,cfg);
-  };
+  }
 
   let koyde=0;
   function stepSimulation(dt){
@@ -323,6 +339,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,ortam=()=>
     ses3d.guncelle({
       inside:room||oturan||memory.icMekan,
       motor:giris?.motor??0,
+      halk:giris?.halk??0,
       inBakkal:zone.id==='bakkal'||zone.id==='kahve',
       fire:memory.heat,
       inYanik:zone.id==='yanik'&&!gecmis,
@@ -357,12 +374,16 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,ortam=()=>
     if(!oturan)koyde+=dt;help.style.opacity=!oturan&&koyde>1&&koyde<11?1:0;root.classList.toggle('oturan',oturan);
   }
 
+  // Karede hazırlığa ayrılan süre (ms): yükleme perdesinde bol, oyun oynanırken göze batmayacak kadar
+  const butce=()=>!ready?16:giris?.durum==='taksi'||giris?.durum==='yukle'?5:3.5;
   function frame(ms){
     const sure=last?ms-last:16,dt=Math.min(.05,sure*.001);
     last=ms;
+    kademe.kare(butce());
     if(!active||!ready)return;
     if(!ilkKare&&last)pipeline.sureBildir(sure);
     stepSimulation(dt);
+    giris?.onceCiz(pipeline.renderer);
     memory.draw(()=>pipeline.renderFrame(t));
     if(ilkKare){
       ilkKare=false;
@@ -380,6 +401,8 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,ortam=()=>
       ses3d.etkinlestir();
 
       listen(window,'resize',resize);
+      // Sürücü sıfırlanırsa çizim geri gelmez; ilerleme kayıtlıdır, sayfayı yenilemek yeter
+      listen(pipeline.canvas,'webglcontextlost',()=>{active=false;loading.innerHTML='Ekran kartı yanıt vermedi. <button type="button">Yeniden aç</button>';loading.querySelector('button').onclick=()=>location.reload();root.append(loading);});
       listen(document,'pointerlockchange',()=>{
         const was=locked;
         locked=document.pointerLockElement===pipeline.canvas;
@@ -489,7 +512,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,ortam=()=>
         setDrawer(v=true){
           world.officeCtrl.setDrawerOpen(v);
         },
-        get giris(){return giris;},girisGec(){giris?.atla();},
+        get giris(){return giris;},girisGec(){giris?.atla();},kademe,get koyHazir(){return world.hazir&&memory.hazirlik>=1;},
         setQuality(ad){
           if(typeof ad==='string')applyConfig(presetUygula(ad));
           else applyConfig({...cfg,...ad});
@@ -512,6 +535,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,ortam=()=>
           const n=Math.max(1,Number(steps)||1);
           const dt=n>1?0.05:0.016;
           for(let i=0;i<n;i++)stepSimulation(dt);
+          giris?.onceCiz(pipeline.renderer);
           memory.draw(()=>pipeline.renderFrame(t));
         },
         getMetrics(){
@@ -541,10 +565,12 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,ortam=()=>
       };
 
       pipeline.renderer.setAnimationLoop(frame);
+      yukle().catch(e=>{console.error(e);loading.textContent='Köy yüklenemedi. Sayfayı yenile.';});
     },
 
     durdur(){
       delete globalThis.__koy3dDebug;
+      kademe.kapat();
       events.abort();
       memory.temizle();
       ui.temizle();
@@ -567,6 +593,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,ortam=()=>
 
       worldEnv?.dispose?.();
       lampEnv?.dispose?.();
+      hazirlayici.temizle();
       dokuLib.temizle();
       pipeline.temizle();
     }

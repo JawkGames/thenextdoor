@@ -5,6 +5,7 @@ import {hareketYukle} from '../src/koy3d/gecmis/hareket.js';
 import {Halka} from '../src/koy3d/gecmis/sahne.js';
 import {HIKAYELER} from '../src/koy3d/gecmis/hikayeler/liste.js';
 import {SOHBET,okuma} from '../src/koy3d/giris/sohbet.js';
+import {sevincKadrosu} from '../src/koy3d/giris/sevinc.js';
 import kisiler from '../src/dil/tr/kisiler.js';
 
 // Menüdeki her hikâye aynı kurallara uyar: iz ize bağlanır, kimse sıçramaz, yazı okunur, son karar iki yola ayrılır.
@@ -69,5 +70,11 @@ describe('taksi',()=>{
     for(const k of Object.values(kisiler)){const ad=(k.ad??'').split(' ')[0];if(ad)expect(metin.includes(ad),ad).toBe(false);}
     for(const a of SOHBET)if(a.sec){expect(a.sec.length).toBe(3);for(const [m,c] of a.sec){expect(m).toBeTruthy();expect(c.length).toBeGreaterThan(0);}}
     expect(okuma('Merhaba beyim')).toBeGreaterThan(1.5);
+  });
+  it('kazanma sahnesinde her suçlunun gövdesi vardır; o oyunda ölen kalabalıkta durmaz',()=>{
+    const var_=new Set(fs.readdirSync(new URL('../src/koy3d/gecmis/kisi/',import.meta.url)).map(a=>a.replace('.glb','')));
+    for(const id of Object.keys(kisiler))for(const a of sevincKadrosu(id))expect(var_.has(a),id+': '+a).toBe(true);
+    expect(sevincKadrosu('naciye',['arif','abdullah'])).not.toEqual(expect.arrayContaining(['arif']));
+    expect(sevincKadrosu('naciye',['arif','abdullah'])).not.toContain('imam');
   });
 });

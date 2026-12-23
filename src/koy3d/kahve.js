@@ -9,7 +9,7 @@ import {kilimMateryali} from './dokuma.js';
 
 // Çınaraltı Kahvesi (köy odası). Yerel eksende ön yüz -x'e, meydana bakar. 7,2 x 8 m.
 const pi=Math.PI;
-export function kahveKur({kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,esya:E,tabelaUret,oda,pbr,litMat}){
+export async function kahveKur({nefes,kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,esya:E,tabelaUret,oda,pbr,litMat}){
   const X=3.6,Z=4,H=3.1,r=E.r,cam=registerMat(yagmurluCamMateryali(uniforms));
   k.box(m.zeminMese,0,.03,0,2*X,.08,2*Z);
   k.box(m.kirisAhsap,0,H+.05,0,2*X+.3,.12,2*Z+.3,0,0,0,{yatay:true});
@@ -22,6 +22,7 @@ export function kahveKur({kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,
   };
   duvar(X,0,.26,2*Z);k.block(X,0,.26,2*Z);
   for(const s of [-1,1]){duvar(0,s*Z,2*X,.26);k.block(0,s*Z,2*X,.26);}
+  await nefes();
   // Ön cephe: kapı ortada, iki yanda geniş pencere
   for(const s of [-1,1]){
     duvar(-X,s*.98,.26,.36);duvar(-X,s*3.5,.26,1.0);duvar(-X,s*2.08,.26,1.84,0,.96);duvar(-X,s*2.08,.26,1.84,2.36,H);k.block(-X,s*2.4,.26,3.2);
@@ -36,6 +37,7 @@ export function kahveKur({kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,
   for(const s of [-1,1])k.box(m.masaMese,0,1.1,s*(Z-.14),2*X-.3,.07,.11,0,0,0,{yatay:true});k.box(m.masaMese,X-.14,1.1,0,.11,.07,2*Z-.3);
   for(const z of [-2.2,2.2])pencere(k.alt(X+.13,1.75,z,pi/2),m,{w:.8,h:1.1,litMat,isik:true});
 
+  await nefes();
   // Kapı
   const kapi=new T.Group();kapi.position.set(-X,0,-.71);k.scene.add(kapi);
   const kp=(mat,x,y,z,w,h,d)=>{const o=new T.Mesh(worldBoxGeo(w,h,d,{tile:1.4}),mat);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;kapi.add(o);};
@@ -44,6 +46,7 @@ export function kahveKur({kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,
   for(const z of [.39,1.03]){const o=new T.Mesh(new T.PlaneGeometry(.56,.7),m.kapiCam);o.position.set(0,1.76,z);o.rotation.y=pi/2;kapi.add(o);const p=o.clone();p.rotation.y=-pi/2;kapi.add(p);}
   kp(m.pirinc,-.06,1.06,1.33,.03,.2,.05);kp(m.pirinc,.06,1.06,1.33,.03,.2,.05);
 
+  await nefes();
   // Çay ocağı: taş ocak, bakır semaver, demlikler
   {
     const e=k.alt(X-.55,0,1.1,-pi/2);k.block(X-.62,1.1,1.1,2.5);
@@ -69,12 +72,14 @@ export function kahveKur({kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,
     e.box(m.pirinc,x+.034,y+.012,z,.004,.003,.075,0,.4,0,{pah:0});
   }
   const kilim=kilimMateryali(pbr);
+  await nefes();
   // Duvar sedirleri
   for(const s of [-1,1]){
     const e=k.alt(-.3,0,s*(Z-.5),s>0?pi:0),L=s>0?5.6:6.2;k.block(-.3,s*(Z-.5),L,.75);
     e.box(m.masaMese,0,.24,0,L,.4,.62,0,0,0,{yatay:true});e.box(kilim,0,.5,.02,L-.04,.13,.66,0,0,0,{pah:.045,tile:1.1,yatay:true});
     for(let i=0;i<5;i++){const x=-L/2+.6+i*(L-1.2)/4;e.box(kilim,x,.76,-.2,.56,.42,.15,-.16+.05*(i%2),0,(r()-.5)*.1,{pah:.06,tile:1.0,uOff:i*.3});}
   }
+  await nefes();
   // Masalar
   const masa=(x,z,n,ry)=>{
     k.model('round_wooden_table_01',x,.07,z,ry,.74);k.block(x,z,.8,.8);
@@ -84,6 +89,7 @@ export function kahveKur({kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,
   const M=.07+.74;
   for(const [x,z] of [[-1.9,-1.62],[-1.5,-1.3],[-1.72,-1.24],[1.24,-1.72],[-1.42,1.7],[-1.8,1.4]])bardak(k,x,M,z,r()<.7);
   k.model('vintage_oil_lamp',-1.55,M,-1.66,0,.62);
+  await nefes();
   // Tavla: açık yarım kalmış oyun
   {
     const e=k.alt(.95,M,-1.95,.35);
@@ -95,6 +101,7 @@ export function kahveKur({kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,
     [[-.3,.17,0],[-.3,.135,0],[-.25,.17,1],[-.1,-.17,1],[-.1,-.135,1],[-.1,-.1,1],[.05,.17,0],[.1,-.17,0],[.1,-.135,0],[.2,.17,1],[.2,.135,1],[.3,-.17,1],[.3,-.135,0],[.02,.02,0]].forEach(([x,z,b])=>e.torna(b?E.boya(0xd9cda8,.4):E.boya(0x2a1710,.4),x,.043,z,[[0,0],[.017,0],[.018,.005],[.0165,.009],[.012,.007],[0,.007]],20));
     for(const [x,z,a] of [[.16,.03,.3],[.2,-.01,1]])e.box(E.boya(0xe6dcc4,.5),x,.052,z,.016,.016,.016,0,a,0,{pah:.003});
   }
+  await nefes();
   // Orta soba
   {
     const x=1.9,z=-.2;k.block(x,z,.75,.75);
@@ -103,9 +110,11 @@ export function kahveKur({kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,
     k.cyl(m.koyuDemir,x,2.0,z,.075,.075,2.3,16);for(const y of [1.2,1.9,2.6])k.halka(m.koyuDemir,x,y,z,.08,.009);k.halka(m.koyuDemir,x,3.05,z,.12,.02);
     k.model('brass_pot_01',x,.93,z,0,.7);k.model('wicker_basket_01',x+.1,.07,z-.75,.3,1.3);for(let i=0;i<7;i++)k.cyl(m.kabuk,x-.08+(i%4)*.11,.16+Math.floor(i/4)*.1,z-.75,.045,.05,.36,8,pi/2,.2);
   }
+  await nefes();
   // Nargile
   {const x=-2.75,z=-3.15;k.torna(m.sirCam,x,.57,z,[[0,0],[.1,0],[.13,.06],[.11,.14],[.05,.2],[.04,.26]],26);k.torna(m.altin,x,.81,z,[[0,0],[.045,0],[.03,.05],[.04,.09],[.018,.13],[.02,.3],[.035,.33],[.02,.38],[.05,.44],[.052,.47],[0,.47]],20);
     k.buk(m.kirmiziRaptiye,[[x+.03,.92,z],[x+.2,.98,z+.12],[x+.3,.7,z+.3],[x+.5,.58,z+.15],[x+.62,.6,z-.05]],.012,24);k.cyl(m.kozMat,x,1.29,z,.036,.04,.02,12);}
+  await nefes();
   // Duvarlar: ilan tahtası, saat, aynalar, asılı lambalar
   const ilan=k.alt(1.5,1.95,-Z+.16,0);
   ilan.box(m.masaMese,0,0,0,1.5,.98,.05);ilan.box(m.mantar,0,0,.026,1.38,.86,.02);
@@ -120,6 +129,7 @@ export function kahveKur({kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,
   }
   k.lamba(0xff8a42,4,4,1.55,.6,-.2,erim);k.lamba(0xffa050,4,4,2.4,1.5,1.7,erim);
 
+  await nefes();
   // Dışarı: asma çardak, alçak iskemleler, tabela
   k.box(dis.kesme,-5.3,.03,0,3.1,.12,7.6,0,0,0,{pah:.03});
   for(const x of [-4.0,-6.7])for(const z of [-3.5,0,3.5]){if(x>-5&&z===0)continue;k.box(m.citAhsap,x,1.35,z,.14,2.7,.14);k.block(x,z,.16,.16);}
@@ -135,6 +145,7 @@ export function kahveKur({kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,
   doga.sarmasik(k,X+.16,.1,-1,pi/2,5,3.2,.7);doga.sarmasik(k,0,.1,-Z-.16,pi,6,3,.6);
 
   let acik=false,ses2=null;
+  await nefes();
   return {
     door:kapi,
     setDoorOpen(v){acik=Boolean(v);kapi.rotation.y=acik?pi*.55:0;},

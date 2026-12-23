@@ -4,7 +4,7 @@ import * as T from 'three';
 import {yagmurluCamMateryali,hacimselIsikMateryali} from './shaderler.js';
 import {worldBoxGeo} from './geometri.js';
 
-export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,registerTex}){
+export async function office({nefes,spot,kit,isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,registerTex}){
   const plaster=mats.tuglaSiva;
   const floorWood=mats.zeminMese;
   const beamWood=mats.kirisAhsap;
@@ -26,17 +26,20 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
     return m;
   }
 
+  await nefes();
   // Zemin ve tavan
   box(floorWood,0,0.02,18.5,6.0,0.08,7.0);
   box(beamWood,0,3.30,18.5,6.46,0.16,7.38,0,0,0,{yatay:true});
   ridge(0,3.44,18.5,6.0,7.0);
 
+  await nefes();
   // Süpürgelikler
   box(walnut,0,0.112,21.798,5.56,0.13,0.055,0,0,0,{yatay:true});
   for(const s of [-1,1]){
     box(walnut,2.808*s,0.112,18.47,0.055,0.13,6.71,0,0,0,{yatay:true});
   }
 
+  await nefes();
   // Arka duvar (z = 22)
   box(plaster,0,1.65,22.0,6.0,3.30,0.22);
   block(0,22.0,6.0,0.22);
@@ -46,6 +49,7 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
     box(walnut,x,0.60,21.84,0.07,1.02,0.06);
   }
 
+  await nefes();
   // Sağ ve sol duvarlar + lambri + korkuluk pervazı + örümcek ağları
   for(const s of [-1,1]){
     box(plaster,3.0*s,1.65,18.5,0.22,3.30,7.0);
@@ -59,6 +63,7 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
     box(beamWood,2.78*s,1.64,15.16,0.18,3.26,0.20);
   }
 
+  await nefes();
   // Tavan kirişleri + dövme demir köşe köşebentleri
   for(let z=15.55;z<22.0;z+=1.52){
     box(beamWood,0,3.12,z,6.0,0.22,0.18,0,0,0,{yatay:true});
@@ -68,6 +73,7 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
     }
   }
 
+  await nefes();
   // Köşe örümcek ağları
   for(const [x,y,z,rx,ry,rz] of [
     [-2.82,3.02,15.22,0.25,0.65,0],
@@ -79,6 +85,7 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
     web.rotation.set(rx,ry,rz);
   }
 
+  await nefes();
   // Ön duvar: MÜFETTİŞLİK kapısı + iki adet yağmurlu pencere + ay ışığı hüzmeleri
   const rainGlassMat=registerMat(yagmurluCamMateryali(uniforms));
   const shaftMat=registerMat(hacimselIsikMateryali(0x6d9fd6,0.032));
@@ -119,12 +126,14 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
     shaft.renderOrder=5;
   }
 
+  await nefes();
   // Kapı üstü duvar ve MÜFETTİŞLİK tabelası
   box(plaster,0,2.88,15.0,1.42,0.82,0.22);
   box(walnut,0,2.46,15.0,1.68,0.17,0.36,0,0,0,{tile:1.5,yatay:true});
   box(walnut,0,2.78,15.09,1.22,0.32,0.05,0,0,0,{tile:1.5,yatay:true});
   placeLabel('MÜFETTİŞLİK','emaye',1.12,0.25,0,2.78,15.125);
 
+  await nefes();
   // Dışarı açılan kasetli koyu meşe kapı (menteşe x=-0.65, z=15)
   const hinge=new T.Group();
   scene.add(hinge);
@@ -159,6 +168,7 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
     doorCyl(brass,1.09,1.10,s*0.122,0.012,0.011,0.15,0,0,Math.PI/2);
     doorCyl(brass,1.02,1.10,s*0.122,0.014,0.014,0.016,0,0,Math.PI/2);
   }
+  await nefes();
   // Dövme demir menteşe lamaları ve perçin başları
   for(const hy of [0.42,1.98]){
     for(const s of [-1,1]){
@@ -169,16 +179,19 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
     }
   }
 
+  await nefes();
   // --- MÜFETTİŞİN ÇALIŞMA MASASI (Sol orta plan) ---
   const dx=-1.52,dz=18.14;
   box(walnut,dx,0.85,dz,2.30,0.11,1.06);
   box(walnut,dx,0.81,dz,2.22,0.05,0.98);
   block(dx,dz,2.30,1.06);
   box(lambri,dx,0.56,dz+0.40,1.24,0.56,0.08);
+  await nefes();
   // Masa alt çerçevesinde SARIKUYU • 1931 pirinç levhası
   box(walnut,dx,0.59,dz+0.46,1.26,0.34,0.04);
   placeLabel('SARIKUYU  •  1931','pirinc',1.18,0.27,dx,0.59,dz+0.485);
 
+  await nefes();
   // Masa çekmece dolapları (3+3 çekmeceli)
   for(const s of [-1,1]){
     const px=dx+s*0.82;
@@ -191,10 +204,12 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
     }
   }
 
+  await nefes();
   // Zümrüt yeşili deri sümen
   box(leather,dx+0.02,0.912,dz+0.08,1.22,0.014,0.70);
 
 
+  await nefes();
   // Solda deri ciltli 4 üst üste kitap (yuvarlatılmış sırt + sayfa bloğu + kapak)
   const bookMats=[mats.kitapBordo,mats.kitapKahve,mats.kitapYesil,mats.kitapLacivert];
   for(let i=0;i<4;i++){
@@ -227,16 +242,19 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
     scene.add(grp);
   }
 
+  await nefes();
   // Mürekkep hokkası, dolma kalem ve küçük pirinç makas
   const inkBase=mesh(new T.CylinderGeometry(0.054,0.068,0.095,8),mats.murekkepCam,-1.08,0.96,18.22);
   inkBase.castShadow=true;
   cyl(brass,-1.08,1.02,18.22,0.034,0.038,0.024);
   box(walnut,-.906,0.92,18.38,0.013,0.013,0.22,0,0.58);
   box(brass,-.958,0.92,18.47,0.008,0.008,0.035,0,0.58);
+  await nefes();
   // Pirinç makas detayı
   box(brass,-0.74,0.916,18.34,0.16,0.006,0.012,0,0.42);
   box(brass,-0.74,0.916,18.34,0.16,0.006,0.012,0,0.72);
 
+  await nefes();
   // Masada porselen fincan tabağı ve Türk kahvesi fincanı
   const cupX=-0.56,cupZ=17.88;
   cyl(paper,cupX,0.912,cupZ,0.056,0.036,0.012,16);
@@ -244,6 +262,7 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
   cyl(brass,cupX,0.973,cupZ,0.035,0.035,0.005,16);
   cyl(mats.koyuDemir,cupX,0.968,cupZ,0.029,0.029,0.006,14);
 
+  await nefes();
   // Sol duvarda sarkaçlı antika duvar saati (02:15 yangın saati)
   const clkX=-2.82,clkY=2.05,clkZ=16.26;
   box(walnut,clkX,clkY,clkZ,0.14,0.92,0.40);
@@ -273,6 +292,7 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
   ].map(p=>new T.Vector2(p[0],p[1]));
   const bankerBase=mesh(new T.LatheGeometry(bankerProfile,28),brass,lampX,0.905,lampZ);
   bankerBase.castShadow=true;
+  await nefes();
   // Kavisli pirinç boyun ve yan destek çatalı
   const neck=mesh(new T.TubeGeometry(new T.CatmullRomCurve3([
     new T.Vector3(lampX,1.30,lampZ),
@@ -282,10 +302,12 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
   ]),16,0.011,10),brass);
   neck.castShadow=true;
   box(brass,lampX,1.38,lampZ+0.10,0.38,0.022,0.028);
+  await nefes();
   // Çekme zinciri
   cyl(brass,lampX+0.10,1.24,lampZ+0.06,0.004,0.004,0.18);
   mesh(new T.SphereGeometry(0.011,10,8),brass,lampX+0.10,1.15,lampZ+0.06);
 
+  await nefes();
   // Ampul camı ortadan ısıtır: uçlara ve sırta doğru ışık söner
   const isi=document.createElement('canvas');isi.width=isi.height=128;
   {
@@ -320,20 +342,25 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
   const bulbMat=registerMat(new T.MeshBasicMaterial({color:new T.Color(2.2,1.65,0.82)}));
   mesh(new T.SphereGeometry(0.036,14,10),bulbMat,lampX,1.345,lampZ+0.10);
 
-  const deskSpot=new T.SpotLight(0xffbe62,3.85,5.5,0.96,0.72,1.65);
-  deskSpot.position.set(lampX,1.34,lampZ+0.11);
-  deskSpot.target.position.set(dx+0.05,0.90,dz+0.08);
-  scene.add(deskSpot,deskSpot.target);
+  await nefes();
+  // Tek hedefli ışık bütün sahnelerle ortaktır; köye varılınca bu masaya döner
+  const spotYeri=kit.dunya(lampX,1.34,lampZ+0.11),spotHedef=kit.dunya(dx+0.05,0.90,dz+0.08);let spotBizde=false;
+  function spotAl(){
+    spotBizde=true;spot.color.setHex(0xffbe62);spot.distance=5.5;spot.angle=.96;spot.penumbra=.72;spot.decay=1.65;
+    spot.position.copy(spotYeri);spot.target.position.copy(spotHedef);spot.target.updateMatrixWorld();lambaYaz();
+  }
 
   const shadeFill=new T.PointLight(0x36a85c,1.35,2.2,1.8);
   shadeFill.position.set(lampX,1.42,lampZ+0.10);
   isik(shadeFill);
 
+  await nefes();
   // --- SAĞ DUVAR: ECZA / DOSYA DOLABI & DELİL PANOSU ---
   box(walnut,2.46,0.56,17.88,0.74,1.06,2.52);
   box(walnut,2.42,1.10,17.88,0.82,0.07,2.60); // çıkıntılı üst tabla
   block(2.46,17.88,0.74,2.52);
 
+  await nefes();
   // Hareketli üst orta çekmece (i=1, j=2 -> cy=0.88, cz=17.58)
   const drawerGroup=new T.Group();
   scene.add(drawerGroup);
@@ -369,10 +396,12 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
     }
   }
 
+  await nefes();
   // Delil Panosu (ceviz çerçeve + mantar zemin + sepya portreler + notlar + ip)
   box(walnut,2.80,2.05,17.88,0.12,1.56,2.68);
   box(cork,2.735,2.05,17.88,0.04,1.38,2.48);
 
+  await nefes();
   // Panodan sökülenlerden kalan: birkaç raptiye, köşesi kopmuş kâğıtlar ve köyün eski paftası
   const pafta=mesh(new T.PlaneGeometry(.86,1.12),mapPaper,2.703,2.06,18.26);pafta.rotation.y=-Math.PI/2;
   for(const [y,z] of [[2.58,17.88],[2.58,18.64],[1.55,17.88]])mesh(new T.SphereGeometry(.014,8,8),brass,2.692,y,z);
@@ -386,10 +415,11 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
   isik(bounce);
   const doorLight=new T.PointLight(0xffad71,6.1,5);
   doorLight.position.set(.52,2.17,16.94);isik(doorLight);
+  await nefes();
   // Masa lambası köyün yaşadığı zamanda yanar; bugün gazı da ampulü de bitmiştir
   let titre=1;
   function lambaYaz(){
-    const g=yasam.v;bounce.intensity=5.6*g;deskSpot.intensity=3.85*g*titre;shadeFill.intensity=1.35*g;
+    const g=yasam.v;bounce.intensity=5.6*g;if(spotBizde)spot.intensity=3.85*g*titre;shadeFill.intensity=1.35*g;
     shadeMat.emissiveIntensity=.95*g;bulbMat.color.setRGB(.05+2.15*g,.045+1.6*g,.04+.78*g);
   }
   yasam.ekle(lambaYaz);
@@ -465,9 +495,10 @@ export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabela
     }
   ];
 
+  await nefes();
   return {
     hinge,
-    spot:deskSpot,lambaYaz,
+    spotAl,
     setDrawerOpen:v=>{drawerOpen=Boolean(v);drawerGroup.position.x=drawerOpen?-0.36:0;},
     update,
     interactables

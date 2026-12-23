@@ -12,10 +12,11 @@ const bicimler={
   kadin:[[.125,0],[.145,.4],[.165,.74],[.19,.8],[.17,.87],[.09,.93],[.035,.965],[0,1]],
   sade:[[.165,0],[.17,.8],[.155,.89],[.115,.955],[.06,.99],[0,1]]
 };
-export function mezarlikKur({kit:k,isik,uniforms,tools,scene,mats,box,cyl,mesh,block,tabelaUret,registerMat,dis,doga}){
+export async function mezarlikKur({nefes,kit:k,isik,uniforms,tools,scene,mats,box,cyl,mesh,block,tabelaUret,registerMat,dis,doga}){
   const minX=-18.4,maxX=-4.8,minZ=-24.6,maxZ=-11.6,kz=-15.6,r=zar(1936);
   const stone=mats.mezarTasi,iron=mats.demirParmaklik,duvar=dis.yosunTas,kapak=mats.kosetas;
 
+  await nefes();
   // --- İhata duvarı: kuru örgü, kaba kapak taşları, yer yer yıkık ---
   const orgu=(x0,z0,x1,z1,h)=>{
     const u=Math.hypot(x1-x0,z1-z0),a=Math.atan2(-(z1-z0),x1-x0),n=Math.round(u/.92),d=k.alt((x0+x1)/2,0,(z0+z1)/2,a);
@@ -37,6 +38,7 @@ export function mezarlikKur({kit:k,isik,uniforms,tools,scene,mats,box,cyl,mesh,b
     for(let z=a+.05;z<=b;z+=u/3-.03)box(iron,maxX,1.36,z,.045,1.05,.045);
   }
   for(const [x,z] of [[minX,minZ],[minX,maxZ],[maxX,minZ],[maxX,maxZ]]){box(duvar,x,.78,z,.62,1.56,.62,0,0,0,{pah:.03});box(kapak,x,1.62,z,.76,.14,.76,0,0,0,{pah:.03});}
+  await nefes();
   // Kapı babaları, kemer demiri, ad levhası
   for(const s of [-1,1]){
     const z=kz+s*1.2;
@@ -49,6 +51,7 @@ export function mezarlikKur({kit:k,isik,uniforms,tools,scene,mats,box,cyl,mesh,b
   box(mats.pasliDemir,maxX+.02,2.72,kz,.02,.3,1.24);
   const levha=mesh(new T.PlaneGeometry(1.2,.27),tabelaUret('MEZARLIK',{stil:'tabela'}),maxX+.033,2.72,kz);levha.rotation.y=pi/2;
 
+  await nefes();
   // İki kanatlı demir kapı; ikinci kanat birinciyi aynalar (anı sahnesi yalnız ilkini oynatır).
   const S=.62,hinge=new T.Group(),es=new T.Group();
   hinge.position.set(maxX,.03,kz-.905);es.position.set(maxX,.03,kz+.905);scene.add(hinge,es);
@@ -58,6 +61,7 @@ export function mezarlikKur({kit:k,isik,uniforms,tools,scene,mats,box,cyl,mesh,b
   }
   es.updateMatrix=function(){this.rotation.y=-hinge.rotation.y;T.Object3D.prototype.updateMatrix.call(this);};
 
+  await nefes();
   // --- Şahideler ---
   const dim=new Map();
   function sahide(tur){
@@ -103,12 +107,14 @@ export function mezarlikKur({kit:k,isik,uniforms,tools,scene,mats,box,cyl,mesh,b
     const o=k.alt(x,0,z,yon);o.block(0,0,.2,.42);
     if(ayak)o.block(boy,0,.16,.3);
   }
+  await nefes();
   // Taşı kendi dibinden yatırır: yüz +x'e (kabrin ayak ucuna) bakar.
   function egilt(a,egX,egZ){
     const o=a.dunya(0,0,0),b=a.dunya(1,0,0),don=Math.atan2(-(b.z-o.z),b.x-o.x),M=new T.Matrix4().makeRotationY(don+pi/2);
     M.multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(egX,0,egZ))).setPosition(o.x,-.06,o.z);
     return k.matris(M);
   }
+  await nefes();
   // Yonulmamış köy taşı: iki dik kayrak
   const kayrak=[1,2,3].map(i=>tasGeo(i*7+2,3));
   function koymezari(x,z,yon=0){
@@ -118,6 +124,7 @@ export function mezarlikKur({kit:k,isik,uniforms,tools,scene,mats,box,cyl,mesh,b
     a.block(0,0,.2,.36);
   }
 
+  await nefes();
   // Eski sıralar: aralar yürünür, taşlar elli yılda kendi yönüne yatmış
   const eski=[
     [-8.0,-12.7,'erkek',1.18,0,.05,-.04],[-10.9,-12.7,'kadin',1.02,1,-.07,.05],[-14.0,-12.8,'kadin',1.1,3,.04,.07],
@@ -129,6 +136,7 @@ export function mezarlikKur({kit:k,isik,uniforms,tools,scene,mats,box,cyl,mesh,b
   mezar(-14.4,-22.7,{tur:'kadin',h:1.0,devrik:true,ayak:false});
   for(const [x,z] of [[-16.9,-13.9],[-16.8,-19.4],[-6.6,-12.8],[-16.7,-15.6],[-6.9,-18.9],[-13.8,-24]])koymezari(x,z,(r()-.5)*.2);
 
+  await nefes();
   // --- 1936: Hacer, Zehra, Ali, Salih yan yana ---
   [1.2,1.08,.84,1.16].forEach((h,i)=>{
     const z=-17.02+i*.95;
@@ -141,6 +149,7 @@ export function mezarlikKur({kit:k,isik,uniforms,tools,scene,mats,box,cyl,mesh,b
     }
   });
 
+  await nefes();
   // Sıcak yer feneri ve taş altındaki not
   const lx=-10.1,lz=kz;
   cyl(iron,lx,.05,lz,.11,.12,.08,16);cyl(iron,lx,.34,lz,.03,.105,.1,16);
@@ -152,22 +161,26 @@ export function mezarlikKur({kit:k,isik,uniforms,tools,scene,mats,box,cyl,mesh,b
   const graveHalo=mesh(new T.SphereGeometry(.65,16,12),registerMat(hacimselIsikMateryali(0xff9a42,.075)),lx,.22,lz);graveHalo.renderOrder=5;
   const not=mesh(new T.PlaneGeometry(.21,.15),mats.kagit,-10.18,.05,-15.16);not.rotation.set(-pi/2,0,.42);
   tools.tas(kapak,-10.2,.075,-15.18,.075,.05,.06,1.2);
+  await nefes();
   // Taze ayak izleri: ıslak toprağa basılmış topuk ve burun
   for(let i=0;i<9;i++){
     const x=-9.5+i*.5,z=kz+.1*Math.sin(i*1.3)+(i%2?.12:-.12);
     for(const [d,u,w] of [[-.085,.055,.045],[.06,.085,.052]])k.batch(new T.CircleGeometry(1,14).scale(u,w,1),mats.komur,x+d,.007,z,-pi/2,0,.05);
   }
+  await nefes();
   // Kuru gövde, yosunlu kayalar, çalı
   k.model('dead_tree_trunk_02',-7.3,-.1,-23.7,.12,.42);k.block(-7.3,-23.7,1.8,.6);
   for(const [x,z,s,p] of [[-17.6,-24,.24,0],[-5.6,-23.7,.2,3],[-17.8,-12.2,.18,1],[-5.5,-12.1,.16,4]])k.model('rock_moss_set_01',x,-.05,z,r()*6,s,{parca:p});
   for(const [x,z] of [[-9.6,-24],[-17.7,-18.6],[-13.1,-14.2],[-6.2,-21.8]])k.model('shrub_04',x,-.03,z,r()*6,.7+r()*.3);
   for(let i=0;i<14;i++)k.model('fern_02',minX+.7+r()*12,-.02,(i%2?minZ+.55:maxZ-.5),r()*6,.8+r()*.4,{parca:i%4,renk:0x9d8d60,golge:false});
+  await nefes();
   // Taş merdivenli kapı eşiği
   box(kapak,maxX,.015,kz,.7,.07,1.86,0,0,0,{pah:.02});
   doga?.sarmasik(k,maxX+.3,.05,-21.2,pi/2,3.2,1.3,.8);doga?.sarmasik(k,maxX+.3,.05,-12.9,pi/2,1.6,1.2,.8);doga?.sarmasik(k,-9,.05,maxZ-.24,pi,3.6,1.25,.7);
 
   let doorOpen=false;
   const kapi=v=>{doorOpen=v;};
+  await nefes();
   return {
     door:hinge,
     setDoorOpen:v=>{kapi(Boolean(v));hinge.rotation.y=doorOpen?-pi*.55:0;},

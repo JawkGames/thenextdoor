@@ -590,6 +590,7 @@ button.defter-satir.secili{background:rgba(226,194,122,.35)}
 .ofis-menu.yukleniyor{position:fixed;z-index:10001;pointer-events:none;transition:opacity .48s ease .13s}
 .ofis-menu.yukleniyor :is(h1,button,small){visibility:hidden}
 .ofis-menu.acildi{opacity:0}
+.koy-perde{position:fixed;inset:0;z-index:10001;background:#030406;pointer-events:none;transition:opacity .8s ease}.koy-perde.acildi{opacity:0}
 .ofis-ilerleme{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);width:min(37vw,540px);height:6px;appearance:none;border:1px solid #bd965e99;background:#110d09;box-shadow:0 1px 6px #080301}
 .ofis-ilerleme::-webkit-progress-bar{background:#110d09}
 .ofis-ilerleme::-webkit-progress-value{background:linear-gradient(90deg,#965831,#ffdfa1);transition:width .13s}

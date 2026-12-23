@@ -115,8 +115,8 @@ T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(
 		#endif`);
 
 /** Köyün tepeden yükseklik haritası: kar ve kar taneleri neyin çatı altında kaldığını buradan bilir. Bir kez çekilir. */
-export function gokHaritasi(renderer,scene,gizle=[]){
-  const n=GOK.n,h=new T.WebGLRenderTarget(n,n,{type:T.HalfFloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+export async function gokHaritasi(renderer,scene,{gizle=[],goster=[],nefes=()=>{}}={}){
+  const n=GOK.n,h=new T.WebGLRenderTarget(n,n,{type:T.FloatType,minFilter:T.NearestFilter,magFilter:T.NearestFilter});
   const k=new T.OrthographicCamera(GOK.boy*-.5,GOK.boy*.5,GOK.boy*.5,GOK.boy*-.5,1,70);
   k.position.set(GOK.x0+GOK.boy/2,60,GOK.z0+GOK.boy/2);k.up.set(0,0,-1);k.lookAt(k.position.x,0,k.position.z);
   const m=new T.ShaderMaterial({side:T.DoubleSide,
@@ -125,19 +125,19 @@ export function gokHaritasi(renderer,scene,gizle=[]){
   const sakli=[],eski=renderer.getRenderTarget(),arka=scene.background,sis=scene.fog,golge=renderer.shadowMap.autoUpdate;
   const sakla=o=>{if(o.visible){o.visible=false;sakli.push(o);}};
   scene.traverse(o=>{if(!o.isMesh&&!o.isPoints&&!o.isLine&&!o.isSprite)return;const a=o.material;if(o.isPoints||o.isLine||o.isSprite||Array.isArray(a)||!a.isMeshStandardMaterial||a.transparent||a.alphaTest>0||!o.castShadow&&!o.receiveShadow)sakla(o);});
-  gizle.forEach(sakla);
+  gizle.forEach(sakla);const acilan=goster.filter(o=>!o.visible);for(const o of acilan)o.visible=true;
   scene.background=null;scene.fog=null;scene.overrideMaterial=m;renderer.shadowMap.autoUpdate=false;
   renderer.setRenderTarget(h);renderer.setClearColor(0,1);renderer.clear();renderer.render(scene,k);
-  const v=new Float32Array(n*n*4),gl=renderer.getContext(),d=gokDoku.image.data;
-  gl.readPixels(0,0,n,n,gl.RGBA,gl.FLOAT,v);
+  scene.overrideMaterial=null;scene.background=arka;scene.fog=sis;renderer.shadowMap.autoUpdate=golge;
+  renderer.setRenderTarget(eski);for(const o of sakli)o.visible=true;for(const o of acilan)o.visible=false;
+  const v=new Float32Array(n*n*4),d=gokDoku.image.data;
+  await renderer.readRenderTargetPixelsAsync(h,0,0,n,n,v);await nefes();
   let a=new Float32Array(n*n);for(let y=0;y<n;y++)for(let x=0;x<n;x++)a[y*n+x]=v[((n-1-y)*n+x)*4];
   // Telgraf teli ve ince dal karı tutmaz: iki karodan dar her şey silinir (önce en alçak, sonra en yüksek komşu)
-  const suz=(k,f)=>{for(const [dx,dy] of [[1,0],[0,n]]){const b=a.slice();for(let i=k*n+k;i<n*n-k*n-k;i++){let m=a[i];for(let j=-k;j<=k;j++)m=f(m,a[i+j*(dx||dy)]);b[i]=m;}a=b;}};
-  suz(3,Math.min);suz(3,Math.max);
+  const suz=async(k,f)=>{for(const adim of [1,n]){const b=a.slice();for(let i=k*n+k;i<n*n-k*n-k;i++){if((i&32767)===0)await nefes();let m=a[i];for(let j=-k;j<=k;j++)m=f(m,a[i+j*adim]);b[i]=m;}a=b;}};
+  await suz(3,Math.min);await suz(3,Math.max);
   for(let i=0;i<n*n;i++)d[i]=T.DataUtils.toHalfFloat(a[i]);
   gokDoku.needsUpdate=true;
-  scene.overrideMaterial=null;scene.background=arka;scene.fog=sis;renderer.shadowMap.autoUpdate=golge;
-  renderer.setRenderTarget(eski);for(const o of sakli)o.visible=true;
   h.dispose();m.dispose();
 }
 

@@ -226,6 +226,20 @@ export function synthesizeAdim(ctx,dest,t,yuzey,yavas,r,noiseBuf){
   }
 }
 
+/** Alkış: her kişi kendi hızında çırpar; vuruş, avucun rengine göre süzülmüş kısa bir patlamadır. */
+export function alkisDongusu(sr,r,{sure=4,kisi=26}={}){
+  const n=Math.round(sr*sure),b=new Float32Array(n);
+  for(let k=0;k<kisi;k++){
+    const ara=.20+.13*r(),guc=.25+.75*r()*r(),f=900+1500*r(),w=2*Math.PI*f/sr,q=.90+.05*r(),c=2*q*Math.cos(w),d=q*q,m=Math.round(sr*.05),adet=Math.round(sure/ara);
+    for(let j=0;j<adet;j++){
+      const o=Math.floor(((j+(r()-.5)*.16)*sure/adet+k*.037+sure)%sure*sr);let a1=0,a2=0;
+      for(let i=0;i<m;i++){const x=(r()*2-1)*Math.exp(-i/(sr*.0065)),y=x+c*a1-d*a2;a2=a1;a1=y;b[(o+i)%n]+=y*(1-q)*guc;}
+    }
+  }
+  let en=1e-6;for(const v of b)en=Math.max(en,Math.abs(v));for(let i=0;i<n;i++)b[i]*=.8/en;
+  return b;
+}
+
 export function ses3dKur({settingsKey='7d7k-ayar'}={}){
   const AC=globalThis.AudioContext??globalThis.webkitAudioContext;
   if(!AC){
@@ -396,7 +410,11 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     const motorOsc=[[27,.5],[54.4,.30],[81,.12]].map(([f,g])=>{const o=ctx.createOscillator(),k=ctx.createGain();o.type='sawtooth';o.frequency.value=f;k.gain.value=g;o.connect(k);k.connect(motorTit);o.start();return o;}),motorNoise=ctx.createBufferSource(),motorNg=ctx.createGain();motorNoise.buffer=bufs.brown;motorNoise.loop=true;motorNg.gain.value=.9;motorNoise.connect(motorNg);motorNg.connect(motorTit);motorNoise.start();motorLfo.start();
     motorTit.connect(motorLp);motorLp.connect(motorGain);motorGain.connect(dryBus);
 
-    amb={motorGain,motorOsc,padGain,rainHp,rainLp,rainGain,windBp,windGain,stoveGain,srcs:[rainSrc,windSrc,windLfo,stoveSrc,padLfo,motorNoise,motorLfo,...motorOsc,...padlar]};
+    // Kalabalık: yüzlerce ayrı el çırpışı ve uzaktan gelen uğultu; dört saniyelik döngü
+    const halkGain=ctx.createGain();halkGain.gain.value=.0001;halkGain.connect(dryBus);halkGain.connect(wetSend);
+    const halkSrc=ctx.createBufferSource();halkSrc.buffer=makeAudioBuffer(ctx,[alkisDongusu(sr,r),alkisDongusu(sr,r)]);halkSrc.loop=true;halkSrc.connect(halkGain);halkSrc.start();
+    const ugultu=ctx.createBufferSource(),ugBp=ctx.createBiquadFilter(),ugG=ctx.createGain();ugultu.buffer=bufs.brown;ugultu.loop=true;ugultu.playbackRate.value=1.7;ugBp.type='bandpass';ugBp.frequency.value=430;ugBp.Q.value=.8;ugG.gain.value=.9;ugultu.connect(ugBp);ugBp.connect(ugG);ugG.connect(halkGain);ugultu.start();
+    amb={halkGain,motorGain,motorOsc,padGain,rainHp,rainLp,rainGain,windBp,windGain,stoveGain,srcs:[halkSrc,ugultu,rainSrc,windSrc,windLfo,stoveSrc,padLfo,motorNoise,motorLfo,...motorOsc,...padlar]};
   }
 
   function etkinlestir(){
@@ -688,6 +706,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     film=0,
     tipi=0,
     motor=0,
+    halk=0,
     doorOpen=true,
     indoorFactor=0.5,
     dt=0.016
@@ -711,6 +730,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     amb.windGain.gain.setTargetAtTime(Math.max(0.0001,targetWind),now,0.35);
     amb.stoveGain.gain.setTargetAtTime(Math.max(0.0001,targetStove),now,0.30);
     amb.windBp.frequency.setTargetAtTime(gecmis?290+190*tipi:195,now,0.5);
+    amb.halkGain.gain.setTargetAtTime(Math.max(.0001,.30*halk),now,.5);
     amb.motorGain.gain.setTargetAtTime(Math.max(0.0001,.17*motor),now,.35);amb.motorOsc.forEach((o,i)=>o.frequency.setTargetAtTime([27,54.4,81][i]*(.62+.42*motor),now,.5));
     amb.padGain.gain.setTargetAtTime(Math.max(0.0001,.062*film),now,film?1.4:.7);
 

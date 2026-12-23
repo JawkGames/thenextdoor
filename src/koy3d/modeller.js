@@ -1,7 +1,7 @@
 import * as T from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {gltfYukle} from './yukleme/gltf.js';
+import {sirayla} from './yukleme/kademe.js';
 
 // Taranmış modeller (Poly Haven, CC0). Aynı model köyün her yerinde tek geometri ve tek dokuyu paylaşır;
 // yerleşimler bölge bölge örneklenir, görünmeyen bölge çizilmez.
@@ -23,9 +23,8 @@ function duz(g,M){
   return n.applyMatrix4(M);
 }
 
-export function modelAtolyesi({scene,manager,registerMat}){
+export function modelAtolyesi({scene,registerMat}){
   const istek=new Map(),tekil=[];
-  const yukleyici=new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
   const kayit=ad=>{
     if(!dosyalar['./model/'+ad+'.glb'])throw new Error('Eksik model: '+ad);
     if(!istek.has(ad))istek.set(ad,[]);
@@ -69,8 +68,11 @@ export function modelAtolyesi({scene,manager,registerMat}){
       return tek;
     };
   }
-  function kur(){
-    for(const [ad,liste] of istek)yukleyici.load(dosyalar['./model/'+ad+'.glb'],gltf=>{
+  /** Modelleri ikişer ikişer indirip yerleştirir; ilerle(0..1). */
+  async function kur(nefes,ilerle=()=>{}){
+    let biten=0;
+    await sirayla([...istek],2,async([ad,liste])=>{
+      const gltf=await gltfYukle(dosyalar['./model/'+ad+'.glb']);await nefes();
       const parcalar=hazirla(ad,gltf),grup=new Map();
       for(const k of liste){
         const anahtar=[k.parca,k.golge,Math.floor(k.x/HUCRE),Math.floor(k.z/HUCRE)].join();
@@ -79,6 +81,7 @@ export function modelAtolyesi({scene,manager,registerMat}){
       }
       const M=new T.Matrix4(),S=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(0,0,0,'YXZ'),renk=new T.Color();
       for(const uyeler of grup.values()){
+        await nefes();
         for(const {g,m,M:yerel} of parcalar(uyeler[0].parca)){
           const im=new T.InstancedMesh(g,m,uyeler.length);
           uyeler.forEach((k,i)=>{
@@ -99,6 +102,7 @@ export function modelAtolyesi({scene,manager,registerMat}){
         }
         t.parent.add(g);t.hazir(g);
       }
+      ilerle(++biten/istek.size);
     });
   }
   return {koy,tak,kur};

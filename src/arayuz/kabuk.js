@@ -1,7 +1,7 @@
 /* global __SURUM__ */
 import {ofisiCanlandir} from './ofisHava.js';
 import {hikayeSec} from './koy-hikayeleri.js';
-import {hikayeYukle} from '../koy3d/gecmis/hikayeler/liste.js';
+import {HIKAYELER,hikayeYukle} from '../koy3d/gecmis/hikayeler/liste.js';
 import {kaynaklariAc} from './kaynaklar.js';
 // Oyunun kabuğu: ortak canvas'ı, arayüz katmanını, üst çubuğu, ana menüyü, zorluk seçimini ve ayarları kurar;
 // oyunun kendisini oyun-akisi.js yürütür.
@@ -120,7 +120,32 @@ export function kabukKur(){
       el('span',{yazi:doldur(T.masa.supheli,{n:v.supheli})}));
   }
 
-  const oyun=oyunAkisiKur({kokEl,katman,yonetici,sahneKur,karart,ses,ortam,onaySor,ustYaz,
+  // --- 3D köy ---
+  /** perde: yükleme sürerken ekranda duran öğe; {ilerle,goster,kaldir}. secenek: koySahnesi'ne geçen ek ayarlar. */
+  async function koySahnesiAc(id,perde,secenek={}){
+    await sonrakiKare();await sonrakiKare();
+    const [{koySahnesi},hikaye]=await Promise.all([import('../koy3d/index.js'),hikayeYukle(id)]);
+    perde.ilerle(0);await sonrakiKare();
+    const sahne=koySahnesi({ses,ortam,cikis:menuEkrani,hikaye,gecis:{ilerle:perde.ilerle,goster:perde.goster,temizle:perde.kaldir},
+      hikayeler:()=>{menuEkrani();hikayeSec(kokEl,{ses,sec:(i,b)=>menudenKoye?.(i,b)});},...secenek});
+    katman.replaceChildren();
+    yonetici.gec('koy3d',sahne);
+  }
+  /**
+   * Dava kazanıldı: masadaki oyundan sonra köyün sevinci 3D oynar. Suçlunun hikâyesi yazılmışsa oradan "2 yıl sonra"ya geçilir,
+   * yazılmamışsa sahne bitince menüye dönülür. 3D açılamazsa olmazsa() çizim pencereyi gösterir.
+   */
+  async function koySevinci({mahkum,olenler,gun},olmazsa){
+    const bar=el('progress',{sinif:'ofis-ilerleme',ozellik:{max:100,value:2,'aria-label':'Sahne yükleniyor'}}),kutu=el('div',{sinif:'koy-perde'},bar);
+    const perde={ilerle:v=>{bar.value=Math.max(bar.value,4+94*v);},goster:()=>{kutu.classList.add('acildi');setTimeout(()=>kutu.remove(),900);},kaldir:()=>kutu.remove()};
+    document.body.append(kutu);
+    try{
+      const h=HIKAYELER.find(a=>!a.gizli&&a.mahkum===mahkum);
+      await koySahnesiAc((h??HIKAYELER[0]).id,perde,{mahkum,olenler,gun,...(h?{bastan:true}:{yalnizSevinc:true,sevincBitti:()=>karart(()=>menuEkrani())})});
+    }catch(e){console.error(e);kutu.remove();olmazsa();}
+  }
+
+  const oyun=oyunAkisiKur({koySevinci,kokEl,katman,yonetici,sahneKur,karart,ses,ortam,onaySor,ustYaz,
     defterDugme:$('defterDugme'),defterKok:$('defter'),koy,menuyeDon:yeni=>karart(()=>yeni?zorlukEkrani():menuEkrani())});
 
   async function oyunMenusu(){
@@ -154,18 +179,8 @@ export function kabukKur(){
       kutu.append(bar);
       document.body.append(kutu);
       try{
-        await sonrakiKare();await sonrakiKare();
-        const [{koySahnesi},hikaye]=await Promise.all([import('../koy3d/index.js'),hikayeYukle(id)]);
-        bar.value=12;
-        await sonrakiKare();
-        const gecis={
-          ilerle:oran=>{bar.value=Math.max(bar.value,12+82*oran);},
-          goster:()=>{bar.value=100;kutu.classList.add('acildi');setTimeout(()=>kutu.remove(),680);},
-          temizle:()=>kutu.remove()
-        };
-        const oyunSahnesi=koySahnesi({ses,ortam,cikis:menuEkrani,hikaye,bastan,gecis,hikayeler:()=>{menuEkrani();hikayeSec(kokEl,{ses,sec:(i,b)=>menudenKoye?.(i,b)});}});
-        katman.replaceChildren();
-        yonetici.gec('koy3d',oyunSahnesi);
+        bar.value=8;
+        await koySahnesiAc(id,{ilerle:v=>{bar.value=Math.max(bar.value,12+82*v);},goster:()=>{bar.value=100;kutu.classList.add('acildi');setTimeout(()=>kutu.remove(),680);},kaldir:()=>kutu.remove()},{bastan});
       }catch(e){
         kutu.inert=false;
         kutu.classList.remove('yukleniyor');

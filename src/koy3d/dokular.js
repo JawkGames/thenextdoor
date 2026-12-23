@@ -61,8 +61,8 @@ function normalVePuruzUret(canvas,{strength=2.2,roughBase=0.55,roughVar=0.18,inv
   return {normalCanvas:nC,roughCanvas:rC};
 }
 
-export function dokuKutuphanesi(loader,baslangicAniso=16,yarim=false){
-  const textures=new Set();
+export function dokuKutuphanesi(loader,baslangicAniso=16){
+  const textures=new Set(),dosyali=new Map();
   const materials=new Set();
   let currentAniso=baslangicAniso;
 
@@ -83,13 +83,10 @@ export function dokuKutuphanesi(loader,baslangicAniso=16,yarim=false){
   function tex(name,repeat=1,color=false){
     const url=files['./'+name+'.webp'];
     if(!url)throw new Error('Eksik doku: '+name);
-    // Düşük kalitede dokular yarı boyda yüklenir: ekran belleği dörtte bire iner
-    const t=loader.load(url,yarim?d=>{
-      const im=d.image;if(im.width<512)return;
-      const c=document.createElement('canvas');c.width=im.width>>1;c.height=im.height>>1;
-      c.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,c.width,c.height);d.image=c;d.needsUpdate=true;
-    }:undefined);
-    return registerTex(t,color,repeat);
+    // Aynı dosya aynı ayarla ikinci kez istenirse tek doku paylaşılır
+    const k=name+'|'+repeat+'|'+color;
+    if(!dosyali.has(k))dosyali.set(k,registerTex(loader.load(url),color,repeat));
+    return dosyali.get(k);
   }
 
   function canvasTex(canvas,isColor=false,repeat=1){
@@ -626,11 +623,15 @@ export function dokuKutuphanesi(loader,baslangicAniso=16,yarim=false){
     registerMat,
     tabelaUret,
     pbr:pbrFromCanvas,
-    anisotropyUygula(aniso){
+    /** Yüklü dokunun süzgeci yerinde değişir; resim yeniden gönderilmez. */
+    anisotropyUygula(aniso,renderer){
       currentAniso=aniso;
+      const gl=renderer.getContext(),ek=renderer.extensions.get('EXT_texture_filter_anisotropic'),n=Math.min(aniso,renderer.capabilities.getMaxAnisotropy());
       for(const t of textures){
+        if(t.anisotropy===aniso)continue;
         t.anisotropy=aniso;
-        t.needsUpdate=true;
+        const g=ek&&renderer.properties.has(t)?renderer.properties.get(t).__webglTexture:null;
+        if(g){renderer.state.bindTexture(gl.TEXTURE_2D,g);gl.texParameterf(gl.TEXTURE_2D,ek.TEXTURE_MAX_ANISOTROPY_EXT,n);}
       }
     },
     temizle(){
