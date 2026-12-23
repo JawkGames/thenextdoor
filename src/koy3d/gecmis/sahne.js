@@ -90,12 +90,13 @@ export const yanimda=(rol,{ileri=.25,yan=.28,yuk=1,sal=0})=>(t,s)=>{
 export function sahneKur({grup,kadro,atolye,golge}){
   const beden=new Map(),esya=new Map(),yerler=new Map();let etkin=null;
   const bedenAl=r=>{
-    if(!beden.has(r.ad)){
+    const k=r.model+'/'+r.ad;
+    if(!beden.has(k)){
       const b=kadro.kur(r.model,{olcek:r.olcek,ton:r.ton});grup.add(b.kok);b.kok.visible=false;
       for(const a of b.aglar){const g=golge.ekle(a);g.visible=false;}
-      beden.set(r.ad,b);
+      beden.set(k,b);
     }
-    return beden.get(r.ad);
+    return beden.get(k);
   };
   const s={
     kadro,atolye,grup,

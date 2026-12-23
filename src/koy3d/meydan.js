@@ -1,3 +1,4 @@
+import {yasam} from './donem.js';
 import * as T from 'three';
 import {duvarYuzu,kemerTaslari,sivri} from './kemer.js';
 import {zar} from './geometri.js';
@@ -24,7 +25,7 @@ export function meydanKur({kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,re
     e.box(m.kosetas,0,.12,0,.4,.3,.4,0,0,0,{pah:.03});e.box(m.kirisAhsap,0,1.5,0,.13,2.8,.13);
     e.box(m.kirisAhsap,.32,2.78,0,.86,.09,.09,0,0,0,{yatay:true});e.box(m.kirisAhsap,.22,2.5,0,.07,.62,.07,0,0,-.78);
     e.buk(m.koyuDemir,[[.62,2.74,0],[.62,2.66,0],[.62,2.6,0]],.01,3);e.model('wooden_lantern_01',.62,2.06,0,.3,1.05);
-    e.mesh(new T.SphereGeometry(.035,10,8),alevM,.62,2.22,0);
+    yasam.gorunur(e.mesh(new T.SphereGeometry(.035,10,8),alevM,.62,2.22,0));
     e.lamba(0xffa04c,guc,11,.62,2.25,0);
   };
   const alevM=registerMat(new T.MeshBasicMaterial({color:new T.Color(3.6,1.9,.6)}));
@@ -39,7 +40,7 @@ export function meydanKur({kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,re
   for(const s of [-1,1])cs.box(m.mermer,s*.85,1.05,.04,.24,1.2,.14,0,0,0,{pah:.02});
   cs.batch(new T.PlaneGeometry(1.3,.26),tabelaUret('HAYRAT  ·  1312',{stil:'mezar',genislik:900,yukseklik:180}),0,2.76,.012);
   for(const [x,w,d,z] of [[0,1.9,.14,1.02],[-.95,.14,.9,.58],[.95,.14,.9,.58]])cs.box(m.mermer,x,.3,z,w+.1,.62,d,0,0,0,{pah:.03});
-  cs.box(dis.kesme,0,.06,.6,2.0,.14,1.0);cs.mesh(new T.PlaneGeometry(1.8,.86).rotateX(-pi/2),m.su,0,.48,.58);
+  cs.box(dis.kesme,0,.06,.6,2.0,.14,1.0);cs.mesh(new T.PlaneGeometry(1.8,.86).rotateX(-pi/2),registerMat(Object.assign(m.su.clone(),{roughness:.22,clearcoat:.25,clearcoatRoughness:.3,defines:{...m.su.defines,GECMIS_KARSIZ:''}})),0,.48,.58); // akan su kar tutmaz
   cs.cyl(m.altin,0,1.02,.1,.026,.034,.2,14,pi/2);cs.torna(m.altin,0,1.02,.0,[[0,0],[.09,0],[.08,.012],[.05,.02],[0,.02]],20);cs.buk(m.altin,[[0,1.02,.19],[0,1.0,.25],[0,.95,.262]],.02,6);
   const suM=registerMat(new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uTime:uniforms.uTime},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -104,7 +105,7 @@ export function meydanKur({kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,re
     for(const [x,w,h,c] of [[-1.25,.62,.9,m.keten],[-.35,.7,1.1,m.keten],[.55,.5,.72,m.kumas],[1.25,.56,.8,m.keten]]){const g=new T.PlaneGeometry(w,h,10,10),p=g.attributes.position;for(let i=0;i<p.count;i++){const v=.5-p.getY(i)/h;p.setZ(i,.05*Math.sin(p.getX(i)*14+x*5)*v+.03*v);}g.computeVertexNormals();const o=e.mesh(g,c,x,2.0-h/2-.02+.05*Math.abs(x),0);o.castShadow=o.receiveShadow=true;const a=e.mesh(g.clone(),c,x,o.position.y,-.004);a.rotation.y=pi;}}
 
   // --- Baca dumanı: gürültüyle yükselen kartlar ---
-  const c=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=c.height=128;const q=c.getContext('2d',{willReadFrequently:true});
   for(let i=0;i<46;i++){const a=r()*6.28,d=r()*34,R=12+r()*20,g=q.createRadialGradient(64+Math.cos(a)*d,64+Math.sin(a)*d,0,64+Math.cos(a)*d,64+Math.sin(a)*d,R);g.addColorStop(0,'rgba(255,255,255,.13)');g.addColorStop(1,'rgba(255,255,255,0)');q.fillStyle=g;q.fillRect(0,0,128,128);}
   const duman=registerTex(new T.CanvasTexture(c)),dm=registerMat(new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uTime:uniforms.uTime,uMap:{value:duman}},
     vertexShader:`attribute vec4 aD;uniform float uTime;varying vec2 vUv;varying float vA;
@@ -120,7 +121,7 @@ export function meydanKur({kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,re
   if(yer.length){
     const n=11,g=new T.PlaneGeometry(1,1),a=[],o=new T.InstancedMesh(g,dm,yer.length*n),M=new T.Matrix4();
     yer.forEach((p,i)=>{for(let j=0;j<n;j++){o.setMatrixAt(i*n+j,M.makeTranslation(p.x,p.y,p.z));a.push(j/n+r()*.05,r()*6.28,r(),.85+.3*r());}});
-    g.setAttribute('aD',new T.InstancedBufferAttribute(new Float32Array(a),4));o.frustumCulled=false;o.renderOrder=5;scene.add(o);
+    g.setAttribute('aD',new T.InstancedBufferAttribute(new Float32Array(a),4));o.frustumCulled=false;o.renderOrder=5;scene.add(o);yasam.gorunur(o);
   }
 
   return {
@@ -128,8 +129,8 @@ export function meydanKur({kit:k,yeniKit,mats:m,uniforms,dis,doga,registerMat,re
     interactables:[
       {id:'meydan-cesme',pos:cs.dunya(0,1.0,.3),maxDist:2.7,minDot:.6,getLabel:()=>'E &ensp; Çeşmenin kitabesini oku',onUse:({ui,ses})=>{ses('su');ui.belgeAc('meydan-cesme');}},
       {id:'meydan-cinar',pos:new T.Vector3(-8.6,1.5,-13.2),maxDist:3.2,minDot:.74,getLabel:()=>'E &ensp; Çınarın gövdesine bak',onUse:({ui})=>ui.gozlemGoster('Kabuğa çivilenmiş yedi küçük teneke parçası. Altıncısının altı kazınmış, yedincisi yeni.')},
-      ...[[-10.3,9.8,'İçerideki perde kıpırdadı ama sürgülü kapıyı kimse açmadı.'],[13.8,16.7,'İçeriden boğuk bir öksürük geldi: “Gece kimseye kapı yok!”'],[23.2,-6.2,'Kapının arkasında biri nefesini tutuyor. Eşikte taze çamur var.'],[15.2,-22.6,'Kapı açılmadı. Pencereden bir mum söndürüldü.'],[-22.3,16.4,'“Müfettiş Bey, yarın gelin.” Ses titriyor, kapı açılmıyor.']]
-        .map(([x,z,s],i)=>({id:'ev-kapi-'+i,pos:new T.Vector3(x,1.2,z),maxDist:2.7,minDot:.65,getLabel:()=>'E &ensp; Kapıyı çal',onUse:({ses,ui})=>{ses('kapi-cal');ui.gozlemGoster(s);}}))
+      ...[[13.8,16.7,'Kapı ardına kadar açık. İçeride devrilmiş bir beşik var, sobanın külü çoktan ıslanmış.'],[23.2,-6.2,'Sofra kurulu kalmış. Tabaklarda yağmur suyu birikmiş.']]
+        .map(([x,z,s],i)=>({id:'ev-kapi-'+i,pos:new T.Vector3(x,1.2,z),maxDist:2.7,minDot:.65,getLabel:()=>'E &ensp; Boş eve bak',onUse:({ui})=>ui.gozlemGoster(s)}))
     ]
   };
 }

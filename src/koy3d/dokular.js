@@ -14,12 +14,12 @@ function hash2(x,y){
 function makeCanvas(w,h){
   const c=document.createElement('canvas');
   c.width=w;c.height=h;
-  return [c,c.getContext('2d')];
+  return [c,c.getContext('2d',{willReadFrequently:true})];
 }
 
 function normalVePuruzUret(canvas,{strength=2.2,roughBase=0.55,roughVar=0.18,invertHeight=false}={}){
   const w=canvas.width,h=canvas.height;
-  const ctx=canvas.getContext('2d');
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
   const src=ctx.getImageData(0,0,w,h).data;
   const lum=new Float32Array(w*h);
   for(let i=0;i<w*h;i++){
@@ -87,7 +87,7 @@ export function dokuKutuphanesi(loader,baslangicAniso=16,yarim=false){
     const t=loader.load(url,yarim?d=>{
       const im=d.image;if(im.width<512)return;
       const c=document.createElement('canvas');c.width=im.width>>1;c.height=im.height>>1;
-      c.getContext('2d').drawImage(im,0,0,c.width,c.height);d.image=c;d.needsUpdate=true;
+      c.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,c.width,c.height);d.image=c;d.needsUpdate=true;
     }:undefined);
     return registerTex(t,color,repeat);
   }
@@ -239,7 +239,7 @@ export function dokuKutuphanesi(loader,baslangicAniso=16,yarim=false){
     // Yazılı sayfa hazır olunca kâğıdın yüzüne geçer
     if(tur)evrakCiz(tur).then(sayfa=>{
       const t=document.createElement('canvas');t.width=768;t.height=1024;
-      const x=t.getContext('2d');x.drawImage(sayfa,0,0,768,1024);x.fillStyle='#6a4a2422';x.fillRect(0,0,768,1024);
+      const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(sayfa,0,0,768,1024);x.fillStyle='#6a4a2422';x.fillRect(0,0,768,1024);
       m.map.dispose();m.map.image=t;m.map.needsUpdate=true;m.color.setHex(0xcdc3b0);
     }).catch(()=>{});
     return m;

@@ -602,3 +602,10 @@ button.defter-satir.secili{background:rgba(226,194,122,.35)}
 .kaynaklar summary{cursor:pointer;padding:6px 0}
 .kaynaklar pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.45 monospace;margin:0 0 .6em}
 .kaynaklar .kaynak-liste{font-size:14px;line-height:1.6}
+.hikayeler{z-index:90}
+.perde.hikayeler .kagit{width:min(640px,100%)}
+.hikaye-satir{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin:0 0 14px}
+.hikaye-ad{display:grid;gap:5px;width:100%;min-height:64px;padding:14px 18px;text-align:left;background:#0000000f;border:1px solid #6b4d2c88;color:inherit;font:inherit;cursor:pointer}
+.hikaye-ad:hover,.hikaye-ad:focus-visible{background:#6b4d2c2e;border-color:#6b4d2c;outline:none}
+.hikaye-ad b{font-size:23px;font-weight:600}.hikaye-ad span{font-size:16px;line-height:1.4}.hikaye-ad small{font-size:14px;color:#7c241d}
+.hikaye-bastan{background:none;border:0;color:inherit;font:15px Georgia,serif;text-decoration:underline;text-underline-offset:3px;padding:6px 4px;cursor:pointer}

@@ -1,3 +1,4 @@
+import {yasam} from './donem.js';
 import * as T from 'three';
 
 // Demirci Bekir'in açık atölyesi. Ön yüz -z'ye, sokağa bakar. Körük basılınca ocak harlar.
@@ -66,7 +67,7 @@ export function demirciKur({kit:k,mats:m,registerMat,dis,ridge,doga,esya:E,tabel
   const N=90,p=new Float32Array(N*3),f=Array.from({length:N},()=>[r(),r()*6.28,.4+r()*.9]);
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));
   const kiv=new T.Points(g,registerMat(new T.PointsMaterial({size:.022,color:new T.Color(4,1.7,.4),transparent:true,depthWrite:false,blending:T.AdditiveBlending})));
-  kiv.frustumCulled=false;k.scene.add(kiv);
+  kiv.frustumCulled=false;k.scene.add(kiv);yasam.gorunur(kiv);
   let harla=0,bas=0;
   return {
     cekic,harlat:v=>{harla=Math.max(harla,v);},
@@ -81,7 +82,7 @@ export function demirciKur({kit:k,mats:m,registerMat,dis,ridge,doga,esya:E,tabel
       g.attributes.position.needsUpdate=true;
     },
     interactables:[
-      {id:'demirci-koruk',pos:new T.Vector3(-.9,1.1,1.5),maxDist:2.4,minDot:.6,getLabel:()=>'E &ensp; Körüğü bas',onUse:({ses})=>{bas=1;harla=Math.min(1,harla+.5);ses('koruk');}},
+      {id:'demirci-koruk',pos:new T.Vector3(-.9,1.1,1.5),maxDist:2.4,minDot:.6,getLabel:()=>'E &ensp; Körüğü bas',onUse:({ses,ui})=>{bas=1;harla=Math.min(1,harla+.5);ses('koruk');if(yasam.v<.5)ui.gozlemGoster('Körük hâlâ nefes alıyor. Ocaktan yalnız kül kalktı.');}},
       {id:'demirci-surgu',pos:new T.Vector3(-2.6,.95,1.75),maxDist:2.4,minDot:.68,getLabel:()=>'E &ensp; Tezgâhtaki sipariş defterine bak',onUse:({ui})=>ui.belgeAc('demirci-siparis')},
       {id:'demirci-ors',pos:new T.Vector3(.35,.95,-.55),maxDist:2.2,minDot:.74,getLabel:()=>'E &ensp; Örse vur',onUse:({ses})=>{ses('ors');harla=Math.min(1,harla+.12);}}
     ]

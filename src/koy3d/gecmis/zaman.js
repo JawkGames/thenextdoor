@@ -61,12 +61,14 @@ T.ShaderChunk.clearcoat_normal_fragment_begin=`
       diffuseColor.a*=gK*smoothstep(.2,.8,gAcik(vSisYer+vec3(0.,.06,0.)));
     #elif defined(GECMIS_LEKE)
       diffuseColor.a*=gK;
-    #elif defined(GECMIS_EV) || defined(GECMIS_YOK) || defined(GECMIS_KISI)
+    #elif defined(GECMIS_SIMDI)
+      if(gK>.5)discard; // 1945'in yıkıntısı geçmişin içinde yoktur
+    #elif defined(GECMIS_EV) || defined(GECMIS_ESKI) || defined(GECMIS_YOK) || defined(GECMIS_KISI)
       if(gK<.5&&uGec.w<1.5)discard; // w=2: 1943'ün kişisi, dalga aranmaz
     #elif !defined(GECMIS_YOK) && !defined(GECMIS_KISI)
       if(gK>.5&&uGecA.y>.5&&vSisYer.y>.012&&vSisYer.x>${s(EV.minX)}&&vSisYer.x<${s(EV.maxX)}&&vSisYer.z>${s(EV.minZ)}&&vSisYer.z<${s(EV.maxZ)})discard;
     #endif
-    #ifndef GECMIS_YOK
+    #if !defined(GECMIS_YOK) && !defined(GECMIS_SIMDI) && !defined(GECMIS_KARSIZ)
       if(gK>.0&&uGecA.x>0.){
         vec3 gN=inverseTransformDirection(normal,viewMatrix);
         vec2 gP=vSisYer.xz;float gn=gGur(gP*2.3+vSisYer.y*2.),gi=gGur(gP*11.),gt=gGur(gP*47.);

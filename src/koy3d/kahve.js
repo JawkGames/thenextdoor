@@ -1,3 +1,4 @@
+import {yasam} from './donem.js';
 import * as T from 'three';
 import {alev} from './ates.js';
 import {worldBoxGeo} from './geometri.js';
@@ -115,7 +116,7 @@ export function kahveKur({kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,
   const erim={...oda,erim:6};
   for(const [x,z] of [[-1.6,1.7],[1.2,-1.7],[-1.7,-2.0],[1.6,2.3]]){
     k.model('wooden_lantern_01',x,2.24,z,x,1);k.cyl(m.koyuDemir,x,2.9,z,.005,.005,.36,5);
-    const a=alev(k.scene,registerMat,m.akis,uniforms.uTime,x,2.29,z,.1,.17,.1);lambalar.push([k.lamba(0xffb066,9.5,7,x,2.36,z,erim),a]);
+    const a=alev(k.scene,registerMat,m.akis,uniforms.uTime,x,2.29,z,.1,.17,.1);yasam.gorunur(a);lambalar.push([k.lamba(0xffb066,9.5,7,x,2.36,z,erim),a]);
   }
   k.lamba(0xff8a42,4,4,1.55,.6,-.2,erim);k.lamba(0xffa050,4,4,2.4,1.5,1.7,erim);
 
@@ -148,7 +149,7 @@ export function kahveKur({kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,
       {id:'kahve-tavla',pos:new T.Vector3(.95,M+.05,-1.95),maxDist:2.3,minDot:.7,getLabel:()=>'E &ensp; Yarım kalmış tavlaya bak',onUse:({ui})=>ui.belgeAc('kahve-tavla')},
       {id:'kahve-ilan',pos:new T.Vector3(1.5,1.95,-Z+.2),maxDist:2.7,minDot:.72,getLabel:()=>'E &ensp; İlan tahtasını oku',onUse:({ui})=>ui.gozlemGoster('Tarla satışı, kayıp eşek, jandarma duyurusu. Köşede eski bir not: “Yanan yer için sorulmaya.”')},
       {id:'kahve-telefon',pos:new T.Vector3(-1.4,1.85,Z-.25),maxDist:2.2,minDot:.72,getLabel:()=>'E &ensp; Manyetolu telefonu kaldır',onUse:({ui,ses})=>{ses('dugme');ui.gozlemGoster('Hat ölü. Kablosu duvarın dibinden bıçakla kesilmiş, uçları hâlâ parlak.');}},
-      {id:'kahve-semaver',pos:new T.Vector3(X-.6,1.4,1.5),maxDist:2.4,minDot:.72,getLabel:()=>'E &ensp; Semavere dokun',onUse:({ui})=>ui.gozlemGoster('Semaver sıcak, bardaklardan ikisi dolu. Ocakta kimse yok.')}
+      {id:'kahve-semaver',pos:new T.Vector3(X-.6,1.4,1.5),maxDist:2.4,minDot:.72,getLabel:()=>'E &ensp; Semavere dokun',onUse:({ui})=>ui.gozlemGoster('Semaverin içi kireç tutmuş. Bardaklardan ikisinde çay kurumuş, dibi siyah.')}
     ]
   };
 }

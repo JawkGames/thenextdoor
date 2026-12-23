@@ -92,7 +92,7 @@ export function bulutlar(registerMat,uniforms,akis,N=1400){
 
 /** Yerde koyulaşan ıslaklık: gazyağı damlaları, dökülen birikinti. */
 export function lekeler(registerMat,registerTex,N=420){
-  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d',{willReadFrequently:true});
   for(let i=0;i<11;i++){const a=i*2.4,r=i?26*Math.sqrt(i/11):0,b=i?9+7*Math.sin(i*3.3)**2:34,g=x.createRadialGradient(64+r*Math.cos(a),64+r*Math.sin(a),0,64+r*Math.cos(a),64+r*Math.sin(a),b);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.7,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);}
   const m=registerMat(new T.MeshStandardMaterial({map:registerTex(new T.CanvasTexture(c),true),color:0x2a2217,roughness:.12,metalness:.0,envMapIntensity:1.6,transparent:true,opacity:.86,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
   m.defines={...m.defines,GECMIS_YOK:'',GECMIS_LEKE:''};
@@ -104,7 +104,7 @@ export function lekeler(registerMat,registerTex,N=420){
 
 /** Karda ayak izleri. Herkesin izi kalır; saat ilerledikçe köy, kimin nereye gittiğini yazar. */
 export function ayakIzleri(registerMat,registerTex,N=900){
-  const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d'),yk=new Float32Array(128*256);
+  const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d',{willReadFrequently:true}),yk=new Float32Array(128*256);
   // Kunduranın tabanı: burun, bel, ökçe. Yükseklik haritasından normal çıkar.
   const taban=(px,py)=>{
     const u=(px/128-.5)*2,v=py/256;const gen=v<.66?.30+.17*Math.sin(Math.min(1,v/.60)*pi)**.8:.30;const kay=.05*Math.sin(v*pi);
@@ -113,7 +113,7 @@ export function ayakIzleri(registerMat,registerTex,N=900){
   };
   const im=x.createImageData(128,256);
   for(let j=0;j<256;j++)for(let i=0;i<128;i++){const d=taban(i,j)+.03*Math.sin(i*.9)*Math.sin(j*.7)*.3;yk[j*128+i]=Math.min(1,Math.max(0,d/.13))**.8;}
-  const nm=document.createElement('canvas');nm.width=128;nm.height=256;const nx=nm.getContext('2d'),ni=nx.createImageData(128,256);
+  const nm=document.createElement('canvas');nm.width=128;nm.height=256;const nx=nm.getContext('2d',{willReadFrequently:true}),ni=nx.createImageData(128,256);
   for(let j=0;j<256;j++)for(let i=0;i<128;i++){
     const k=(j*128+i)*4,h=(a,b)=>yk[Math.min(255,Math.max(0,b))*128+Math.min(127,Math.max(0,a))],w=h(i,j);
     im.data[k]=im.data[k+1]=im.data[k+2]=255;im.data[k+3]=0;

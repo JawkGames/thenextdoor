@@ -38,7 +38,7 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,indoorBoxes,registerM
   // --- Yerde süzülen alçak gece sisi kartları (mezarlık ve meydan dahil) ---
   const mistCanvas=document.createElement('canvas');
   mistCanvas.width=mistCanvas.height=128;
-  const mctx=mistCanvas.getContext('2d');
+  const mctx=mistCanvas.getContext('2d',{willReadFrequently:true});
   const mGrad=mctx.createRadialGradient(64,64,4,64,64,64);
   mGrad.addColorStop(0,'rgba(128,162,192,0.55)');
   mGrad.addColorStop(0.5,'rgba(88,118,148,0.22)');

@@ -150,9 +150,10 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
   glassMesh.renderOrder=3;
 
   const flameGroup=alev(rig,registerMat,mats.akis,uniforms.uTime,0,-.249,0,.084,.095,.078);
+  const alevY=flameGroup.position.y,alevB=flameGroup.scale.clone();
   // Yumuşak iç sıcak hale (dikkat çekici ama alevi boğmayan)
   const c=document.createElement('canvas');c.width=c.height=128;
-  const ctx=c.getContext('2d'),gradient=ctx.createRadialGradient(64,64,0,64,64,64);
+  const ctx=c.getContext('2d',{willReadFrequently:true}),gradient=ctx.createRadialGradient(64,64,0,64,64,64);
   for(const [p,a] of [[0,0.92],[0.16,0.68],[0.42,0.22],[0.75,0.04],[1,0]]){
     gradient.addColorStop(p,`rgba(255,148,48,${a})`);
   }
@@ -195,7 +196,7 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
   // Sarkaç salınım fiziği durumu
   let swingZ=0,swingVelZ=0,swingX=0,swingVelX=0;
 
-  function update(t,dt,bob,step,yawDelta,on,aspect,indoorFactor=0.5,kaldir=1,isikPayi=kaldir){
+  function update(t,dt,bob,step,yawDelta,on,aspect,indoorFactor=0.5,kaldir=1,isikPayi=kaldir,buyuk=0){
     if(camera.aspect!==aspect){
       camera.aspect=aspect;
       camera.updateProjectionMatrix();
@@ -220,15 +221,16 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
     rig.rotation.x=T.MathUtils.clamp(swingX,-0.16,0.16);
     rig.rotation.y=-0.32;
 
+    // Fitil kısıkken alev küçüktür, açılınca camı doldurur; hiçbir zaman sönmez
     flameGroup.visible=glow.visible=on;
-
-    glowMat.opacity=0.146*flicker;
+    flameGroup.scale.copy(alevB).multiplyScalar(.62+.66*buyuk);flameGroup.position.y=alevY-.016*(1-buyuk);
+    glowMat.opacity=(.085+.26*buyuk)*flicker;glow.scale.set(.15+.13*buyuk,.18+.16*buyuk,1);
 
     // Fener kapalıyken ay ışığı elde hala seçilir; içeride sıcak, dışarıda soğuk ay kenar ışığı baskın
     rim.intensity=T.MathUtils.lerp(1.61,1.04,indoorFactor);
     hemi.intensity=T.MathUtils.lerp(0.54,0.4,indoorFactor);
-    fire.intensity=on?0.119*flicker:0;
-    sleeveBounce.intensity=on?0.063*flicker:0;
+    fire.intensity=on?(.075+.16*buyuk)*flicker:0;
+    sleeveBounce.intensity=on?(.04+.09*buyuk)*flicker:0;
     light.intensity=on?26*flicker*isikPayi:0;
   }
 

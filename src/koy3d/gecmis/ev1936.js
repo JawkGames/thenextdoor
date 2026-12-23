@@ -2,7 +2,7 @@ import * as T from 'three';
 import {kitKur} from '../kit.js';
 import {catiAtolyesi} from '../cati.js';
 import {pencere} from '../evler.js';
-import {duvarEskitmeUygula} from '../shaderler.js';
+import {donemMalzemesi} from '../donem.js';
 import {alev} from '../ates.js';
 import {zar} from '../geometri.js';
 import {zaman} from './zaman.js';
@@ -14,29 +14,18 @@ export const EV_YER={x:-16.4,z:-9.2,W:6,D:7,H:2.72,kapi:[-12.9,-9.2]};
 export function ev1936Kur({scene,lib,litMat,uniforms}){
   const grup=new T.Group(),{W,D,H}=EV_YER,r=zar(1936);scene.add(grup);grup.visible=false;
   // Köyün kendi malzemeleri; yalnız dalganın içinde görünür, yangında kararır.
-  const kopya=new Map(),yapi={value:zaman.ayar};
-  const isle=(m,dis)=>{
-    if(kopya.has(m))return kopya.get(m);
-    const y=lib.registerMat(m.clone());y.defines={...y.defines,GECMIS_EV:''};
-    if(dis)duvarEskitmeUygula(y,'dis',lib.mats.patinaMask);else y.onBeforeCompile=m.onBeforeCompile;
-    const once=y.onBeforeCompile,anahtar=m.customProgramCacheKey?.()??'';
-    y.onBeforeCompile=(s,rn)=>{
-      once?.call(y,s,rn);s.uniforms.uEvA=yapi;
-      s.fragmentShader='uniform vec4 uEvA;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-        if(uEvA.z>0.){
-          float en=gGur(vSisYer.xz*1.4+vSisYer.y*1.9),ei=gGur(vSisYer.zy*3.7+vSisYer.x*2.),eh=smoothstep(.4,3.4,vSisYer.y);
-          float is=clamp(uEvA.z*(.35+1.5*eh)-(1.-en)*.75,0.,1.);
-          diffuseColor.rgb*=1.-.86*is;
-          float ek=smoothstep(.62,.9,ei+.25*en)*is*smoothstep(.45,1.,uEvA.z);
-          totalEmissiveRadiance+=vec3(3.2,.62,.07)*ek*(.6+.4*gGur(vSisYer.xz*7.+vec2(uEvT*1.7,uEvT)));
-        }`);
-      s.uniforms.uEvT=uniforms.uTime;s.fragmentShader='uniform float uEvT;\n'+s.fragmentShader;
-    };
-    y.customProgramCacheKey=()=>anahtar+'ev36'+(dis?'d':'');
-    kopya.set(m,y);return y;
-  };
-  const dis=new Set(['tas','siva','kosetas','sariTas','yosunTas','tuglaSiva']);
-  const m=new Proxy(lib.mats,{get:(o,k)=>o[k]?.isMaterial&&o[k].isMeshStandardMaterial?isle(o[k],dis.has(k)):o[k]});
+  const yapi={value:zaman.ayar};
+  const m=donemMalzemesi(lib,'GECMIS_EV',{kanca:s=>{
+    s.uniforms.uEvA=yapi;s.uniforms.uEvT=uniforms.uTime;
+    s.fragmentShader='uniform vec4 uEvA;uniform float uEvT;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      if(uEvA.z>0.){
+        float en=gGur(vSisYer.xz*1.4+vSisYer.y*1.9),ei=gGur(vSisYer.zy*3.7+vSisYer.x*2.),eh=smoothstep(.4,3.4,vSisYer.y);
+        float is=clamp(uEvA.z*(.35+1.5*eh)-(1.-en)*.75,0.,1.);
+        diffuseColor.rgb*=1.-.86*is;
+        float ek=smoothstep(.62,.9,ei+.25*en)*is*smoothstep(.45,1.,uEvA.z);
+        totalEmissiveRadiance+=vec3(3.2,.62,.07)*ek*(.6+.4*gGur(vSisYer.xz*7.+vec2(uEvT*1.7,uEvT)));
+      }`);
+  }});
   const {kit,bitir}=kitKur({scene:grup,modeller:{koy(){},tak(){}},isikHavuz:{ekle:l=>l},duvarlar:[]});
   const k=kit(EV_YER.x,EV_YER.z,pi/2),cati=catiAtolyesi({mats:m}),lit=litMat;
 
@@ -97,7 +86,7 @@ export function ev1936Kur({scene,lib,litMat,uniforms}){
   const isik=new T.PointLight(0xff7a2e,0,26,1.55);isik.position.set(EV_YER.x+D/2+1.7,3.3,EV_YER.z);
   const icIsik=new T.PointLight(0xffa04e,0,9,1.6);icIsik.position.set(EV_YER.x+1.2,1.5,EV_YER.z);
   // Dumanın içinde yayılan kızıllık: ev uzaktan da köyü aydınlatır
-  const hd=document.createElement('canvas');hd.width=hd.height=128;{const x=hd.getContext('2d'),q=x.createRadialGradient(64,72,2,64,64,64);for(const [u,a] of [[0,.62],[.18,.34],[.42,.13],[.72,.035],[1,0]])q.addColorStop(u,`rgba(255,120,44,${a})`);x.fillStyle=q;x.fillRect(0,0,128,128);}
+  const hd=document.createElement('canvas');hd.width=hd.height=128;{const x=hd.getContext('2d',{willReadFrequently:true}),q=x.createRadialGradient(64,72,2,64,64,64);for(const [u,a] of [[0,.62],[.18,.34],[.42,.13],[.72,.035],[1,0]])q.addColorStop(u,`rgba(255,120,44,${a})`);x.fillStyle=q;x.fillRect(0,0,128,128);}
   const hale=new T.Sprite(lib.registerMat(new T.SpriteMaterial({map:lib.registerTex(new T.CanvasTexture(hd),true),blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false,opacity:0})));
   hale.scale.set(24,19,1);hale.position.set(EV_YER.x,4.6,EV_YER.z);hale.renderOrder=2;grup.add(hale);
   const cam=lib.registerMat(new T.MeshBasicMaterial({color:0xff8a2c,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}));

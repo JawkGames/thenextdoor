@@ -8,7 +8,7 @@ import {alev,korYuzeyi} from '../ates.js';
 const pi=Math.PI,V2=(a)=>a.map(p=>new T.Vector2(...p)),V3=a=>a.map(p=>new T.Vector3(...p));
 const model=import.meta.glob('../model/{cross_pein_hammer,brass_diya_lantern}.glb',{eager:true,query:'?url',import:'default'});
 
-function tuval(w,h,ciz){const c=document.createElement('canvas');c.width=w;c.height=h;ciz(c.getContext('2d'),w,h);return c;}
+function tuval(w,h,ciz){const c=document.createElement('canvas');c.width=w;c.height=h;ciz(c.getContext('2d',{willReadFrequently:true}),w,h);return c;}
 
 export function esyaAtolyesi(lib,{fener,saat}){
   const onbellek=new Map(),hazir=new Map();
@@ -154,6 +154,46 @@ export function esyaAtolyesi(lib,{fener,saat}){
       const g=grup();g.koy(worldBoxGeo(1.62,.105,.07,{tile:.8,pah:.008}),M('masaMese'));
       for(const x of [-.6,.6]){g.koy(worldBoxGeo(.055,.18,.02,{tile:.4,pah:.003}),M('koyuDemir'),x,0,-.052);g.koy(worldBoxGeo(.055,.02,.1,{tile:.4,pah:.003}),M('koyuDemir'),x,-.066,-.008);g.koy(worldBoxGeo(.055,.07,.016,{tile:.4,pah:.003}),M('koyuDemir'),x,-.038,.044);}
       return bitir(g);
+    },
+    tespih(){ // otuz üç kehribar tane, imame ve püskül; sıfır noktası halkanın tepesi
+      const g=grup(),t=M('pirinc',{color:0x9a4a16,metalness:.05,roughness:.22}),n=33,R=.043;
+      const b=new T.InstancedMesh(new T.SphereGeometry(.0048,12,9),t,n),X=new T.Matrix4();for(let i=0;i<n;i++){const a=(i+.5)/n*2*pi;b.setMatrixAt(i,X.makeTranslation(Math.sin(a)*R*.82,Math.cos(a)*R*1.25-R*1.25,.0016*Math.sin(i*2.1)));}b.castShadow=true;b.computeBoundingSphere();g.add(b);
+      g.koy(new T.LatheGeometry(V2([[0,-.014],[.0032,-.013],[.0042,-.004],[.003,.006],[.0046,.010],[0,.013]]),14),t,0,-R*2.5-.013,0);
+      for(let i=0;i<9;i++){const a=i*.7;g.boru([[0,-R*2.5-.026,0],[Math.cos(a)*.004,-R*2.5-.042,Math.sin(a)*.004],[Math.cos(a)*.007,-R*2.5-.060,Math.sin(a)*.007]],.0009,M('ip',{color:0x7c2a22}),6,4);}
+      return g;
+    },
+    tespihYerde(){ // karın üstüne serilmiş hâli
+      const g=grup(),t=M('pirinc',{color:0x9a4a16,metalness:.05,roughness:.22}),n=33,b=new T.InstancedMesh(new T.SphereGeometry(.0048,12,9),t,n),X=new T.Matrix4();
+      for(let i=0;i<n;i++){const a=i/n*2*pi,q=.040*(1+.22*Math.sin(a*2+.6)+.12*Math.sin(a*3));b.setMatrixAt(i,X.makeTranslation(Math.cos(a)*q,.0046,Math.sin(a)*q*.8));}b.castShadow=true;b.computeBoundingSphere();g.add(b);
+      g.koy(new T.CylinderGeometry(.003,.0042,.026,12),t,.066,.005,.004,0,0,pi/2);for(let i=0;i<9;i++)g.boru([[.079,.005,.004],[.092,.003,.004+(i-4)*.0016],[.110,.002,.004+(i-4)*.0036]],.0009,M('ip',{color:0x7c2a22}),6,4);
+      return g;
+    },
+    bakrac(){ // bakır su bakracı; sıfır noktası kulpun ortası
+      const g=grup(),m=M('pirinc',{color:0xb4603a,roughness:.46,metalness:.86}),Y=-.33;
+      g.koy(new T.LatheGeometry(V2([[0,0],[.088,0],[.104,.012],[.122,.09],[.118,.15],[.098,.19],[.108,.205],[.104,.207],[.092,.19],[.112,.15],[.115,.09],[.098,.018],[0,.010]]),36),m,0,Y,0);
+      g.koy(new T.TorusGeometry(.107,.004,8,36),m,0,Y+.206,0,pi/2);for(const k of [-1,1])g.koy(new T.TorusGeometry(.012,.0036,8,16),M('koyuDemir'),k*.106,Y+.19,0,0,pi/2);
+      g.boru([[-.106,Y+.20,0],[-.094,Y+.28,0],[-.05,-.006,0],[0,0,0],[.05,-.006,0],[.094,Y+.28,0],[.106,Y+.20,0]],.0042,M('koyuDemir'),34,8);
+      return bitir(g);
+    },
+    emir(){ // muhtarın mühürlü emri
+      const g=grup(),t=doku(tuval(384,512,(c,w,h)=>{
+        c.fillStyle='#d2c29c';c.fillRect(0,0,w,h);for(let i=0;i<900;i++){c.fillStyle=`rgba(80,58,30,${.03+.05*((i*31)%9)/9})`;c.fillRect((i*83)%w,(i*139)%h,3,2);}
+        c.fillStyle=c.strokeStyle='#241c33';c.textAlign='center';c.font='600 26px Georgia';c.fillText('SARIKUYU MUHTARLIĞI',w/2,66);c.textAlign='left';c.font='italic 25px Georgia';['Onbaşı Rıza’ya,','Köy kıyısındaki boş ev','bu gece yakılacaktır.','İçinde kimse yoktur.','22.I.1936'].forEach((s,i)=>c.fillText(s,40,136+i*46));
+        c.save();c.translate(262,410);c.rotate(-.2);c.globalAlpha=.78;c.strokeStyle=c.fillStyle='#8a1f1a';c.lineWidth=7;c.beginPath();c.arc(0,0,62,0,7);c.stroke();c.lineWidth=2;c.beginPath();c.arc(0,0,50,0,7);c.stroke();c.textAlign='center';c.font='700 24px Georgia';c.fillText('MUHTAR',0,-2);c.font='600 17px Georgia';c.fillText('D. YILDIZ',0,22);c.restore();}));
+      const geo=new T.PlaneGeometry(.15,.2,6,8),p=geo.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,.006*Math.sin(p.getX(i)*26)+.016*Math.abs(p.getY(i)*6)**1.4*.4);geo.computeVertexNormals();
+      g.koy(geo,M(new T.MeshStandardMaterial({map:t,roughness:.9,side:T.DoubleSide}),{emir36:1}),0,.02,0);return bitir(g);
+    },
+    muhur(){ // pirinç mühür
+      const g=grup();g.koy(new T.LatheGeometry(V2([[0,-.03],[.0135,-.03],[.0135,-.022],[.007,-.018],[.006,-.004],[.0115,.008],[.012,.018],[.006,.026],[0,.027]]),22),M('pirinc'));return bitir(g);
+    },
+    kupe(){ // ince altın küpe: halka ve sallanan damla
+      const g=grup(),a=M('altin');g.koy(new T.TorusGeometry(.0085,.0009,8,28),a,0,-.0085,0);g.koy(new T.SphereGeometry(.0032,12,10),a,0,-.0205,0);g.koy(new T.LatheGeometry(V2([[0,-.012],[.0044,-.009],[.0052,-.004],[.002,.003],[0,.004]]),14),a,0,-.0275,0);g.koy(new T.SphereGeometry(.0022,10,8),M('kirmiziRaptiye'),0,-.0315,.0046);return bitir(g);
+    },
+    eldiven(){ // çırağın deri eldiveni, avuç yukarı
+      const g=grup(),d=M('kemer',{color:0xe0a878});g.koy(worldBoxGeo(.085,.022,.10,{tile:.4,pah:.010}),d,0,.012,0);
+      for(let i=0;i<4;i++){const x=-.031+i*.0205,b=.058+(i===1||i===2?.012:i===3?-.006:0);g.boru([[x,.013,-.045],[x*1.08,.022,-.045-b*.55],[x*1.12,.016,-.045-b]],.0098,d,10,9);g.koy(new T.SphereGeometry(.0098,10,8),d,x*1.12,.016,-.045-b);}
+      g.boru([[.038,.012,.012],[.064,.018,-.010],[.072,.014,-.040]],.0112,d,10,9);g.koy(new T.SphereGeometry(.0112,10,8),d,.072,.014,-.040);
+      g.koy(new T.CylinderGeometry(.046,.052,.055,20,1,true),M('kemer',{color:0xc08a5e,side:T.DoubleSide}),0,.014,.072,pi/2).scale.set(1,1,.34);return bitir(g);
     },
     zar(){return zarYap(6);},
     zarBir(){return zarYap(1);},

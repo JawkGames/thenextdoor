@@ -166,7 +166,7 @@ export function yanikEvKur({kit:k,isik,tools,scene,mats,box,cyl,mesh,block,tabel
   // Hafif yüzen kül zerreleri (yumuşak dairesel nokta dokusu)
   const ashCanvas=document.createElement('canvas');
   ashCanvas.width=ashCanvas.height=32;
-  const ashCtx=ashCanvas.getContext('2d');
+  const ashCtx=ashCanvas.getContext('2d',{willReadFrequently:true});
   const ashGrad=ashCtx.createRadialGradient(16,16,0,16,16,16);
   ashGrad.addColorStop(0,'rgba(220,205,190,1)');
   ashGrad.addColorStop(0.45,'rgba(170,155,142,0.55)');

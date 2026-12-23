@@ -70,8 +70,8 @@ export function belgeUIOlustur(root,{ses,onModalChange,memory,delilCek}){
   journal.innerHTML=`
     <div class="defter-kagit" role="dialog" aria-modal="true">
       <div class="belge-ust">
-        <span class="belge-tur">SORUŞTURMA DEFTERİ</span>
-        <span class="belge-mekan">SARIKUYU · 1943</span>
+        <span class="belge-tur">DEFTERİM</span>
+        <span class="belge-mekan">SARIKUYU · 1945</span>
       </div>
       <section class="izDefter"></section>
       <div class="defter-harita" hidden></div>
@@ -105,7 +105,7 @@ export function belgeUIOlustur(root,{ses,onModalChange,memory,delilCek}){
   cerceveEl.addEventListener('pointerleave',()=>cerceveEl.classList.remove('yakin'));
   cerceveEl.addEventListener('click',e=>{if(e.pointerType!=='mouse')cerceveEl.classList.toggle('yakin');});
 
-  function kopya(k){const c=document.createElement('canvas');c.width=k.width;c.height=k.height;c.getContext('2d').drawImage(k,0,0);return c;}
+  function kopya(k){const c=document.createElement('canvas');c.width=k.width;c.height=k.height;c.getContext('2d',{willReadFrequently:true}).drawImage(k,0,0);return c;}
   async function delilGoster(doc){
     const sayfalar=(doc.evrak??[]).map(ad=>({tur:'evrak',al:()=>evrakCiz(ad)})),kare=fotograflar.get(doc.id);
     if(kare)sayfalar[doc.ilk==='foto'?'unshift':'push']({tur:'foto',al:()=>kare});
@@ -125,7 +125,7 @@ export function belgeUIOlustur(root,{ses,onModalChange,memory,delilCek}){
     if(resimler.length>1)resimler.forEach(({k,tur},i)=>{
       const b=document.createElement('button');b.type='button';b.className=tur;b.title=tur==='foto'?'Olay yeri fotoğrafı':'Belgenin aslı';
       const s=document.createElement('canvas');s.width=150;s.height=110;const o=Math.max(150/k.width,110/k.height);
-      s.getContext('2d').drawImage(k,75-k.width*o/2,tur==='foto'?55-k.height*o/2:0,k.width*o,k.height*o);
+      s.getContext('2d',{willReadFrequently:true}).drawImage(k,75-k.width*o/2,tur==='foto'?55-k.height*o/2:0,k.width*o,k.height*o);
       b.append(s);b.addEventListener('click',()=>{goster(i);ses('sayfa');});diziEl.append(b);
     });
     goster(0);
@@ -201,9 +201,9 @@ export function belgeUIOlustur(root,{ses,onModalChange,memory,delilCek}){
       ozet.className='dosya-ozeti';
       ozet.innerHTML=`
         <div class="do-ust">DOSYA ÖZETİ · 1936 YANGINI</div>
-        <h3>Sarıkuyu’nun Yedi Yıllık Sırrı Tamamlandı</h3>
+        <h3>Sarıkuyu’dan Kalanlar Tamamlandı</h3>
         <p>Bakkal Arif’in yangından iki gün önce dört teneke gazyağı sattığı veresiye kayıtları, demirci Bekir’in dışarıdan vurulmak üzere yaptığı asma kilit, İmam Abdullah’ın sela defterine düştüğü iki satır ve 1936 kapatılmış yangın dosyası aynı gerçeği gösteriyor: Muhacir Salih’in ailesini hedef alan gece baskını kaza değil, köy ileri gelenlerinin göz yumduğu müşterek bir kundaktı.</p>
-        <p>Kahvede yarım kalmış tavlanın, ısmarlanan yedi sürgünün ve kuyuya kazınmış yedi çentiğin sayısı aynı.  Hacer, Zehra, Ali ile Salih’in başucunda hâlâ tüten yer feneri, bu gece yedi kapıyı çalacak olan meçhul elin izini taşıyor.</p>
+        <p>Kahvede yarım kalmış tavlanın, ısmarlanan yedi sürgünün ve kuyuya kazınmış yedi çentiğin sayısı aynı.  Hacer, Zehra, Ali ile Salih’in mezarı ise tertemiz. Köy boşalalı iki kış oldu, biri buraya gelmeyi hiç bırakmamış.</p>
       `;
       journalList.appendChild(ozet);
     }

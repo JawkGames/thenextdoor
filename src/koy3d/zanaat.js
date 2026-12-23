@@ -53,7 +53,7 @@ export function masaDetay({tools,mats,box,cyl,mesh,registerMat,registerTex}){
   box(mats.ip,2.38,1.259,18.73,.38,.004,.01,0,.06);
   // Saat kadranı
   const c=document.createElement('canvas');c.width=c.height=512;
-  const ctx=c.getContext('2d');
+  const ctx=c.getContext('2d',{willReadFrequently:true});
   ctx.translate(256,256);ctx.fillStyle='#d3b881';ctx.beginPath();ctx.arc(0,0,255,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle=ctx.fillStyle='#291e14';ctx.textAlign='center';ctx.textBaseline='middle';
   for(let i=0;i<60;i++){

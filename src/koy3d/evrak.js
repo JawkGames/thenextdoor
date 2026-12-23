@@ -76,6 +76,12 @@ const SAYFA={
     for(let i=0;i<7;i++)k.ciz([[96+i*24,1262+k.r()*8],[101+i*24,1206-k.r()*10]],i?3:7,i?MUR:KAN);
     k.leke(610,900,64,'#5a1510');k.leke(220,1300,92);
   }],
+  mektup45:[mektupUrl,(c,k,W)=>{
+    k.yaz('Müfettiş Bey,',88,150,62);k.yaz('18.I.1945',W-92,146,38,{hiza:'right'});
+    ['İki yıl önce bir dosya kapattın.','Kapıları çalan bulundu, köy boşaldı,','sen evine döndün.','','Hapisteki benim yerime yatıyor.','Suçsuz değil. O köyde suçsuz yok.','Ama elini kana süren o değildi.','','Kutudaki fener o gecenin feneri.','Işığını büyüt, nerede durduysan','orada 1936’yı göreceksin.','Gel, kendi gözünle bak.','Sonra kararı sen ver.'].forEach((s,i)=>k.yaz(s,96,262+i*64,46,{en:W-180}));
+    k.yaz('o gece kapını çalan',W-90,1158,43,{hiza:'right'});k.ciz([[W-520,1180],[W-330,1174],[W-92,1183]],2.4);
+    k.leke(250,1290,92);k.leke(650,470,54,'#6b5a3a');
+  }],
   telgraf:[telgrafUrl,(c,k,W)=>{
     k.daktilo('T.C. POSTA TELGRAF',W/2,128,31,{hiza:'center',kalin:true});
     k.yaz('Merkezi: Vilayet',120,205,34,{renk:MOR});k.yaz('No 417 · Kelime 38 · 21.I.1943',W-120,205,34,{renk:MOR,hiza:'right'});
@@ -190,7 +196,7 @@ export function evrakCiz(ad){
     if(ad==='fotograf')ciz(c,kalem(c,1935),t.width,t.height);
     else{ // Mürekkep ayrı katmanda: silinen, taşan yer kâğıdı delmez
       const m=document.createElement('canvas');m.width=t.width;m.height=t.height;
-      const mc=m.getContext('2d');ciz(mc,kalem(mc,ad.length*97+ad.charCodeAt(0)),m.width,m.height);
+      const mc=m.getContext('2d',{willReadFrequently:true});ciz(mc,kalem(mc,ad.length*97+ad.charCodeAt(0)),m.width,m.height);
       c.globalCompositeOperation='source-atop';c.drawImage(m,0,0);
     }
     return t;

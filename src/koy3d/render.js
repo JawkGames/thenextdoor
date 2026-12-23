@@ -222,7 +222,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
     try{
       sayac=0;renderFrame(1.7);
       const k=renderer.domElement,o=w/h,sw=Math.min(k.width,k.height*o),sh=sw/o;
-      c.getContext('2d').drawImage(k,(k.width-sw)/2,(k.height-sh)/2,sw,sh,0,0,w,h);
+      c.getContext('2d',{willReadFrequently:true}).drawImage(k,(k.width-sw)/2,(k.height-sh)/2,sw,sh,0,0,w,h);
     }finally{
       camera.position.copy(foto.p);camera.quaternion.copy(foto.q);camera.fov=eski;camera.view=v;camera.updateProjectionMatrix();camera.updateMatrixWorld();
       lamp.scene.visible=el;

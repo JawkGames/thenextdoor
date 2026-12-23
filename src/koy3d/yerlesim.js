@@ -16,17 +16,17 @@ export const YER={
 const kutu=(yer,minX,maxX,minZ,maxZ)=>({minX:minX+YER[yer][0],maxX:maxX+YER[yer][0],minZ:minZ+YER[yer][1],maxZ:maxZ+YER[yer][1]});
 
 export const BOLGE=[
-  {id:'ofis',ad:'MÜFETTİŞLİK',alt:'Teftiş Odası · 1943',zemin:'ahsap',ic:true,...kutu('ofis',-3.1,3.1,14.9,22.1)},
-  {id:'bakkal',ad:'ARİF’İN BAKKALI',alt:'Tezgâh, raf ve veresiye',zemin:'ahsap',ic:true,...kutu('bakkal',4.2,10.4,4.6,10.6)},
-  {id:'kahve',ad:'ÇINARALTI KAHVESİ',alt:'Köy odası',zemin:'ahsap',ic:true,...kutu('kahve',-3.6,3.6,-4,4)},
-  {id:'cami',ad:'SARIKUYU CAMİSİ',alt:'Kandiller hâlâ yanıyor',zemin:'hali',ic:true,yuk:99,...kutu('cami',-5.6,5.6,-5.6,5.6)},
-  {id:'demirci',ad:'DEMİRCİ OCAĞI',alt:'Bekir’in atölyesi',zemin:'kul',catili:true,...kutu('demirci',-3.4,3.4,-2.6,2.6)},
+  {id:'ofis',ad:'MÜFETTİŞLİK',alt:'Babamın eski odası',zemin:'ahsap',ic:true,...kutu('ofis',-3.1,3.1,14.9,22.1)},
+  {id:'bakkal',ad:'ARİF’İN BAKKALI',alt:'Raflar boş, kepenk düşmüş',zemin:'ahsap',ic:true,...kutu('bakkal',4.2,10.4,4.6,10.6)},
+  {id:'kahve',ad:'ÇINARALTI KAHVESİ',alt:'İki yıldır kimse oturmadı',zemin:'ahsap',ic:true,...kutu('kahve',-3.6,3.6,-4,4)},
+  {id:'cami',ad:'SARIKUYU CAMİSİ',alt:'Son cemaat iki yıl önce dağıldı',zemin:'hali',ic:true,yuk:99,...kutu('cami',-5.6,5.6,-5.6,5.6)},
+  {id:'demirci',ad:'DEMİRCİ OCAĞI',alt:'Ocak soğuk',zemin:'kul',catili:true,...kutu('demirci',-3.4,3.4,-2.6,2.6)},
   {id:'yanik',ad:'1936 YANIK EV',alt:'Kül Kalıntısı',zemin:'kul',...kutu('yanik',-11.4,-4.4,-9.2,-3.2)},
   {id:'mezarlik',ad:'SARIKUYU MEZARLIĞI',alt:'1936 Aile Kabirleri',zemin:'toprak',...kutu('mezarlik',-18.4,-4.8,-24.6,-11.6)},
   {id:'soncemaat',ad:'CAMİ AVLUSU',alt:'Son cemaat yeri',zemin:'tas',catili:true,yuk:6,...kutu('cami',-6,6,5.6,9.9)},
   {id:'avlu',ad:'CAMİ AVLUSU',alt:'Şadırvan',zemin:'tas',...kutu('cami',-10,10,5.6,16.8)}
 ];
-export const MEYDAN={id:'meydan',ad:'SARIKUYU MEYDANI',alt:'Yağmurlu Gece'};
+export const MEYDAN={id:'meydan',ad:'SARIKUYU MEYDANI',alt:'Terk edilmiş köy · 1945'};
 export const bolgeBul=(x,z)=>BOLGE.find(b=>x>=b.minX&&x<=b.maxX&&z>=b.minZ&&z<=b.maxZ)??MEYDAN;
 export const SINIR={minX:-35,maxX:35,minZ:-45.6,maxZ:25.4};
 

@@ -9,7 +9,7 @@ export function esyaKur({mats:m,registerMat,pbr}){
   const r=zar(1942);
   // Tane dokusu: bakliyat ve şeker aynı kabartmayı, farklı rengi kullanır
   const c=document.createElement('canvas');c.width=c.height=256;
-  const x=c.getContext('2d');x.fillStyle='#4a4a4a';x.fillRect(0,0,256,256);
+  const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#4a4a4a';x.fillRect(0,0,256,256);
   for(let i=0;i<1500;i++){
     const a=r()*256,b=r()*256,g=5+r()*3,t=150+r()*100;
     for(const ox of [-256,0,256])for(const oy of [-256,0,256]){

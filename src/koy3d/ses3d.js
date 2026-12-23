@@ -391,7 +391,12 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     const padlar=[[73.42,.5],[73.9,.4],[110,.34],[174.61,.16],[36.7,.6]].map(([f,g])=>{const o=ctx.createOscillator(),k=ctx.createGain();o.type='triangle';o.frequency.value=f;k.gain.value=g;o.connect(k);k.connect(padLp);o.start();return o;});
     const padLfo=ctx.createOscillator(),padDer=ctx.createGain();padLfo.frequency.value=.07;padDer.gain.value=120;padLfo.connect(padDer);padDer.connect(padLp.frequency);padLfo.start();
 
-    amb={padGain,rainHp,rainLp,rainGain,windBp,windGain,stoveGain,srcs:[rainSrc,windSrc,windLfo,stoveSrc,padLfo,...padlar]};
+    // Eski benzinli motor: üç alt ses, düzensiz teklemeyle titreyen kahverengi gürültü
+    const motorGain=ctx.createGain(),motorLp=ctx.createBiquadFilter(),motorTit=ctx.createGain(),motorLfo=ctx.createOscillator(),motorLfoG=ctx.createGain();motorGain.gain.value=.0001;motorLp.type='lowpass';motorLp.frequency.value=210;motorTit.gain.value=.75;motorLfo.type='triangle';motorLfo.frequency.value=13.3;motorLfoG.gain.value=.28;motorLfo.connect(motorLfoG);motorLfoG.connect(motorTit.gain);
+    const motorOsc=[[27,.5],[54.4,.30],[81,.12]].map(([f,g])=>{const o=ctx.createOscillator(),k=ctx.createGain();o.type='sawtooth';o.frequency.value=f;k.gain.value=g;o.connect(k);k.connect(motorTit);o.start();return o;}),motorNoise=ctx.createBufferSource(),motorNg=ctx.createGain();motorNoise.buffer=bufs.brown;motorNoise.loop=true;motorNg.gain.value=.9;motorNoise.connect(motorNg);motorNg.connect(motorTit);motorNoise.start();motorLfo.start();
+    motorTit.connect(motorLp);motorLp.connect(motorGain);motorGain.connect(dryBus);
+
+    amb={motorGain,motorOsc,padGain,rainHp,rainLp,rainGain,windBp,windGain,stoveGain,srcs:[rainSrc,windSrc,windLfo,stoveSrc,padLfo,motorNoise,motorLfo,...motorOsc,...padlar]};
   }
 
   function etkinlestir(){
@@ -682,6 +687,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     gecmis=false,
     film=0,
     tipi=0,
+    motor=0,
     doorOpen=true,
     indoorFactor=0.5,
     dt=0.016
@@ -689,8 +695,8 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     diag.surface=surface;
     const rainFactor=rainEnabled?1:0;
     const openLeak=doorOpen?1.0:0.25;
-    const targetRain=rainFactor*(inside?(0.065+0.075*(1-indoorFactor)*openLeak):0.18);
-    const targetRainLp=inside?(310+260*openLeak):1950;
+    const targetRain=motor>0&&inside?.15:rainFactor*(inside?(0.065+0.075*(1-indoorFactor)*openLeak):0.18);
+    const targetRainLp=motor>0&&inside?820:inside?(310+260*openLeak):1950;
     const targetWind=inside?(0.03*openLeak):gecmis?0.15+0.42*tipi:(inYanik||inMezarlik?0.18:0.11);
     const targetStove=inBakkal?.13:.29*fire;
 
@@ -705,6 +711,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     amb.windGain.gain.setTargetAtTime(Math.max(0.0001,targetWind),now,0.35);
     amb.stoveGain.gain.setTargetAtTime(Math.max(0.0001,targetStove),now,0.30);
     amb.windBp.frequency.setTargetAtTime(gecmis?290+190*tipi:195,now,0.5);
+    amb.motorGain.gain.setTargetAtTime(Math.max(0.0001,.17*motor),now,.35);amb.motorOsc.forEach((o,i)=>o.frequency.setTargetAtTime([27,54.4,81][i]*(.62+.42*motor),now,.5));
     amb.padGain.gain.setTargetAtTime(Math.max(0.0001,.062*film),now,film?1.4:.7);
 
     // Bakkal sobası köz çıtırtısı

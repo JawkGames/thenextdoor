@@ -1,3 +1,4 @@
+import {yasam} from './donem.js';
 import * as T from 'three';
 
 // İki bağımsız türbülans alanı. Bir kez hazırlanır, bütün fitiller aynı dokuyu okur.
@@ -158,8 +159,10 @@ export function gazYaginiYak(parent,lib){
 export function kandil(scene,mats,registerMat,uniforms,x,y,z,h){
   const chimney=new T.Mesh(new T.CylinderGeometry(h*.34,h*.38,h,16,1,true),mats.isliCam);
   chimney.position.set(x,y,z);chimney.renderOrder=3;scene.add(chimney);
+  let guc=1;
   const flame=alev(scene,registerMat,mats.akis,uniforms.uTime,x,y-h*.47,z,h*.78,h*.93,h*.78);
-  return v=>{flame.visible=v>.001;flame.material.uniforms.power.value=v;};
+  const uygula=()=>{const v=guc*yasam.v;flame.visible=v>.001;flame.material.uniforms.power.value=v;};yasam.ekle(uygula);
+  return v=>{guc=v;uygula();};
 }
 
 export function korYuzeyi(m,map,clock){

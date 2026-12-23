@@ -14,6 +14,19 @@ göster ("Bu kimin?"). Eşyanın sahibi katilin sıradaki kapısıdır; onu koru
 - **Defter:** bulunanlar ve olası sahipleri, günün ifadeleri, şüpheliler, temize çıkanlar, ölenler, telgraflar.
 - **Son:** hüküm kâğıdı, kayıpların sahneleri, yangının hikâyesi, pencere kalabalığı ve döküm.
 
+## Sarıkuyu 3D (menüde "3D Köy")
+
+"3D Köy" biten hikâyelerin listesini açar. İlk hikâye: **Muhtarın Karısı**. Masadaki dava kapanalı iki yıl olmuştur;
+hüküm giyen köylü hapistedir ama gerçek katilden bir mektup gelir.
+
+- **Akış:** kendi ofisimiz (mektup, kutu, fener) → yağmurda taksi → terk edilmiş köy → yedi film → yüzleşme → karar → iki sondan biri.
+- **F:** fenerin ışığı büyür (1936 açılır) ya da küçülür; hiç sönmez. **R:** hikâye kaldığı yerden, oyuncunun durduğu yerde açılır.
+  **T / Y / Boşluk:** geri, ileri, durdur. **C:** kameradan izle. **K:** bitince kararı yeniden ver.
+- **Gerçek katil** her hikâyede aynı kişidir (Selim) ve köy listesinde yoktur; masadaki suçlu hikâyeye göre değişir.
+- **Yeni hikâye:** `src/koy3d/gecmis/hikayeler/` içine `{halkalar, sonlar, karar}` dışa veren bir dosya ve `liste.js` içine bir satır.
+  Zaman çizelgesi `testler/hikaye.test.js` ile denetlenir. `kumandan.js` eski dokuz halkalı zincirdir, menüde gizlidir.
+- **Yoldaki konuşma:** `src/koy3d/giris/sohbet.js`; bütün hikâyelerde aynıdır, olayı etkilemez.
+
 ## Çalıştırma
 
 ```powershell

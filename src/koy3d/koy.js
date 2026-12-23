@@ -14,6 +14,8 @@ import {kahveKur} from './kahve.js';
 import {demirciKur} from './demirci.js';
 import {meydanKur} from './meydan.js';
 import {evKur} from './evler.js';
+import {yikintiKur,tahtaCak,moloz} from './yikinti.js';
+import {donemMalzemesi} from './donem.js';
 import {esyaKur} from './bakkalEsya.js';
 import {dogaKur} from './doga.js';
 import {catiAtolyesi} from './cati.js';
@@ -50,7 +52,11 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,pbr,registerMat,r
   duvarEskitmeUygula(mats.tuglaSiva,'ic',mats.patinaMask);
   const {kirisAhsap:disKiris,citAhsap:disCit,pencereAhsap:disPencere}=mats;
   const dark=mats.koyuDemir;
-  const litMat=registerMat(isikliPencereMateryali(uniforms));
+  const litMat=registerMat(isikliPencereMateryali(uniforms)),eskiLit=registerMat(isikliPencereMateryali(uniforms,true));
+  // İki zaman: eski yalnız geçmişin ışığında, simdi yalnız dışında görünür
+  const lib={mats,registerMat},eskiMal=donemMalzemesi(lib,'GECMIS_ESKI'),simdiMal=donemMalzemesi(lib,'GECMIS_SIMDI');
+  const eskiKoy=new T.Group(),yikik=new T.Group();eskiKoy.visible=false;scene.add(eskiKoy,yikik);
+  const bosModel={koy(){},tak(){}},eskiKit=kitKur({scene:eskiKoy,modeller:bosModel,isikHavuz:havuz,duvarlar:[]}),yikikKit=kitKur({scene:yikik,modeller:bosModel,isikHavuz:havuz,duvarlar:[]});
 
   // --- Ay yönü ve gökyüzü ---
   const moonDir=new V(-0.32,0.36,-0.87).normalize();
@@ -135,12 +141,29 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,pbr,registerMat,r
     if(tur&2)doga.sarmasik(k,w/2+.04,.1,0,pi/2,2.4,yuk*.8,.7);
     if(tur&4)doga.sarmasik(k,-w/2-.04,.1,.6,-pi/2,2.6,yuk*.9,.7);
   };
-  for(const {x,z,yon,o} of evler){
-    const k=kit(x,z,yon);
-    k.baca=p=>bacalar.push(p);
-    k.sarmasik=(tur,b)=>sarmasik(tur,b,k);
-    evKur(k,mats,{...o,r:rand,litMat,cati});
-    if(rand()<.8)k.lamba(0xff9a42,9,8,0,2.4,o.d/2+1.5);
+  // Üç ev ayakta ama boştur; ötekiler 1936'da sağlam, bugün yıkıktır.
+  const AYAKTA=new Set([2,5,7]),YUZ=Object.fromEntries(Object.entries(dis).map(([ad,mal])=>[mal.uuid,{tas:'tas',tugla:'tuglaSiva',siva:'siva',sariTas:'sariTas',yosunTas:'yosunTas',mavi:'maviSiva',sari:'sariSiva',kesme:'kesmeTas'}[ad]]));
+  evler.forEach(({x,z,yon,o},i)=>{
+    if(AYAKTA.has(i)){
+      const k=kit(x,z,yon);k.baca=p=>bacalar.push(p);k.sarmasik=(tur,b)=>sarmasik(tur,b,k);
+      evKur(k,mats,{...o,r:rand,litMat,cati});if(rand()<.8)k.lamba(0xff9a42,9,8,0,2.4,o.d/2+1.5);
+      moloz(yikikKit.kit(x,z,yon),simdiMal,o.w*.3,o.d/2+1.1,{en:1.2,n:16,tohum:i+1});
+      return;
+    }
+    const mal=(M,ad)=>M[YUZ[ad.uuid]],e=eskiKit.kit(x,z,yon),y=yikikKit.kit(x,z,yon);
+    e.baca=p=>bacalar.push(p);
+    evKur(e,eskiMal,{...o,tas:mal(eskiMal,o.tas),siva:mal(eskiMal,o.siva),r:rand,litMat:eskiLit,cati:catiAtolyesi({mats:eskiMal}),sarmasik:0});
+    if(rand()<.8)e.lamba(0xff9a42,9,8,0,2.4,o.d/2+1.5);
+    kit(x,z,yon).block(0,0,o.w+.3,o.d+.4);
+    yikintiKur(y,simdiMal,{w:o.w,d:o.d,tas:mal(simdiMal,o.tas),siva:mal(simdiMal,o.siva),tur:[1,0,1,2,0,2,2,1,1,0,2,0][i],tohum:i+3,cati:catiAtolyesi({mats:simdiMal})});
+    for(let j=0;j<3;j++)kit(x,z,yon).model(j%2?'weed_plant_02':'shrub_04',(rand()-.5)*o.w*.6,.1,(rand()-.5)*o.d*.6,rand()*6,.7+rand()*.5);
+  });
+  {
+    // Dükkân ve kamu yapıları ayakta kaldı: pencereler tahtalı, eşikler molozlu
+    const y=yikikKit.kit();
+    tahtaCak(y,simdiMal,[[-1.85,1.87,14.86,pi,1.42,1.46],[1.85,1.87,14.86,pi,1.42,1.46]],4);
+    moloz(y,simdiMal,-3.9,14.2,{en:1.1,n:22,tohum:4});moloz(y,simdiMal,8.4,4.3,{en:1.2,tohum:5});moloz(y,simdiMal,8.9,-13.6,{en:1.3,tohum:6});moloz(y,simdiMal,-23.6,3.2,{en:1.4,tohum:7});
+    moloz(y,simdiMal,-5.4,-16.6,{en:1.5,tohum:8});moloz(y,simdiMal,4.4,-2.9,{en:.9,n:16,tohum:9});
   }
 
   // Müfettişlik çıkışı ön sol sundurma direği ve eşik
@@ -331,7 +354,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,pbr,registerMat,r
   yapraklar({mesh,registerMat,registerTex});
   temaslar({mesh,registerMat,registerTex});
   doga.bitir();
-  kitBitir();
+  kitBitir();eskiKit.bitir();yikikKit.bitir();
   modeller.kur();
 
   function update(t,dt){
@@ -379,7 +402,7 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,pbr,registerMat,r
     door:officeCtrl.hinge,
     bakkalIsigi:bakkal.hatiraIsigi,
     kapilar:{ofis:[officeCtrl.hinge],bakkal:[bakkal.door],kahve:[kahve.door],cami:cami.kanatlar,yanik:[yanikEv.door],mezarlik:[mezarlik.door]},
-    demirci,litMat,moonDir,
+    demirci,litMat,moonDir,eskiKoy,yikik,
     officeCtrl,
     indoorBoxes,
     interactables,

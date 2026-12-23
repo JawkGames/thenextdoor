@@ -1,3 +1,4 @@
+import {yasam} from './donem.js';
 import * as T from 'three';
 import {kilimMateryali} from './dokuma.js';
 import {zar} from './geometri.js';
@@ -86,7 +87,7 @@ export function ofisEsya({kit:k,mats:m,pbr,tabelaUret,oda}){
     const x=.35,z=21.35;k.block(x,z,.62,.62);k.box(m.kosetas,x,.075,z,.95,.05,.85,0,0,0,{pah:.012});
     k.torna(m.koyuDemir,x,.09,z,[[0,.1],[.2,.1],[.25,.14],[.235,.2],[.225,.62],[.26,.66],[.26,.7],[.17,.74],[.08,.78],[0,.78]],26);
     for(let i=0;i<3;i++)k.box(m.koyuDemir,x+Math.cos(i*2.1+.5)*.19,.13,z+Math.sin(i*2.1+.5)*.19,.045,.14,.045);
-    k.box(m.kozMat,x,.42,z-.232,.17,.13,.03);for(let i=0;i<5;i++)k.cyl(m.koyuDemir,x-.07+i*.035,.42,z-.252,.006,.006,.15,6);
+    k.box(m.komur,x,.42,z-.232,.17,.13,.03);yasam.gorunur(k.mesh(new T.BoxGeometry(.172,.132,.034),m.kozMat,x,.42,z-.232));for(let i=0;i<5;i++)k.cyl(m.koyuDemir,x-.07+i*.035,.42,z-.252,.006,.006,.15,6);
     k.cyl(m.koyuDemir,x,1.62,z,.062,.062,1.62,18);k.cyl(m.koyuDemir,x,2.43,z+.22,.062,.062,.52,18,pi/2);for(const y of [1.2,2.0])k.halka(m.koyuDemir,x,y,z,.066,.008);k.batch(new T.SphereGeometry(.07,16,12),m.koyuDemir,x,2.43,z);k.batch(new T.TorusGeometry(.075,.014,8,24),m.koyuDemir,x,2.43,21.87);
     k.model('brass_pot_01',x,.875,z,.6,.55);k.model('wicker_basket_01',x+.62,.06,z+.05,.3,1.0);for(let i=0;i<6;i++)k.cyl(m.kabuk,x+.53+(i%3)*.09,.15+Math.floor(i/3)*.09,z+.05,.04,.045,.3,8,pi/2,.2);
   }
@@ -95,17 +96,17 @@ export function ofisEsya({kit:k,mats:m,pbr,tabelaUret,oda}){
   // --- Duvarlar: vilayet haritası, telefon, takvim ---
   k.box(m.masaMese,-2.86,2.0,19.75,.03,1.16,.86);const h=k.mesh(new T.PlaneGeometry(.78,1.08),m.harita,-2.84,2.0,19.75);h.rotation.y=pi/2;
   k.model('vintage_telephone_wall_clock',2.8,1.42,19.42,-pi/2,1,{renk:0x4a3d38});
-  k.box(m.kagit,-.0,1.86,21.868,.26,.34,.008);k.batch(new T.PlaneGeometry(.22,.3),tabelaUret('İKİNCİ KÂNUN\n22\n1943',{stil:'mezar',genislik:256,yukseklik:350}),0,1.86,21.862,0,pi);
+  k.box(m.kagit,-.0,1.86,21.868,.26,.34,.008);k.batch(new T.PlaneGeometry(.22,.3),tabelaUret('İKİNCİ KÂNUN\n23\n1936',{stil:'mezar',genislik:256,yukseklik:350}),0,1.86,21.862,0,pi);
 
   return {
     update(t){l.intensity=4.6*(1+.12*Math.sin(t*7.3)+.08*Math.sin(t*15.1));},
     interactables:[
       {id:'ofis-telefon',pos:new T.Vector3(2.78,1.66,19.42),maxDist:2.1,minDot:.76,getLabel:()=>'E &ensp; Telefonu kaldır',
-        onUse:({ses,ui})=>{ses('dugme');ui.gozlemGoster('Hat ölü. Santral cevap vermiyor; teli köyün girişinde biri kesmiş olmalı.');}},
+        onUse:({ses,ui})=>{ses('dugme');ui.gozlemGoster('Hat ölü. Teller iki kış önce koptu, kimse yenisini çekmedi.');}},
       {id:'ofis-kasa',pos:new T.Vector3(-2.26,.62,20.72),maxDist:2.0,minDot:.74,getLabel:()=>'E &ensp; Demir kasayı yokla',
-        onUse:({ses,ui})=>{ses('tahta');ui.gozlemGoster('Şifre çevrilmiş, kapak kilitli. İçinde yalnız tabancam ve babamdan kalan müfettiş mührü var.');}},
+        onUse:({ses,ui})=>{ses('tahta');ui.gozlemGoster('Kapağı açık bırakılmış, içi boş. Dipte babamın mühür mumundan bir damla kalmış.');}},
       {id:'ofis-yatak',pos:new T.Vector3(2.2,.7,20.7),maxDist:2.0,minDot:.74,getLabel:()=>'E &ensp; Karyolaya bak',
-        onUse:({ui})=>ui.gozlemGoster('Üç gecedir battaniye bozulmadı. Uyursam kapıyı kimin çaldığını duyamam.')}
+        onUse:({ui})=>ui.gozlemGoster('Babam geceleri burada yatardı. Eve gelince uyuyamadığını söylerdi.')}
     ]
   };
 }

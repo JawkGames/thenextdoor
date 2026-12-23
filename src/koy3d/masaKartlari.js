@@ -6,7 +6,7 @@ export function kartlariDiz({loader,registerTex,registerMat,mesh,box}){
   const adlar='kadir elif abdullah emine bekir fadime arif hatice kazim naciye'.split(' ');
   const c=document.createElement('canvas');
   c.width=1520;c.height=736;
-  const ctx=c.getContext('2d');
+  const ctx=c.getContext('2d',{willReadFrequently:true});
   const map=registerTex(new T.CanvasTexture(c),true);
   const resimler=[];
   const oku=new T.ImageLoader(loader.manager);

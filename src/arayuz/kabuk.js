@@ -1,6 +1,7 @@
 /* global __SURUM__ */
 import {ofisiCanlandir} from './ofisHava.js';
-import {sonDosya} from './koy-vakasi.js';
+import {hikayeSec} from './koy-hikayeleri.js';
+import {hikayeYukle} from '../koy3d/gecmis/hikayeler/liste.js';
 import {kaynaklariAc} from './kaynaklar.js';
 // Oyunun kabuğu: ortak canvas'ı, arayüz katmanını, üst çubuğu, ana menüyü, zorluk seçimini ve ayarları kurar;
 // oyunun kendisini oyun-akisi.js yürütür.
@@ -127,6 +128,7 @@ export function kabukKur(){
   }
 
   /* ---------- ana menü ---------- */
+  let menudenKoye=null;
   function menuEkrani(){
     oyun.ekranTemizle(); ustYaz(null);
     yonetici.gec('ofis-menu',{});
@@ -144,7 +146,8 @@ export function kabukKur(){
       if(kayit&&!await onaySor(T.menu.yeniSoru))return;
       karart(()=>zorlukEkrani());
     };
-    const koyeGir=async()=>{
+    const koyeGir=()=>hikayeSec(kokEl,{ses,sec:(id,bastan)=>koyuAc(id,bastan)});
+    const koyuAc=async(id,bastan)=>{
       const bar=el('progress',{sinif:'ofis-ilerleme',ozellik:{max:100,value:4,'aria-label':'Köy yükleniyor'}});
       kutu.inert=true;
       kutu.classList.add('yukleniyor');
@@ -152,25 +155,17 @@ export function kabukKur(){
       document.body.append(kutu);
       try{
         await sonrakiKare();await sonrakiKare();
-        const {koySahnesi}=await import('../koy3d/index.js');
+        const [{koySahnesi},hikaye]=await Promise.all([import('../koy3d/index.js'),hikayeYukle(id)]);
         bar.value=12;
         await sonrakiKare();
-        const koyAc=dosya=>{
-          const gecis=kutu.isConnected?{
-            kadraj:()=>sahne.getBoundingClientRect(),
-            ilerle:oran=>{bar.value=Math.max(bar.value,12+82*oran);},
-            goster:()=>{
-              bar.value=100;
-              kutu.classList.add('acildi');
-              setTimeout(()=>kutu.remove(),680);
-            },
-            temizle:()=>kutu.remove()
-          }:null;
-          const oyunSahnesi=koySahnesi({ses,ortam,cikis:menuEkrani,dosya,baskaVaka:koyAc,gecis});
-          katman.replaceChildren();
-          yonetici.gec('koy3d',oyunSahnesi);
+        const gecis={
+          ilerle:oran=>{bar.value=Math.max(bar.value,12+82*oran);},
+          goster:()=>{bar.value=100;kutu.classList.add('acildi');setTimeout(()=>kutu.remove(),680);},
+          temizle:()=>kutu.remove()
         };
-        koyAc(sonDosya());
+        const oyunSahnesi=koySahnesi({ses,ortam,cikis:menuEkrani,hikaye,bastan,gecis,hikayeler:()=>{menuEkrani();hikayeSec(kokEl,{ses,sec:(i,b)=>menudenKoye?.(i,b)});}});
+        katman.replaceChildren();
+        yonetici.gec('koy3d',oyunSahnesi);
       }catch(e){
         kutu.inert=false;
         kutu.classList.remove('yukleniyor');
@@ -182,6 +177,7 @@ export function kabukKur(){
         setTimeout(()=>hata.remove(),5000);
       }
     };
+    menudenKoye=koyuAc;
     const sahne=el('div',{sinif:'ofis-kadraj'},
       el('img',{sinif:'ofis-fon',ozellik:{src:gorselYolu('arayuz/mufettislik'),alt:'',draggable:'false'}}),
       kayit&&nesne('kitaplar',T.menu.devam,()=>oyun.devam(kayit),doldur(T.menu.devamBilgi,{gun:kayit.gun,zorluk:T.zorluk[kayit.zorluk]?.ad??''})),

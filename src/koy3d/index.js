@@ -2,6 +2,8 @@ import {kaynaklariAc} from '../arayuz/kaynaklar.js';
 import {saatSesi} from '../arayuz/ofisHava.js';
 import {parcaIzleri} from './eskime.js';
 import {hatiraKur} from './hatira.js';
+import {girisKur} from './giris/index.js';
+import {yasam} from './donem.js';
 import {tahtaTakibi} from './ahsap.js';
 import * as T from 'three';
 import {village} from './koy.js';
@@ -16,22 +18,24 @@ import {ses3dKur,yuzeyBul} from './ses3d.js';
 import {bolgeBul} from './yerlesim.js';
 import './koy.css';
 
-export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
+/** hikaye: hikayeYukle'nin döndürdüğü nesne. bastan: kayıt silinir, girişten başlanır. */
+export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,ortam=()=>{}}){
   let cfg=ayarlariOku();
+  yasam.sifirla();
 
   const root=document.createElement('section');
   root.className='gece3d';
   root.innerHTML=`
     <div class="nisan" aria-hidden="true"></div>
     <div class="kapi" hidden>E &ensp; Kapıyı aç</div>
-    <div class="rehber">W A S D&ensp; Yürü&ensp; ·&ensp; Fare&ensp; Bak&ensp; ·&ensp; Shift&ensp; Yavaş yürü&ensp; ·&ensp; E&ensp; Etkileşim&ensp; ·&ensp; J / Tab&ensp; Defter&ensp; ·&ensp; F&ensp; Gaz lambası&ensp; ·&ensp; Q&ensp; Geçmişe tut&ensp; ·&ensp; Esc&ensp; Duraklat / Grafik</div>
+    <div class="rehber">W A S D&ensp; Yürü&ensp; ·&ensp; Fare&ensp; Bak&ensp; ·&ensp; E&ensp; Etkileşim&ensp; ·&ensp; F&ensp; Işığı büyüt / küçült&ensp; ·&ensp; R&ensp; Hikâyeyi sürdür&ensp; ·&ensp; J&ensp; Defter</div>
     <div class="dur" hidden>
       <div class="dur-kart">
-        <small>SARIKUYU&ensp; /&ensp; 1943</small>
-        <h2>Gece yürüyüşü</h2>
+        <small>SARIKUYU&ensp; /&ensp; 1945</small>
+        <h2>${hikaye.ad}</h2>
         <div class="dur-eylemler">
           <button type="button" data-eylem="devam">Devam et</button>
-          <button type="button" data-eylem="vaka">Başka vaka</button>
+          <button type="button" data-eylem="vaka">Hikâyeler</button>
           <button type="button" data-eylem="menu">Ana menü</button>
           <button type="button" data-eylem="kaynaklar">Kaynaklar</button>
         </div>
@@ -84,11 +88,8 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
 
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(66,1,0.045,190);
-  // Referans 1 açılışı: sol önde masa & bankacı lambası, ortada kapı & yağmurlu pencereler, sağda pano & el feneri
-  camera.position.set(-1.92,1.92,19.39);
+  camera.position.set(0,1.64,12.6);
   camera.rotation.order='YXZ';
-  camera.rotation.y=-.365;
-  camera.rotation.x=-.301;
 
   const uniforms={
     uTime:{value:0},
@@ -101,7 +102,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
   };
 
   const manager=new T.LoadingManager();
-  let ilkKare=true,masada=true;
+  let ilkKare=true;
   if(gecis)manager.onProgress=(_,adet,toplam)=>gecis.ilerle(adet/toplam);
   const loader=new T.TextureLoader(manager);
   const dokuLib=dokuKutuphanesi(loader,cfg.anisotropy,cfg.kalite==='dusuk');
@@ -121,7 +122,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
   const listen=(target,type,fn)=>target.addEventListener(type,fn,{signal:events.signal});
 
   let inside=true,modalOpen=false,currentZone='ofis';
-  let active=true,ready=false,locked=false,on=true,t=0,last=0,distance=0,nextStep=0,motion=0,yawDeltaAccum=0;
+  let active=true,ready=false,locked=false,t=0,last=0,distance=0,nextStep=0,motion=0,yawDeltaAccum=0;
 
   const lamp=lantern({
     mats:dokuLib.mats,
@@ -162,11 +163,15 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
   const oyunSes=(tur,sec)=>ses3d.cal(tur,sec);
   const tahtayaBas=tahtaTakibi(oyunSes);
 
-  const memory=hatiraKur({dosya,scene,camera,root,world,keys,ses:oyunSes,lib:dokuLib,lamp,uniforms,pipeline});
+  const memory=hatiraKur({hikaye,bastan,scene,camera,root,world,keys,ses:oyunSes,lib:dokuLib,lamp,uniforms,pipeline});
   scene.traverse(o=>{
     if(o.isMesh&&o.material.userData?.wood)
       parcaIzleri(o.geometry,o.material,o.position.x,o.position.y,o.position.z,true);
   });
+  // Hiçbir iz bulunmadıysa hikâye ofisimizde, mektupla başlar; yarım kaldıysa doğrudan köyde
+  let giris=memory.bulunan===0?girisKur({scene,camera,root,world,lib:dokuLib,loader,lamp,uniforms,ses:oyunSes,memory,hikaye}):null;
+  if(giris){world.indoorBoxes.push({ic:true,yuk:4,minX:295,maxX:305,minZ:-4,maxZ:4});giris.kutu={yuk:1.7,minX:0,maxX:0,minZ:0,maxZ:0};world.indoorBoxes.push(giris.kutu);memory.derlemede(v=>giris?.derle(v));}
+  memory.sondaCagir(()=>ui.gozlemGoster('Hikâye bitti. Köyde kalabilir, K ile kararı yeniden verebilirsin.'));
   // Müfettişin fotoğraf makinesi: bakılan delile flaşla yakından bir kare
   const fk=new T.Vector3(),fh=new T.Vector3(),fy=new T.Vector3();
   function delilCek({uzak=1.1,yuk=.18,kay=[0,0,0],fov=40,guc=11}={}){
@@ -219,28 +224,18 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
   function applyConfig(nextCfg){
     cfg=ayarlariYaz(nextCfg);
     pipeline.kaliteUygula(cfg);
-    atmos.setLampLightUpdate(on,cfg);
+    atmos.setLampLightUpdate(true,cfg);
     syncSettingsUI();
   }
 
   syncSettingsUI();
 
-  let yukseklik=1.92,kot=0;
+  let yukseklik=1.64,kot=0;
   function resize(){
     const w=window.innerWidth,h=window.innerHeight;
     pipeline.boyutlandir(w,h);
-    // Aynı odak uzaklığı ve optik merkez, geniş ekran ve tablette de korunur.
-    const rect=gecis?.kadraj();
-    if(rect?.height){
-      camera.fov=T.MathUtils.radToDeg(2*Math.atan(h/rect.height*Math.tan(T.MathUtils.degToRad(33))));
-      camera.setViewOffset(w,h,0,h/2-rect.top-rect.height/2,w,h);
-    }else{
-      camera.fov=66;
-      camera.clearViewOffset();
-    }
   }
 
-  const feneriYak=()=>{if(!on){on=true;atmos.setLampLightUpdate(on,cfg);}};
   function lock(){
     active=true;
     pause.hidden=true;
@@ -261,16 +256,17 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
     ready=true;
     loading.remove();
     world.moon.shadow.needsUpdate=true;
-    atmos.setLampLightUpdate(on,cfg);
+    atmos.setLampLightUpdate(true,cfg);
   };
 
+  let koyde=0;
   function stepSimulation(dt){
     t+=dt;
     uniforms.uTime.value=t;
 
     const p=camera.position,x=p.x,z=p.z;
-    const slow=keys.has('ShiftLeft')||keys.has('ShiftRight');
-    if(!modalOpen&&!memory.sinema){
+    const slow=keys.has('ShiftLeft')||keys.has('ShiftRight'),oturan=Boolean(giris?.aktif);
+    if(!modalOpen&&!memory.sinema&&!oturan){
       const down=k=>Number(keys.has(k));
       const keyYaw=(down('ArrowLeft')-down('ArrowRight'))*dt*1.8;
       camera.rotation.y+=keyYaw;
@@ -286,7 +282,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
     }
 
     const zone=bolgeBul(p.x,p.z),inOffice=zone.id==='ofis';
-    if(zone.id!==currentZone){
+    if(zone.id!==currentZone&&!oturan){
       currentZone=zone.id;
       ui.mekanGoster(zone.ad,zone.alt);
     }
@@ -307,32 +303,26 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
     motion=T.MathUtils.damp(motion,moved>0?1:0,8,dt);
     const step=Math.sin(distance*3.74)*motion,bob=Math.cos(distance*7.48)*motion;
     const bobAmp=slow?0.011:0.021;
-    if(moved>0)masada=false;
-    if(!masada){
+    if(!oturan){
       yukseklik=T.MathUtils.damp(yukseklik,inside?1.69:1.64,7,dt);
       kot=T.MathUtils.damp(kot,world.zeminY(p.x,p.z),11,dt);
       p.y=kot+yukseklik+bobAmp*bob+.004*Math.sin(t*2);
-      if(camera.view?.enabled){
-        const v=camera.view;
-        camera.fov=T.MathUtils.damp(camera.fov,66,5,dt);
-        v.offsetY=T.MathUtils.damp(v.offsetY,0,5,dt);
-        if(Math.abs(camera.fov-66)+Math.abs(v.offsetY)<.01){
-          camera.fov=66;
-          camera.clearViewOffset();
-        }else camera.updateProjectionMatrix();
-      }
     }
-    if(inOffice&&!ilkKare)saatSesi(performance.now(),.94/(1+.14*((p.x+2.72)**2+(p.z-16.26)**2)));
+    if(inOffice&&yasam.v>.5)saatSesi(performance.now(),.94/(1+.14*((p.x+2.72)**2+(p.z-16.26)**2)));
 
     world.sky.position.copy(p);
 
-    if(!modalOpen)memory.update(dt,t);
+    giris?.update(t,dt);
+    if(!modalOpen&&!oturan)memory.update(dt,t);
     const eye=p,room=memory.playing?world.indoorBoxes.some(b=>b.ic&&eye.x>=b.minX&&eye.x<=b.maxX&&eye.z>=b.minZ&&eye.z<=b.maxZ):inside;
     // 1936 gecesinde yağmur yok, kar var
-    const gecmis=memory.gecmis,indoorFactor=atmos.guncelle(t,dt,eye,room,inOffice?world.door.rotation.y:.9,gecmis?{...cfg,yagmur:false}:cfg,memory.sinema,memory.isikDairesi);
-    memory.hava();
+    const gecmis=memory.gecmis,kuru=gecmis||memory.icMekan||giris?.kapali;
+    if(giris?.arabada){const a=giris.taksi.araba.position;Object.assign(giris.kutu,{minX:a.x-1.05,maxX:a.x+.35,minZ:a.z-.9,maxZ:a.z+1.8});}
+    const indoorFactor=atmos.guncelle(t,dt,eye,room,inOffice?world.door.rotation.y:.9,kuru?{...cfg,yagmur:false}:cfg,memory.sinema||oturan,memory.isikDairesi);
+    memory.hava();giris?.hava(world.moon,world.hemi);
     ses3d.guncelle({
-      inside:room,
+      inside:room||oturan||memory.icMekan,
+      motor:giris?.motor??0,
       inBakkal:zone.id==='bakkal'||zone.id==='kahve',
       fire:memory.heat,
       inYanik:zone.id==='yanik'&&!gecmis,
@@ -349,20 +339,22 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
     const yawRate=yawDeltaAccum/Math.max(0.004,dt);
     yawDeltaAccum=0;
 
-    const acilis=T.MathUtils.smoothstep(t,.58,1.52),kaldir=acilis*memory.el;
-    lamp.update(t,dt,bob,step,yawRate*0.02,on,camera.aspect,indoorFactor,kaldir,acilis);
+    const kaldir=oturan?giris.el:memory.el,buyuk=oturan?giris.fener:memory.fener;
+    if(oturan)lamp.scene.visible=giris.el>.01;else if(!memory.sinema&&!memory.playing)lamp.scene.visible=true;
+    lamp.update(t,dt,bob,step,yawRate*0.02,true,camera.aspect,indoorFactor,kaldir,1,buyuk);
     lamp.light.position.set(0.28+0.06*step,-0.34,-0.38).applyQuaternion(camera.quaternion).add(p);
-    memory.illuminate();
+    memory.illuminate();giris?.isik();
+    if(giris&&!giris.aktif&&!giris.ugurla){world.indoorBoxes.splice(-2,2);giris=null;}
     world.havuz.guncelle(eye,dt);
     uniforms.uLampPos.value.copy(lamp.light.position);
 
-    if(modalOpen||memory.playing){
+    if(modalOpen||memory.playing||oturan){
       hint.hidden=true;
       reticle.classList.remove('aktif');
     }else{
       interact.guncelle();
     }
-    help.style.opacity=t<6?1:0;
+    if(!oturan)koyde+=dt;help.style.opacity=!oturan&&koyde>1&&koyde<11?1:0;root.classList.toggle('oturan',oturan);
   }
 
   function frame(ms){
@@ -393,7 +385,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
         locked=document.pointerLockElement===pipeline.canvas;
         if(was&&!locked&&!modalOpen)stop();
       });
-      listen(pipeline.canvas,'pointerdown',e=>{ses3d.etkinlestir();if(e.button===2&&locked&&active&&!modalOpen&&memory.press('KeyQ'))feneriYak();});
+      listen(pipeline.canvas,'pointerdown',e=>{ses3d.etkinlestir();if(e.button===2&&locked&&active&&!modalOpen)(giris?.aktif?giris:memory).press('KeyF');});
       listen(pipeline.canvas,'contextmenu',e=>e.preventDefault());
       listen(pipeline.canvas,'click',()=>{
         ses3d.etkinlestir();
@@ -404,8 +396,8 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
         lock();
       });
       const alternate=root.querySelector('[data-eylem="vaka"]');
-      alternate.hidden=!baskaVaka;
-      if(baskaVaka)listen(alternate,'click',()=>baskaVaka(memory.alternative()));
+      alternate.hidden=!hikayeler;
+      if(hikayeler)listen(alternate,'click',hikayeler);
       listen(exit,'click',cikis);
       listen(root.querySelector('[data-eylem="kaynaklar"]'),'click',()=>kaynaklariAc(root));
       listen(window,'blur',stop);
@@ -431,7 +423,8 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
           }
           return;
         }
-        if(active&&!e.repeat&&memory.press(e.code)){e.preventDefault();if(e.code==='KeyQ')feneriYak();return;}
+        if(active&&giris?.aktif){if(e.code!=='Escape'||giris.mektupta){if(!e.repeat)giris.press(e.code);if(e.code==='Tab'||e.code==='Space')e.preventDefault();return;}}
+        else if(active&&!e.repeat&&memory.press(e.code)){e.preventDefault();return;}
         if(memory.playing&&['Tab','KeyJ','KeyE','KeyF','Space'].includes(e.code)){e.preventDefault();return;}
         if(e.code==='Escape'){
           if(active)stop();
@@ -450,15 +443,11 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
         }
         keys.add(e.code);
         if(e.code==='KeyE'&&!e.repeat)interact.tetikle();
-        if(e.code==='KeyF'&&!e.repeat){
-          on=!on;if(!on)memory.indir();
-          oyunSes(on?'fener-ac':'fener-kapa');
-          atmos.setLampLightUpdate(on,cfg);
-        }
       });
       listen(window,'keyup',e=>keys.delete(e.code));
       listen(document,'mousemove',e=>{
         if(ilkKare||!active||modalOpen||(!locked&&!(e.buttons&1)))return;
+        if(giris?.aktif){giris.bakis(e.movementX,e.movementY);return;}
         if(memory.sinema){memory.bakis(e.movementX,e.movementY);return;}
         const dy=-e.movementX*0.0022;
         camera.rotation.y+=dy;
@@ -500,10 +489,7 @@ export function koySahnesi({cikis,dosya,baskaVaka,gecis,ortam=()=>{}}){
         setDrawer(v=true){
           world.officeCtrl.setDrawerOpen(v);
         },
-        setLantern(state=true){
-          on=Boolean(state);
-          atmos.setLampLightUpdate(on,cfg);
-        },
+        get giris(){return giris;},girisGec(){giris?.atla();},
         setQuality(ad){
           if(typeof ad==='string')applyConfig(presetUygula(ad));
           else applyConfig({...cfg,...ad});

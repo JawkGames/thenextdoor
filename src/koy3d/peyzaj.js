@@ -6,7 +6,7 @@ const [bx,bz]=YER.bakkal,[ax,az]=YER.yanik;
 // Temas kararmaları. Malzemeler, geometri ve gölge haritası sabit kalır.
 export function temaslar({mesh,registerMat,registerTex}){
   const c=document.createElement('canvas');c.width=c.height=128;
-  const ctx=c.getContext('2d'),grad=ctx.createRadialGradient(64,64,0,64,64,64);
+  const ctx=c.getContext('2d',{willReadFrequently:true}),grad=ctx.createRadialGradient(64,64,0,64,64,64);
   grad.addColorStop(0,'#170f0bef');grad.addColorStop(.48,'#110b08a8');grad.addColorStop(1,'#08050700');
   ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
   const mat=registerMat(new T.MeshBasicMaterial({map:registerTex(new T.CanvasTexture(c),true),transparent:true,depthWrite:false,opacity:.72}));
@@ -28,7 +28,7 @@ export function temaslar({mesh,registerMat,registerTex}){
 // Kenardaki kuru yapraklar. Omurga çizgisi boyunca katlanan geometri, üstünde ince damarlar.
 export function yapraklar({mesh,registerMat,registerTex}){
   const c=document.createElement('canvas');c.width=128;c.height=256;
-  const ctx=c.getContext('2d');
+  const ctx=c.getContext('2d',{willReadFrequently:true});
   let seed=101;
   const r=()=>(seed=seed*16807%2147483647)/2147483647;
   const g=ctx.createLinearGradient(0,0,128,0);

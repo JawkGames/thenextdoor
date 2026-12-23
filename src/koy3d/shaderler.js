@@ -1,3 +1,4 @@
+import {yasam} from './donem.js';
 import {zaman} from './gecmis/zaman.js';
 import * as T from 'three';
 
@@ -336,12 +337,14 @@ export function yagmurluCamMateryali(uniforms){
   });
 }
 
-export function isikliPencereMateryali(uniforms){
+export function isikliPencereMateryali(uniforms,eski=false){
   return new T.ShaderMaterial({
     uniforms:{
       uTime:uniforms.uTime,
+      uGecP:{value:zaman.dalga},uYasam:yasam.birim,
       uKarar:{value:zaman.pencere}
     },
+    defines:eski?{ESKI:''}:{},
     vertexShader:`
       varying vec2 vUv;
       varying vec3 vWPos;
@@ -353,7 +356,7 @@ export function isikliPencereMateryali(uniforms){
     `,
     fragmentShader:`
       uniform float uTime;
-      uniform vec4 uKarar;
+      uniform vec4 uKarar,uGecP;uniform float uYasam;
       varying vec2 vUv;
       varying vec3 vWPos;
       void main(){
@@ -377,6 +380,12 @@ export function isikliPencereMateryali(uniforms){
         float ev=fract(sin(dot(floor(vWPos.xz*.37),vec2(12.7,78.2)))*43758.5);
         col*=1.-.985*uKarar.y*smoothstep(0.,.7,uKarar.x-vWPos.z+6.-ev*5.);
         gl_FragColor = vec4(col, 1.0);
+        // Boş köyde cam karanlıktır; geçmişin ışığı değince içerisi yanar
+        float gi=uGecP.w>0.&&uGecP.w<1.5?1.-smoothstep(uGecP.z-.35,uGecP.z+.2,length(vWPos.xz-uGecP.xy)):0.;
+        #ifdef ESKI
+        if(gi<.5&&uGecP.w<1.5)discard;
+        #endif
+        gl_FragColor.rgb=mix(vec3(.006,.009,.013),gl_FragColor.rgb,max(gi,uYasam));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

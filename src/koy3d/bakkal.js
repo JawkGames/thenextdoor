@@ -1,3 +1,4 @@
+import {yasam} from './donem.js';
 import {kandil} from './ates.js';
 import {parcaIzleri} from './eskime.js';
 import * as T from 'three';
@@ -279,7 +280,7 @@ export function bakkalKur({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tab
     }
     const pulse=1+0.12*Math.sin(t*7.2)+0.08*Math.cos(t*13.1);
     stoveLight.intensity=3.4*pulse;
-    mats.kozMat.emissiveIntensity=2.2*pulse;
+    mats.kozMat.emissiveIntensity=2.2*pulse*yasam.v;
   }
 
   function freeDoor(x,z){
@@ -317,7 +318,7 @@ export function bakkalKur({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tab
       onUse:({ui})=>ui.belgeAc('bakkal-zula')
     },
     {
-      id:'bakkal-lamba',
+      id:'bakkal-lamba',enabled:()=>yasam.v>.5,
       pos:new T.Vector3(7.42,1.18,6.12),
       maxDist:2.5,
       minDot:0.72,
@@ -334,7 +335,7 @@ export function bakkalKur({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tab
       maxDist:2.4,
       minDot:0.68,
       getLabel:()=>'E &ensp; Döküm sobaya bak',
-      onUse:({ui})=>ui.gozlemGoster('Közler hâlâ kıpkırmızı. Birileri az önce köy odasında çay içip dağılmış.')
+      onUse:({ui})=>ui.gozlemGoster('Soba buz gibi. İçinde iki kışlık kül, üstünde kaynayıp kurumuş bir çaydanlık.')
     }
   ];
 

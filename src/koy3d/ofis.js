@@ -1,13 +1,10 @@
-import {kartlariDiz} from './masaKartlari.js';
+import {yasam} from './donem.js';
 import {parcaIzleri} from './eskime.js';
 import * as T from 'three';
-import a from '../../varliklar/gorsel/portre/abdullah.webp';
-import b from '../../varliklar/gorsel/portre/fadime.webp';
-import c from '../../varliklar/gorsel/portre/arif.webp';
 import {yagmurluCamMateryali,hacimselIsikMateryali} from './shaderler.js';
 import {worldBoxGeo} from './geometri.js';
 
-export function office({isik,scene,loader,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,registerTex}){
+export function office({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tabelaUret,registerMat,registerTex}){
   const plaster=mats.tuglaSiva;
   const floorWood=mats.zeminMese;
   const beamWood=mats.kirisAhsap;
@@ -178,9 +175,9 @@ export function office({isik,scene,loader,mats,uniforms,box,cyl,mesh,block,ridge
   box(walnut,dx,0.81,dz,2.22,0.05,0.98);
   block(dx,dz,2.30,1.06);
   box(lambri,dx,0.56,dz+0.40,1.24,0.56,0.08);
-  // Masa alt çerçevesinde SARIKUYU • 1943 pirinç levhası
+  // Masa alt çerçevesinde SARIKUYU • 1931 pirinç levhası
   box(walnut,dx,0.59,dz+0.46,1.26,0.34,0.04);
-  placeLabel('SARIKUYU  •  1943','pirinc',1.18,0.27,dx,0.59,dz+0.485);
+  placeLabel('SARIKUYU  •  1931','pirinc',1.18,0.27,dx,0.59,dz+0.485);
 
   // Masa çekmece dolapları (3+3 çekmeceli)
   for(const s of [-1,1]){
@@ -197,7 +194,6 @@ export function office({isik,scene,loader,mats,uniforms,box,cyl,mesh,block,ridge
   // Zümrüt yeşili deri sümen
   box(leather,dx+0.02,0.912,dz+0.08,1.22,0.014,0.70);
 
-  kartlariDiz({loader,registerTex,registerMat,mesh,box});
 
   // Solda deri ciltli 4 üst üste kitap (yuvarlatılmış sırt + sayfa bloğu + kapak)
   const bookMats=[mats.kitapBordo,mats.kitapKahve,mats.kitapYesil,mats.kitapLacivert];
@@ -293,7 +289,7 @@ export function office({isik,scene,loader,mats,uniforms,box,cyl,mesh,block,ridge
   // Ampul camı ortadan ısıtır: uçlara ve sırta doğru ışık söner
   const isi=document.createElement('canvas');isi.width=isi.height=128;
   {
-    const c=isi.getContext('2d'),g=c.createRadialGradient(64,64,4,64,64,72);
+    const c=isi.getContext('2d',{willReadFrequently:true}),g=c.createRadialGradient(64,64,4,64,64,72);
     c.fillStyle='#0b0b0b';c.fillRect(0,0,128,128);g.addColorStop(0,'#fff6d8');g.addColorStop(.3,'#a9a58a');g.addColorStop(.7,'#38362c');g.addColorStop(1,'#0b0b0b');
     c.fillStyle=g;c.fillRect(0,0,128,128);c.fillStyle='#0006';c.fillRect(0,0,128,5);c.fillRect(0,123,128,5);
   }
@@ -322,7 +318,7 @@ export function office({isik,scene,loader,mats,uniforms,box,cyl,mesh,block,ridge
   shade.castShadow=true;
 
   const bulbMat=registerMat(new T.MeshBasicMaterial({color:new T.Color(2.2,1.65,0.82)}));
-  const bulbMesh=mesh(new T.SphereGeometry(0.036,14,10),bulbMat,lampX,1.345,lampZ+0.10);
+  mesh(new T.SphereGeometry(0.036,14,10),bulbMat,lampX,1.345,lampZ+0.10);
 
   const deskSpot=new T.SpotLight(0xffbe62,3.85,5.5,0.96,0.72,1.65);
   deskSpot.position.set(lampX,1.34,lampZ+0.11);
@@ -377,41 +373,12 @@ export function office({isik,scene,loader,mats,uniforms,box,cyl,mesh,block,ridge
   box(walnut,2.80,2.05,17.88,0.12,1.56,2.68);
   box(cork,2.735,2.05,17.88,0.04,1.38,2.48);
 
-  const pinPts=[];
-  for(const [i,url] of [a,b,c].entries()){
-    const pz=17.16+i*0.72,py=2.16-(i%2)*0.30;
-    box(paper,2.705,py,pz,0.015,0.62,0.50);
-    const map=registerTex(loader.load(url),true);
-    const pMat=registerMat(new T.MeshStandardMaterial({
-      map,
-      color:0xbca27e,
-      roughness:0.86,
-      metalness:0.0,
-      transparent:true
-    }));
-    const photo=mesh(new T.PlaneGeometry(0.42,0.48),pMat,2.694,py+0.02,pz);
-    photo.rotation.y=-Math.PI/2;
-    mesh(new T.SphereGeometry(0.018,10,8),mats.kirmiziRaptiye,2.685,py+0.25,pz);
-    pinPts.push(new T.Vector3(2.685,py+0.25,pz));
-  }
-
-  // Panodaki ekstra el yazısı notlar ve raptiyeler
-  for(const [ny,nz,rx,mat] of [[2.38,17.54,0.12,mats.zabit],[1.78,16.84,-0.08,mats.mektup],[2.28,18.22,-0.15,mapPaper],[1.76,18.78,0.1,mats.hesap]]){
-    const slip=mesh(new T.PlaneGeometry(0.30,0.36),mat,2.702,ny,nz);
-    slip.rotation.y=-Math.PI/2;
-    slip.rotation.x=rx;
-    mesh(new T.SphereGeometry(0.015,8,8),brass,2.69,ny+0.14,nz);
-    pinPts.push(new T.Vector3(2.69,ny+0.14,nz));
-  }
-
-  // Raptiyeleri birbirine bağlayan ince kırmızı soruşturma ipi
-  for(let i=0;i<pinPts.length-1;i++){
-    const p1=pinPts[i],p2=pinPts[(i+1)%pinPts.length];
-    const mid=p1.clone().lerp(p2,0.5);
-    mid.y-=0.06;
-    const curve=new T.QuadraticBezierCurve3(p1,mid,p2);
-    const lineGeo=new T.TubeGeometry(curve,10,0.004,5);
-    mesh(lineGeo,mats.kirmiziRaptiye);
+  // Panodan sökülenlerden kalan: birkaç raptiye, köşesi kopmuş kâğıtlar ve köyün eski paftası
+  const pafta=mesh(new T.PlaneGeometry(.86,1.12),mapPaper,2.703,2.06,18.26);pafta.rotation.y=-Math.PI/2;
+  for(const [y,z] of [[2.58,17.88],[2.58,18.64],[1.55,17.88]])mesh(new T.SphereGeometry(.014,8,8),brass,2.692,y,z);
+  for(const [y,z,w,h,r] of [[2.52,17.10,.09,.06,.3],[2.10,17.30,.05,.07,-.4],[1.66,16.92,.10,.05,.2],[2.36,17.52,.06,.05,.7]]){
+    const k=mesh(new T.PlaneGeometry(w,h),paper,2.704,y,z);k.rotation.set(0,-Math.PI/2,0);k.rotateZ(r);
+    mesh(new T.SphereGeometry(.012,8,8),mats.kirmiziRaptiye,2.694,y+h*.2,z);
   }
 
   const bounce=new T.PointLight(0xffcb95,5.6,7);
@@ -419,24 +386,20 @@ export function office({isik,scene,loader,mats,uniforms,box,cyl,mesh,block,ridge
   isik(bounce);
   const doorLight=new T.PointLight(0xffad71,6.1,5);
   doorLight.position.set(.52,2.17,16.94);isik(doorLight);
-  let lampOn=true;
-  function toggleLamp(){
-    lampOn=!lampOn;
-    bounce.intensity=lampOn?5.6:0;
-    deskSpot.intensity=lampOn?3.85:0;
-    shadeFill.intensity=lampOn?1.35:0;
-    shadeMat.emissiveIntensity=lampOn?0.95:0;
-    bulbMat.color.setRGB(lampOn?2.2:0.18,lampOn?1.65:0.14,lampOn?0.82:0.08);
-    bulbMesh.visible=true;
-    return lampOn;
+  // Masa lambası köyün yaşadığı zamanda yanar; bugün gazı da ampulü de bitmiştir
+  let titre=1;
+  function lambaYaz(){
+    const g=yasam.v;bounce.intensity=5.6*g;deskSpot.intensity=3.85*g*titre;shadeFill.intensity=1.35*g;
+    shadeMat.emissiveIntensity=.95*g;bulbMat.color.setRGB(.05+2.15*g,.045+1.6*g,.04+.78*g);
   }
+  yasam.ekle(lambaYaz);
 
   let drawerOpen=false;
   function update(t,dt){
     const targetX=drawerOpen?-0.36:0;
     drawerGroup.position.x=T.MathUtils.damp(drawerGroup.position.x,targetX,9.5,dt);
-    pendulumGroup.rotation.x=Math.cos(performance.now()*.001*Math.PI)*.27;
-    if(lampOn)deskSpot.intensity=3.85+.045*Math.sin(t*3.1)+.03*Math.sin(t*5.2);
+    pendulumGroup.rotation.x=yasam.v>.5?Math.cos(performance.now()*.001*Math.PI)*.27:.02;
+    if(yasam.v>0){titre=1+.012*Math.sin(t*3.1)+.008*Math.sin(t*5.2);lambaYaz();}
   }
 
   const interactables=[
@@ -445,7 +408,7 @@ export function office({isik,scene,loader,mats,uniforms,box,cyl,mesh,block,ridge
       pos:new T.Vector3(-1.42,0.94,18.24),
       maxDist:2.65,
       minDot:0.70,
-      getLabel:()=>'E &ensp; Masadaki evrakları incele',
+      getLabel:()=>'E &ensp; Babamın masasına bak',
       onUse:({ui})=>ui.belgeAc('ofis-belgeler')
     },
     {
@@ -453,11 +416,8 @@ export function office({isik,scene,loader,mats,uniforms,box,cyl,mesh,block,ridge
       pos:new T.Vector3(lampX,1.32,lampZ+0.05),
       maxDist:2.55,
       minDot:0.75,
-      getLabel:()=>lampOn?'E &ensp; Masa lambasını kapat':'E &ensp; Masa lambasını aç',
-      onUse:({ses})=>{
-        toggleLamp();
-        ses('dugme');
-      }
+      getLabel:()=>'E &ensp; Masa lambasını dene',
+      onUse:({ses,ui})=>{ses('dugme');ui.gozlemGoster('Zinciri çektim. Tık. Köyün elektriği iki yıldır kesik.');}
     },
     {
       id:'ofis-saat',
@@ -465,14 +425,14 @@ export function office({isik,scene,loader,mats,uniforms,box,cyl,mesh,block,ridge
       maxDist:2.7,
       minDot:0.68,
       getLabel:()=>'E &ensp; Duvar saatine bak',
-      onUse:({ui})=>ui.gozlemGoster('Sarkacı usulca işliyor ama akrep ile yelkovan 02:15’e kurulu gibi — 1936 yangınının koptuğu saat.')
+      onUse:({ui})=>ui.gozlemGoster('Durmuş. 02.15. Babam bu saati yangından sonra bir daha kurmadı.')
     },
     {
       id:'ofis-pano',
       pos:new T.Vector3(2.68,2.02,17.88),
       maxDist:3.0,
       minDot:0.70,
-      getLabel:()=>'E &ensp; Delil panosunu incele',
+      getLabel:()=>'E &ensp; Panodaki paftaya bak',
       onUse:({ui})=>ui.belgeAc('ofis-pano')
     },
     {
@@ -507,9 +467,7 @@ export function office({isik,scene,loader,mats,uniforms,box,cyl,mesh,block,ridge
 
   return {
     hinge,
-    bankerPos:new T.Vector3(lampX,1.32,lampZ+0.05),
-    toggleLamp,
-    isLampOn:()=>lampOn,
+    spot:deskSpot,lambaYaz,
     setDrawerOpen:v=>{drawerOpen=Boolean(v);drawerGroup.position.x=drawerOpen?-0.36:0;},
     update,
     interactables

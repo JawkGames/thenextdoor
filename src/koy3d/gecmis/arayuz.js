@@ -46,7 +46,7 @@ export function arayuzKur(root,adet){
     /** Yanıktan kalan aile fotoğrafı: ilk istenişte köydeki evraktan çizilir. */
     foto(g){
       foto.hidden=g<=.003;if(foto.hidden)return;
-      if(!foto.firstChild){const c=document.createElement('canvas');foto.append(c);evrakCiz('fotograf').then(t=>{c.width=t.width;c.height=t.height;c.getContext('2d').drawImage(t,0,0);}).catch(()=>{});}
+      if(!foto.firstChild){const c=document.createElement('canvas');foto.append(c);evrakCiz('fotograf').then(t=>{c.width=t.width;c.height=t.height;c.getContext('2d',{willReadFrequently:true}).drawImage(t,0,0);}).catch(()=>{});}
       foto.style.opacity=Math.min(1,g).toFixed(3);foto.style.setProperty('--yak',Math.min(1,g).toFixed(3));
     },
     /** Kapanış: satırlar sırayla belirir. satir: [an, metin, sınıf] */

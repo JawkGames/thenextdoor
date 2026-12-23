@@ -1,3 +1,4 @@
+import {yasam} from './donem.js';
 import * as T from 'three';
 import {alev} from './ates.js';
 import {worldBoxGeo,zar} from './geometri.js';
@@ -33,7 +34,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
   ];
   const kemerNok=Array.from({length:33},(_,i)=>{const x=-A*Math.cos(i*pi/32);return [x,kemerY(x)];});
   const camIc=registerMat(yagmurluCamMateryali(uniforms));camIc.side=T.FrontSide;
-  const camDis=registerMat(new T.MeshBasicMaterial({color:new T.Color(1.5,.72,.24)}));
+  const camDis=registerMat(new T.MeshBasicMaterial());yasam.ekle(v=>camDis.color.setRGB(.012+1.488*v,.018+.702*v,.028+.212*v));
   const huzme=registerMat(hacimselIsikMateryali(0x8fb4e6,.05));
   const ayYon=uniforms.uMoonDir.value.clone().multiplyScalar(-1);
   for(const {ry,delik,ozel,ay} of duvarlar){
@@ -322,7 +323,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
   bardak.renderOrder=3;bardak.computeBoundingSphere();scene.add(bardak);
   const damla=new T.LatheGeometry([[0,0],[.007,.006],[.0105,.018],[.008,.034],[.003,.05],[0,.058]].map(p=>new T.Vector2(...p)),10);
   const alevMat=registerMat(new T.MeshBasicMaterial({color:new T.Color(4.2,2.3,.72)}));
-  const c=document.createElement('canvas');c.width=c.height=64;const cx=c.getContext('2d'),gr=cx.createRadialGradient(32,32,0,32,32,32);
+  const c=document.createElement('canvas');c.width=c.height=64;const cx=c.getContext('2d',{willReadFrequently:true}),gr=cx.createRadialGradient(32,32,0,32,32,32);
   for(const [t,a] of [[0,.85],[.12,.42],[.4,.1],[1,0]])gr.addColorStop(t,`rgba(255,176,86,${a})`);cx.fillStyle=gr;cx.fillRect(0,0,64,64);
   const hale=new T.Points(new T.BufferGeometry(),registerMat(new T.PointsMaterial({map:registerTex(new T.CanvasTexture(c),true),size:.42,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:.62,fog:false})));
   hale.renderOrder=6;scene.add(hale);
@@ -521,7 +522,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
   {
     const n=new T.InstancedMesh(damla.scale(1.5,1.55,1.5),alevMat,kandilYer.length);
     kandilYer.forEach(([x,y,z],i)=>n.setMatrixAt(i,M.makeTranslation(x,y-.05,z)));
-    n.computeBoundingSphere();scene.add(n);
+    n.computeBoundingSphere();scene.add(n);yasam.gorunur(n);yasam.gorunur(hale);
     hale.geometry.setAttribute('position',new T.Float32BufferAttribute(kandilYer.flatMap(([x,y,z])=>[x,y-.01,z]),3));
   }
 
@@ -541,7 +542,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
       if(bitisSesi&&fark<.02){bitisSesi();bitisSesi=null;}
       const n=1+.028*Math.sin(t*5.1)+.02*Math.sin(t*11.3);
       isik.forEach((l,i)=>{l.intensity=T.MathUtils.damp(l.intensity,guc[i]*(yanik||i===2?1:.05)*n,3,dt);});
-      for(const a of alevler)a.visible=true;
+      for(const a of alevler)a.visible=yasam.v>.5;
     },
     freeDoor:(x,z)=>!(Math.abs(menteseler[1].rotation.y)<1.1&&Math.abs(x)<1.1&&z>D-.78&&z<D-.02),
     interactables:[
@@ -550,7 +551,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
       {id:'cami-defter',pos:new T.Vector3(-4.2,Y0+1.4,-3.45),maxDist:2.5,minDot:.66,getLabel:()=>'E &ensp; Kürsüdeki sela defterini incele',onUse:({ui})=>ui.belgeAc('cami-defter')},
       {id:'cami-mihrap',pos:new T.Vector3(0,Y0+1.6,-A),maxDist:2.9,minDot:.74,getLabel:()=>'E &ensp; Mihraba bak',onUse:({ui})=>ui.gozlemGoster('Çinilerden yedisi sonradan değiştirilmiş. Arkalarındaki harç hâlâ is kokuyor.')},
       {id:'cami-minber',pos:new T.Vector3(3.1,Y0+1.5,-1.3),maxDist:2.4,minDot:.72,getLabel:()=>'E &ensp; Minberin kapağını yokla',onUse:({ui,ses})=>{ses('tahta');ui.gozlemGoster('Alt dolapta katlanmış bir battaniye ve kuru ekmek var. İmam burada birini saklamış.');}},
-      {id:'cami-kandil',pos:new T.Vector3(0,Y0+1.9,1.6),maxDist:2.2,minDot:.78,getLabel:()=>yanik?'E &ensp; Top kandili söndür':'E &ensp; Top kandili yak',onUse:({ses})=>{yanik=!yanik;alevMat.color.setRGB(...(yanik?[4.2,2.3,.72]:[.06,.04,.03]));hale.visible=yanik;ses('dugme');}},
+      {id:'cami-kandil',enabled:()=>yasam.v>.5,pos:new T.Vector3(0,Y0+1.9,1.6),maxDist:2.2,minDot:.78,getLabel:()=>yanik?'E &ensp; Top kandili söndür':'E &ensp; Top kandili yak',onUse:({ses})=>{yanik=!yanik;alevMat.color.setRGB(...(yanik?[4.2,2.3,.72]:[.06,.04,.03]));hale.visible=yanik;ses('dugme');}},
       {id:'cami-saat',pos:new T.Vector3(4.8,Y0+1.5,2.4),maxDist:2.2,minDot:.72,getLabel:()=>'E &ensp; Ayaklı saate bak',onUse:({ui})=>ui.gozlemGoster('Saat işliyor. Kapağının içine tebeşirle yazılmış: “Yatsıdan sonra kapı sürgülü. 22 I 1936.”')},
       {id:'cami-sadirvan',pos:new T.Vector3(4.3,TERAS+.9,12.4),maxDist:2.6,minDot:.62,getLabel:()=>'E &ensp; Şadırvanda ellerini yıka',onUse:({ui,ses})=>{ses('su');ui.gozlemGoster('Su buz gibi. Avucundan akan suda ince bir kül tortusu kalıyor.');}},
       {id:'cami-musalla',pos:new T.Vector3(-6.4,TERAS+.9,11.4),maxDist:2.5,minDot:.66,getLabel:()=>'E &ensp; Musalla taşına bak',onUse:({ui})=>ui.gozlemGoster('Taş yeni yıkanmış. Yedi kişilik cemaat yeri ipe dizili fındıkla işaretlenmiş.')}
