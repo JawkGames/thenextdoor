@@ -195,7 +195,7 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
   // Sarkaç salınım fiziği durumu
   let swingZ=0,swingVelZ=0,swingX=0,swingVelX=0;
 
-  function update(t,dt,bob,step,yawDelta,on,aspect,indoorFactor=0.5,kaldir=1){
+  function update(t,dt,bob,step,yawDelta,on,aspect,indoorFactor=0.5,kaldir=1,isikPayi=kaldir){
     if(camera.aspect!==aspect){
       camera.aspect=aspect;
       camera.updateProjectionMatrix();
@@ -213,7 +213,7 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
     swingVelX+=(kSpring*(targetX-swingX)-damp*swingVelX)*dt;
     swingX+=swingVelX*dt;
 
-    grip.position.set(Math.min(0.319,aspect*0.19)+step*0.014,0.018+bob*0.018+Math.sin(t*1.9)*0.004,-0.665);
+    grip.position.set(Math.min(0.319,aspect*0.19)+step*0.014,-0.012+bob*0.018+Math.sin(t*1.9)*0.004,-0.665);
     grip.position.y-=(1-kaldir)*.76;
     rig.position.copy(grip.position);
     rig.rotation.z=T.MathUtils.clamp(swingZ,-0.28,0.28);
@@ -229,8 +229,8 @@ export function lantern({mats,uniforms,lambaEnv,registerMat,registerTex}){
     hemi.intensity=T.MathUtils.lerp(0.54,0.4,indoorFactor);
     fire.intensity=on?0.119*flicker:0;
     sleeveBounce.intensity=on?0.063*flicker:0;
-    light.intensity=on?26*flicker*kaldir:0;
+    light.intensity=on?26*flicker*isikPayi:0;
   }
 
-  return {scene,camera,update,light};
+  return {scene,camera,update,light,govde:rig};
 }

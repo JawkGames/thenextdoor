@@ -262,11 +262,11 @@ export function bakkalKur({isik,scene,mats,uniforms,box,cyl,mesh,block,ridge,tab
   let shopLampOn=true;
 
   // Anıda kepenk karardığında mevcut oyun durumunu değiştirmeden yalnızca ışığı kıs.
-  function hatiraIsigi(t){
-    const level=t===null?1:1-.96*T.MathUtils.smoothstep(t,2.85,3.62);
+  function hatiraIsigi(guc){
+    const level=guc??1;
     porchLight.intensity=14*level;
     porchFlame(level);
-    const lit=t===null?Number(shopLampOn):level;
+    const lit=guc===null?Number(shopLampOn):level;
     shopLight.intensity=14*lit;
     shopFlame(lit);
   }

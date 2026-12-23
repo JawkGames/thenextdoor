@@ -53,6 +53,7 @@ class PahliKutu extends T.BufferGeometry{
     this.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
     this.setIndex(idx);
   }
+  clone(){return new T.BufferGeometry().copy(this);}
 }
 
 /**

@@ -75,6 +75,22 @@ const fragmentShader=`
         float temp=smoothstep(-.09,.41,heat+.04*hot.x);
         float smoke=smoothstep(.15,.65,h)*(.19+.27*eddy.y+.12*hot.x)*envelope*fuel;
         float mist=exp(-abs(heat)*7.)*.19*fuel*envelope;
+      #elif defined(ODUN)
+        // Tahtayı saran geniş, yırtık alev: mavi dip yok, tepesi kopup sönen diller.
+        vec2 q=vec2(p.x*1.7+p.z*.52,h*.74);
+        vec2 eddy=wind(q*.58+vec2(t*.083,-t*.39));
+        vec2 hot=wind(q*1.31+eddy*.31-vec2(t*.07,t*.83));
+        vec2 shred=wind(q*2.9+hot*.42-vec2(t*.05,t*1.27));
+        vec2 axis=p.xz+h*(.66*eddy+.34*hot)+(.12+.2*h)*shred;
+        float radius=length(axis*vec2(1.,1.12));
+        float column=.74+.62*eddy.x+.46*hot.y+.2*shred.x;
+        float taper=.30*(1.-.62*smoothstep(.0,1.,h/max(column,.2)));
+        float heat=taper-radius+(.26*hot.x+.20*shred.y)*(.35+h)-.34*smoothstep(column-.42,column+.12,h);
+        float density=smoothstep(-.05,.13,heat);
+        float temp=smoothstep(-.06,.24,heat)*(1.02-.66*h);
+        float smoke=smoothstep(.34,.9,h)*(.10+.34*eddy.y+.2*hot.x)*(1.-smoothstep(.2,.48,radius));
+        float mist=.10*exp(-radius*6.5)*(1.-smoothstep(.2,1.,h));
+        float vapor=0.,shell=0.;
       #else
         // Fitil üzerinde yükselen yakıt buharı. Yangınla aynı üç türbülans ölçeği.
         vec2 q=vec2(p.x*1.94+p.z*.39,h*.82);
@@ -120,10 +136,11 @@ const fragmentShader=`
     #include <colorspace_fragment>
   }`;
 
-export function alev(parent,registerMat,map,time,x,y,z,w,h,d,spill=false){
+/** spill: döşemeye dökülen gazın alevi. odun: yanan tahtanın geniş alevi. */
+export function alev(parent,registerMat,map,time,x,y,z,w,h,d,spill=false,odun=false){
   const power={value:1};
   const material=registerMat(new T.ShaderMaterial({
-    vertexShader,fragmentShader,defines:spill?{SPILL:1,STEPS:14}:{STEPS:13},
+    vertexShader,fragmentShader,defines:spill?{SPILL:1,STEPS:14}:odun?{ODUN:1,STEPS:16}:{STEPS:13},
     uniforms:{flow:{value:map},seconds:time,power,phase:{value:spill?0:Math.sin(x*47+z*64)*5}},
     transparent:true,depthWrite:false,premultipliedAlpha:true
   }));

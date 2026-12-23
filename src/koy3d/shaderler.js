@@ -1,3 +1,4 @@
+import {zaman} from './gecmis/zaman.js';
 import * as T from 'three';
 
 const NOISE_GLSL=`
@@ -338,7 +339,8 @@ export function yagmurluCamMateryali(uniforms){
 export function isikliPencereMateryali(uniforms){
   return new T.ShaderMaterial({
     uniforms:{
-      uTime:uniforms.uTime
+      uTime:uniforms.uTime,
+      uKarar:{value:zaman.pencere}
     },
     vertexShader:`
       varying vec2 vUv;
@@ -351,6 +353,7 @@ export function isikliPencereMateryali(uniforms){
     `,
     fragmentShader:`
       uniform float uTime;
+      uniform vec4 uKarar;
       varying vec2 vUv;
       varying vec3 vWPos;
       void main(){
@@ -370,6 +373,9 @@ export function isikliPencereMateryali(uniforms){
         vec3 outerCol = vec3(0.18, 0.07, 0.02);
         vec3 coreCol = vec3(1.55, 0.78, 0.26) * flicker;
         vec3 col = mix(outerCol, coreCol, pow(max(0.0001, radial), 1.35) * curtain);
+        // Salih kapı kapı koşarken geçtiği evlerin lambası bir bir söner
+        float ev=fract(sin(dot(floor(vWPos.xz*.37),vec2(12.7,78.2)))*43758.5);
+        col*=1.-.985*uKarar.y*smoothstep(0.,.7,uKarar.x-vWPos.z+6.-ev*5.);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

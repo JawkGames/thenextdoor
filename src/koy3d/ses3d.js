@@ -61,6 +61,8 @@ const ADIM_PROF={
     lpFloor:520,
     splashGain:0
   },
+  // Taze kar: tok darbe yok, sıkışan tanelerin gıcırtısı var
+  kar:{fBase:50,fDrop:30,subGain:0.15,thumpDur:0.12,gritGain:0.34,gritFreq:1750,gritQ:0.7,gritDur:0.19,resFreq:90,resQ:0.8,resGain:0.0,lpCeiling:5200,lpFloor:1500,splashGain:0},
   toprak:{
     fBase:56,
     fDrop:29,
@@ -209,6 +211,9 @@ export function synthesizeAdim(ctx,dest,t,yuzey,yavas,r,noiseBuf){
       // İnce çakıl/toprak tanesi çıtırtıları
       startNoise(t+0.042,0.055,1520,980,2.2,p.gritGain*0.28,0.005);
       startNoise(t+0.095,0.065,1340,780,2.0,p.gritGain*0.24,0.006);
+    }else if(surface==='kar'){
+      startNoise(t,p.gritDur,p.gritFreq,900,p.gritQ,p.gritGain,0.03);
+      for(let i=0;i<9;i++)startNoise(t+0.012+i*0.017+r()*0.009,0.026,2300+r()*1500,1500,2.6,p.gritGain*(0.62-0.04*i),0.003);
     }else if(surface==='kul'){
       // Kül ve kömürleşmiş enkaz ezilmesi + kuru çıtırtı
       startNoise(t,p.gritDur,p.gritFreq,680,p.gritQ,p.gritGain,0.016);
@@ -380,7 +385,13 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     stoveGain.connect(dryBus);
     stoveSrc.start();
 
-    amb={rainHp,rainLp,rainGain,windBp,windGain,stoveGain,srcs:[rainSrc,windSrc,windLfo,stoveSrc]};
+    // Geçmişin altında duran üç ses: re, la, fa. Yavaşça açılıp kapanır.
+    const padLp=ctx.createBiquadFilter();padLp.type='lowpass';padLp.frequency.value=330;padLp.Q.value=.6;
+    const padGain=ctx.createGain();padGain.gain.value=0.0001;padLp.connect(padGain);padGain.connect(dryBus);padGain.connect(wetSend);
+    const padlar=[[73.42,.5],[73.9,.4],[110,.34],[174.61,.16],[36.7,.6]].map(([f,g])=>{const o=ctx.createOscillator(),k=ctx.createGain();o.type='triangle';o.frequency.value=f;k.gain.value=g;o.connect(k);k.connect(padLp);o.start();return o;});
+    const padLfo=ctx.createOscillator(),padDer=ctx.createGain();padLfo.frequency.value=.07;padDer.gain.value=120;padLfo.connect(padDer);padDer.connect(padLp.frequency);padLfo.start();
+
+    amb={padGain,rainHp,rainLp,rainGain,windBp,windGain,stoveGain,srcs:[rainSrc,windSrc,windLfo,stoveSrc,padLfo,...padlar]};
   }
 
   function etkinlestir(){
@@ -395,6 +406,8 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     master.gain.setTargetAtTime(ayar.ses?ayar.duzey:0,ctx.currentTime,0.04);
   }
 
+  // Anıdaki ses bulunduğu yerden gelir: her çağrının kendi çıkışı, uzaklığı ve yönü
+  let cikis=null,cikisIslak=null;
   function spawnNoise(buf,t,dur,filterType,freqStart,freqEnd,q,gainPeak,wet=0.22,attack=0.01){
     const src=ctx.createBufferSource();
     src.buffer=buf;
@@ -412,12 +425,12 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     src.connect(flt);
     flt.connect(g);
-    g.connect(dryBus);
+    g.connect(cikis??dryBus);
     if(wet>0){
       const w=ctx.createGain();
       w.gain.value=wet;
       g.connect(w);
-      w.connect(wetSend);
+      w.connect(cikisIslak??wetSend);
     }
     src.start(t,r()*Math.max(0,buf.duration-0.5),dur+0.04);
   }
@@ -438,12 +451,12 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     osc.connect(flt);
     flt.connect(g);
-    g.connect(dryBus);
+    g.connect(cikis??dryBus);
     if(wet>0){
       const w=ctx.createGain();
       w.gain.value=wet;
       g.connect(w);
-      w.connect(wetSend);
+      w.connect(cikisIslak??wetSend);
     }
     osc.start(t);
     osc.stop(t+dur+0.03);
@@ -454,9 +467,57 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     etkinlestir();
     if(!ctx||!bufs)return;
     ayarYenile();
+    if(sec.guc!==undefined||sec.yan){
+      if((sec.guc??1)<.012)return;
+      const g=ctx.createGain(),w=ctx.createGain(),y=ctx.createStereoPanner?.();
+      g.gain.value=sec.guc??1;w.gain.value=Math.sqrt(sec.guc??1)*.8;w.connect(wetSend);
+      if(y){y.pan.value=sec.yan??0;g.connect(y);y.connect(dryBus);}else g.connect(dryBus);
+      cikis=g;cikisIslak=w;
+    }
+    try{seslendir(tur,sec);}finally{cikis=cikisIslak=null;}
+  }
+  const rs=(a,b)=>a+r()*(b-a);
+  // Anı sesleri. Hepsi iki yapı taşından: süzülmüş gürültü ve kısa ton.
+  const aniSesi={
+    dalga(t){
+      spawnNoise(bufs.pink,t,1.75,'bandpass',170,2300,.9,.34,.7,1.15);spawnTone('sine',t,41,82,1.7,.42,300,.4,1.2);
+      for(const [f,a] of [[587,.035],[880,.028],[1319,.018]])spawnTone('sine',t+.35,f*.994,f,1.9,a,5000,.95,1.1);
+      spawnTone('sine',t+1.45,70,34,1.1,.5,220,.5,.02);
+    },
+    'dalga-geri'(t){
+      spawnNoise(bufs.pink,t,1.5,'bandpass',2100,150,.9,.30,.7,.12);spawnTone('sine',t,88,38,1.6,.40,280,.5,.06);
+      for(const [f,a] of [[880,.024],[587,.03]])spawnTone('sine',t+.05,f,f*.97,1.5,a,4000,.95,.2);
+    },
+    anahtarlik(t){for(let i=0;i<7;i++){const s=t+i*.045+rs(0,.03),f=rs(2300,4600);spawnTone('sine',s,f,f*.99,.16,.045,9000,.5,.001);spawnTone('sine',s,f*1.51,f*1.5,.09,.022,9000,.4,.001);}},
+    kilit(t){for(const [d,f] of [[0,1450],[.085,980]]){spawnNoise(bufs.pink,t+d,.035,'bandpass',2600,1500,2,.42,.35,.001);spawnTone('triangle',t+d,f,f*.8,.09,.12,3600,.45,.001);}spawnTone('sine',t+.09,190,120,.12,.22,600,.4,.002);},
+    teneke(t){for(const [f,a,d] of [[212,.16,.5],[347,.12,.42],[618,.07,.3],[1040,.035,.2]])spawnTone('triangle',t,f,f*.985,d,a,2600,.5,.002);spawnNoise(bufs.pink,t,.09,'bandpass',900,420,1.2,.26,.35,.002);},
+    kumas(t){for(let i=0;i<6;i++)spawnNoise(bufs.pink,t+i*.022,.05,'bandpass',rs(1500,3200),1200,1.4,.14,.2,.004);},
+    oksuruk(t){for(const [d,g] of [[0,1],[.20,.62]]){spawnNoise(bufs.pink,t+d,.17,'bandpass',820,430,1.3,.52*g,.42,.006);spawnNoise(bufs.pink,t+d,.13,'bandpass',1700,900,2,.20*g,.4,.004);spawnTone('sawtooth',t+d,172,108,.13,.10*g,620,.35,.006);}},
+    kiris(t){
+      spawnNoise(bufs.brown,t,1.5,'lowpass',240,60,.8,.9,.6,.02);spawnTone('sine',t,74,30,.6,.7,200,.5,.006);
+      for(let i=0;i<16;i++)spawnNoise(bufs.pink,t+rs(0,.9)**1.4,.05,'bandpass',rs(700,2600),500,2.2,rs(.10,.3),.35,.002);
+    },
+    'kapi-omuz'(t){
+      spawnTone('sine',t,96,42,.26,.66,300,.45,.003);spawnNoise(bufs.brown,t,.2,'bandpass',420,180,1.0,.46,.45,.004);
+      for(let i=0;i<4;i++)spawnTone('triangle',t+.03+i*.035,rs(900,1500),800,.05,.035,3000,.3,.001);
+    },
+    'kapi-kir'(t){
+      aniSesi['kapi-omuz'](t);spawnNoise(bufs.pink,t,.32,'bandpass',1900,420,.9,.62,.5,.002);
+      for(let i=0;i<12;i++)spawnNoise(bufs.pink,t+.05+rs(0,.55),.04,'bandpass',rs(800,2800),600,2.4,rs(.12,.32),.4,.002);spawnTone('sine',t,58,28,.9,.55,180,.6,.01);
+    },
+    'kapak-kis'(t){for(let i=0;i<4;i++)spawnNoise(bufs.pink,t+i*.055,.03,'bandpass',2100-i*180,1600,4,.12,.3,.002);spawnNoise(bufs.brown,t+.26,.5,'bandpass',300,120,.9,.20,.3,.06);},
+    zar(t){spawnTone('triangle',t,rs(1500,2100),1100,.028,.14,4200,.35,.001);spawnNoise(bufs.pink,t,.02,'bandpass',3000,2200,2,.24,.3,.001);},
+    buz(t){spawnNoise(bufs.pink,t,.16,'highpass',2600,1500,.8,.36,.5,.001);for(let i=0;i<6;i++){const f=rs(1900,5200);spawnTone('sine',t+rs(0,.09),f,f*.96,.22,.035,9000,.7,.001);}spawnTone('sine',t,150,70,.16,.34,420,.4,.003);},
+    'ip-kop'(t){spawnNoise(bufs.pink,t,.03,'highpass',1800,1800,.8,.34,.4,.001);spawnTone('triangle',t,940,260,.12,.10,2400,.5,.001);},
+    yuvar(t){for(let i=0;i<11;i++){const s=t+.055*i+.0024*i*i;spawnTone('triangle',s,rs(1250,1650),1200,.022,.05*(1-i*.06),4200,.4,.001);}},
+    dokme(t){for(let i=0;i<17;i++){const s=t+i*.155;spawnNoise(bufs.pink,s,.26,'bandpass',rs(480,900),rs(900,1500),1.6,.15,.35,.05);spawnTone('sine',s+.05,rs(260,420),rs(430,640),.09,.05,1600,.4,.01);}}
+  };
+
+  function seslendir(tur,sec){
 
     const t=ctx.currentTime+0.005;
 
+    if(aniSesi[tur]){aniSesi[tur](t);return;}
     // Kısa parçalar imleç geçerken ayrı ayrı başlar, geri sarınca kuyruk birikmez.
     if(tur==='duduk'||tur==='duduk-uzun'){
       const d=tur==='duduk'?.21:.79;
@@ -492,6 +553,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
       return;
     }
     if(kayitlar.has(tur)){
+      const yer=cikis??dryBus;
       kayitlar.get(tur).then(buffer=>{
         if(!buffer||disposed)return;
         const start=ctx.currentTime;
@@ -503,7 +565,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
         const src=ctx.createBufferSource(),gain=ctx.createGain();
         src.buffer=buffer;
         gain.gain.value=seviyeler[tur];
-        src.connect(gain);gain.connect(dryBus);
+        src.connect(gain);gain.connect(yer);
         if(tur==='kapi-ac')mentese={src,gain};
         src.start(start);
       });
@@ -515,11 +577,11 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
       diag.lastStep={yuzey,yavas,t};
       const stepOut=ctx.createGain();
       stepOut.gain.value=0.92;
-      stepOut.connect(dryBus);
+      stepOut.connect(cikis??dryBus);
       const stepWet=ctx.createGain();
       stepWet.gain.value=yuzey==='islak-tas'||yuzey==='ahsap'?0.28:0.18;
       stepOut.connect(stepWet);
-      stepWet.connect(wetSend);
+      stepWet.connect(cikisIslak??wetSend);
       synthesizeAdim(ctx,stepOut,t,yuzey,yavas,r,bufs.pink);
       return;
     }
@@ -617,6 +679,9 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     inMezarlik=false,
     surface='toprak',
     rainEnabled=true,
+    gecmis=false,
+    film=0,
+    tipi=0,
     doorOpen=true,
     indoorFactor=0.5,
     dt=0.016
@@ -626,7 +691,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     const openLeak=doorOpen?1.0:0.25;
     const targetRain=rainFactor*(inside?(0.065+0.075*(1-indoorFactor)*openLeak):0.24);
     const targetRainLp=inside?(310+260*openLeak):1950;
-    const targetWind=inside?(0.03*openLeak):(inYanik||inMezarlik?0.18:0.11);
+    const targetWind=inside?(0.03*openLeak):gecmis?0.15+0.42*tipi:(inYanik||inMezarlik?0.18:0.11);
     const targetStove=inBakkal?.13:.29*fire;
 
     diag.rainLevel=Number(targetRain.toFixed(4));
@@ -639,6 +704,8 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     amb.rainLp.frequency.setTargetAtTime(targetRainLp,now,0.28);
     amb.windGain.gain.setTargetAtTime(Math.max(0.0001,targetWind),now,0.35);
     amb.stoveGain.gain.setTargetAtTime(Math.max(0.0001,targetStove),now,0.30);
+    amb.windBp.frequency.setTargetAtTime(gecmis?290+190*tipi:195,now,0.5);
+    amb.padGain.gain.setTargetAtTime(Math.max(0.0001,.062*film),now,film?1.4:.7);
 
     // Bakkal sobası köz çıtırtısı
     if((inBakkal||fire>.1)&&bufs){

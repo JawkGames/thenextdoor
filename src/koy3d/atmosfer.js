@@ -121,9 +121,10 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,indoorBoxes,registerM
     return false;
   }
 
-  function guncelle(t,dt,camPos,inside,doorAngle,cfg){
+  /** kesme: film kamerası yer değiştirdiğinde göz alışmasını beklemez. kuru: [x,z,yarıçap] içine yağmur düşmez */
+  function guncelle(t,dt,camPos,inside,doorAngle,cfg,kesme=false,kuru=null){
     const targetIndoor=inside?(doorAngle>0.5?0.78:1.0):0.0;
-    indoorFactor=T.MathUtils.damp(indoorFactor,targetIndoor,5.0,dt);
+    indoorFactor=kesme?targetIndoor:T.MathUtils.damp(indoorFactor,targetIndoor,5.0,dt);
 
     scene.fog.color.copy(outFogColor).lerp(inFogColor,indoorFactor);
     scene.fog.density=T.MathUtils.lerp(0.021,0.009,indoorFactor);
@@ -149,7 +150,7 @@ export function atmosferKur(scene,{moon,hemi,lamp,uniforms,indoorBoxes,registerM
         const rz=cz+((((offsets[i*3+2]-cz+BOX_D*0.5)%BOX_D)+BOX_D)%BOX_D-BOX_D*0.5);
         const idx=i*6;
 
-        if(isRoofed(rx,rz,y)){
+        if(isRoofed(rx,rz,y)||kuru&&(rx-kuru[0])**2+(rz-kuru[1])**2<kuru[2]*kuru[2]){
           arr[idx]=arr[idx+3]=rx;
           arr[idx+1]=arr[idx+4]=-10;
           arr[idx+2]=arr[idx+5]=rz;

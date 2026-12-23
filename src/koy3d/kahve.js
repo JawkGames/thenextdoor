@@ -135,6 +135,7 @@ export function kahveKur({kit:k,mats:m,uniforms,registerMat,dis,cati,ridge,doga,
 
   let acik=false,ses2=null;
   return {
+    door:kapi,
     setDoorOpen(v){acik=Boolean(v);kapi.rotation.y=acik?pi*.55:0;},
     update(t,dt){
       const h=acik?pi*.55:0;kapi.rotation.y=T.MathUtils.damp(kapi.rotation.y,h,6,dt);

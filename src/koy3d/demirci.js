@@ -36,7 +36,8 @@ export function demirciKur({kit:k,mats:m,registerMat,dis,ridge,doga,esya:E,tabel
   k.cyl(m.kabuk,.35,.34,-.55,.3,.34,.64,14);k.cyl(m.ahsap,.35,.665,-.55,.29,.29,.012,14);k.block(.35,-.55,.6,.6);
   {const s=new T.Shape([[-.2,0],[.2,0],[.17,.05],[.08,.08],[.07,.15],[.17,.19],[.2,.27],[-.22,.27],[-.44,.255],[-.24,.2],[-.08,.15],[-.09,.08],[-.17,.05]].map(p=>new T.Vector2(...p)));
     k.batch(new T.ExtrudeGeometry(s,{depth:.12,bevelEnabled:true,bevelSize:.008,bevelThickness:.01,bevelSegments:2}).translate(0,0,-.06),m.koyuDemir,.35,.67,-.55,0,.5);}
-  k.model('cross_pein_hammer',.4,.955,-.5,.9,1.2,{rx:0,rz:pi/2});
+  // Örsün üstündeki çekiç: Bekir'in 1936 gecesi bıraktığı yerde durur (anı sahnesi onu eline verir)
+  const cekic=new T.Group();cekic.position.set(.4,.955,-.5);cekic.rotation.set(0,.9,pi/2,'YXZ');cekic.scale.setScalar(1.2);k.scene.add(cekic);k.tak('cross_pein_hammer',cekic);
   k.model('wooden_bucket_02',-.75,.03,.35,.4,1.05);k.block(-.75,.35,.6,.6);k.batch(new T.CircleGeometry(.27,20),m.su,-.75,.3,.35,-pi/2);
   const tz=k.alt(-2.55,0,1.9,0);k.block(-2.55,2.0,1.3,.8);
   tz.box(m.masaMese,0,.82,0,1.5,.09,.72,0,0,0,{yatay:true});for(const x of [-.62,.62])for(const z of [-.27,.27])tz.box(m.kirisAhsap,x,.4,z,.11,.8,.11);tz.box(m.citAhsap,0,.22,0,1.3,.04,.6,0,0,0,{yatay:true});
@@ -68,6 +69,7 @@ export function demirciKur({kit:k,mats:m,registerMat,dis,ridge,doga,esya:E,tabel
   kiv.frustumCulled=false;k.scene.add(kiv);
   let harla=0,bas=0;
   return {
+    cekic,harlat:v=>{harla=Math.max(harla,v);},
     update(t,dt){
       harla=Math.max(0,harla-dt*.28);bas=Math.max(0,bas-dt*1.5);
       const b=Math.sin(Math.min(1,bas)*pi);

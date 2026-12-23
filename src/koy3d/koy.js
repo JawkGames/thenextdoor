@@ -1,5 +1,6 @@
 import * as T from 'three';
 import './sis.js';
+import './gecmis/zaman.js';
 import {kandil,korYuzeyi} from './ates.js';
 import {masaDetay,dukkanDetay} from './zanaat.js';
 import {temaslar,yapraklar} from './peyzaj.js';
@@ -377,8 +378,8 @@ export function village(scene,loader,{mats,uniforms,tabelaUret,pbr,registerMat,r
     havuz,
     door:officeCtrl.hinge,
     bakkalIsigi:bakkal.hatiraIsigi,
-    bakkalKapi:bakkal.door,
-    mezarKapi:mezarlik.door,
+    kapilar:{ofis:[officeCtrl.hinge],bakkal:[bakkal.door],kahve:[kahve.door],cami:cami.kanatlar,yanik:[yanikEv.door],mezarlik:[mezarlik.door]},
+    demirci,litMat,moonDir,
     officeCtrl,
     indoorBoxes,
     interactables,

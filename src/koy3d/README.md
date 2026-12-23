@@ -9,23 +9,42 @@ E ile etkileşime gir. J veya Tab ile defteri aç. Fare kilidi engellenirse sol 
 
 ## Eşyaların hafızası
 
-| Eşya | Bulunduğu yer |
+Yangın gecesi dokuz halkalı tek bir zincirdir. Bir eşya alınınca film o yerden başlar ve sonraki eşyanın düştüğü anda kesilir. Film bitince o kare donar; oyuncu fenerin ışığında karenin içinde durur, düşen eşyayı bulur ve gece kaldığı yerden sürer.
+
+| # | Saat | Eşya | Bulunduğu yer | El değiştiren |
+| --- | --- | --- | --- | --- |
+| 1 | 01.20 | Pirinç düdük | Müfettişliğin eşiği | Bekir → Babam: anahtar |
+| 2 | 01.38 | Üniforma düğmesi | Demirci ocağı | Arif → Babam: gazyağı |
+| 3 | 01.52 | Teneke kapağı | Bakkalın önü | Babam → Salih’in kapısı: kilit ve ateş |
+| 4 | 02.15 | Yanmış kibrit | Yanan evin önü | Babam → Ben: susmak |
+| 5 | 02.19 | Kırık anahtar ucu | Kuyunun dibi | Arif → Salih: kısılan lamba |
+| 6 | 02.24 | Bez bebek | Kahvenin kapısı | Yedi kişi → Salih: sessizlik |
+| 7 | 02.31 | Kanlı mendil | Cami basamakları | Ben → Salih: açılmayan kapı |
+| 8 | 02.38 | Kopuk düdük ipi | Müfettişliğin içi | Salih → 1943’teki kişi: yedi isim |
+| 9 | 02.21 | Katile ait eşya | Meydan ağacı, müfettişliğin yanındaki ağaç, mezarlık kapısı ya da kuyunun arkası | Açılan kapı |
+
+- E ile eşyayı al. W A S D ile filmin içinde yürü, C ile kameraya dön, R ile bırak.
+- T ve Y basılıyken geri ve ileri sar. Boşluk durdurur. Fare kadrajı hafifçe çevirir.
+- Q ya da sağ tuş feneri geçmişe tutar: ışığın düştüğü yer 1936 olur. Karda ayak izleri, yanmamış ev ve son filmin donmuş karesi görünür. Sıradaki iz uzaktaysa fenerden kopan köz yönünü gösterir.
+- Bulunan bir eşyanın yerinde R o filmi yeniden açar. Dokuzu tamamlanınca B bütün geceyi baştan oynatır.
+
+İlerleme tarayıcıda `sarikuyu.hatira.v3.<vaka>` altında durur. Ana oyunun kaydına ve köydeki on iki delile dokunmaz. Ana oyunun sonuç ekranı son dosyanın tohumunu ve katilini kaydeder; bitmiş dosya yoksa köy bağımsız bir vaka açar. İlk sekiz halka köyün geçmişidir, dokuzuncunun yeri, eşyası ve kişisi vakadan gelir (`izler.js`).
+
+### `gecmis/` klasörü
+
+| Dosya | İş |
 | --- | --- |
-| Pirinç düdük | Müfettişlikte masanın yanı |
-| Yanmış kibrit | Yanık evin kapısının önü |
-| Üniforma düğmesi | Bakkalın sundurması |
-| Kırık anahtar | Kuyunun önü |
-| Katile ait eşya | Meydan ağacı, müfettişliğin sağındaki ağaç, mezarlık kapısı veya kuyunun arkası |
+| `../hatira.js` | Denetim: giriş dalgası, film, donma, çıkış, geçmişe tutulan fener |
+| `senaryo.js` `senaryoSon.js` | Dokuz halkanın kendisi: kim nereye yürür, ne el değiştirir, kamera nerede |
+| `arac.js` | Senaryonun ortak aletleri: fener, kapı yumruğu, yangın, damla, soluk |
+| `sahne.js` `rol.js` | Halka nesnesi ve kişinin adım listesi. Her kare yalnız zamana bağlıdır; geri sarınca da aynısı çıkar |
+| `kamera.js` | Sabit, takip ve omuz çekimleri. Takip rotası duvar arkasına düşmeyecek biçimde önceden aranır |
+| `zaman.js` | Bütün malzemelere eklenen dalga, kar, ayak izi maskesi ve kişi gölgesi |
+| `ev1936.js` | Yanmadan önceki ev, kapı kanatları, yangın |
+| `kisiler.js` `beden.js` `hareket.js` | Kişiler, iskelet ve el uzanışı, oyuncudan kaydedilmiş 49 hareket |
+| `esyalar.js` `parcacik.js` `arayuz.js` | Elden ele geçen eşyalar; kar, duman, köz ve iz; film ekranı |
 
-Ana oyunun sonuç ekranı son dosyanın tohumunu ve katilini kaydeder. Devam eden dosyadan bilgi alınmaz. Bitmiş dosya yoksa köy bağımsız bir vaka açar. Esc menüsündeki **Başka vaka** farklı bir katil ve kaçış yolu seçer. Ana oyun ilerlemesine dokunmaz. İlk dört anı köyün geçmişidir. Beşinci anı, son sahnedeki kişi ve itiraf vakaya özgüdür.
-
-Eşyalar herhangi bir sırayla alınabilir. Toplanan eşyalar tarayıcıda `sarikuyu.hatira.v2.<vaka>` altında saklanır. Ana oyunun hikâye kaydı ve köydeki on iki delil bu listeden bağımsızdır.
-
-- E ile eşyayı al, yakınındayken R ile anıyı başlat. R ile kapat veya alandan ayrıl.
-- T ve Y basılıyken geri ve ileri sar. Boşluk ile duraklat veya devam et.
-- Beşini bulduğunda B ile bütün sahneleri ve son bölümü izle. Aynı gösterim defterden de başlatılabilir.
-
-Anılar `hatira.js` içindeki ortak zaman çizelgesini kullanır. `golge.js` bedenleri, kıyafetleri ve alevleri bu zamana göre canlandırır. Gösterim kamerası oyuncunun kayıtlı konumunu değiştirmez. Ahşap gıcırtısı `ahsap.js` içindeki her bölgeye girişte bir kez %25 olasılıkla tetiklenir.
+Yeni bir halka `HALKALAR` dizisine eklenir. `testler/gecmis.test.js` her halkanın bir öncekinin bıraktığı eşyadan ve kişiden başladığını, kimsenin kesme olmadan sıçramadığını ve yazıların okunacak kadar kaldığını denetler.
 
 Proje kökünde `npm ci` ve `npm run dev` ile çalışır.
 
@@ -58,6 +77,7 @@ On iki delilin metni ve görseli `belgeler.js` içindedir. `evrak` alanı `evrak
 | `geometri.js` `cati.js` `kemer.js` `evler.js` | Pahlı kutu, taş, kiremit, kemer, pencere ve ev |
 | `doga.js` `agac.js` | Arazi, orman, ot, kaya, sarmaşık |
 | `ortme.js` `sis.js` `atmosfer.js` | Temas gölgesi, yere çöken sis, yağmur ve damla sıçraması |
+| `gecmis/` | 1936 gecesi: kişiler, kar, yangın, film ve senaryo |
 | `render.js` | İşlem hattı; kare süresi uzarsa çözünürlüğü kademe kademe indirir |
 
 ## Kaynaklar
@@ -166,5 +186,7 @@ Taranmış modeller (`model/`), Poly Haven, CC0; meshopt ve WebP ile küçültü
 - https://polyhaven.com/a/yellow_onion
 
 Çini, halı, kalem işi, vitray, hat levhası, mezar taşı ve etiket desenleri bu oyun için çizildi. Hat yazılarında Aref Ruqaa ve Amiri, el yazısında Marck Script ve Caveat kullanıldı (hepsi SIL Open Font License 1.1).
+
+Anıdaki kişiler ve hareketleri Microsoft Rocketbox arşivinden türetildi (MIT, `gecmis/ROCKETBOX-LICENSE.txt`); dönem giysisi, şapka, bıyık ve renkler bu oyun için yapıldı.
 
 Aşınma maskesi, ten, tunç, hasır ip, ot ve kömür dokuları bu çalışma için üretildi. Belgelerin çizimleri `evrak.js` içindedir. Three.js MIT lisansı THREE-LICENSE.txt dosyasındadır.

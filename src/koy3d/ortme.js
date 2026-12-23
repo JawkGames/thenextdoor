@@ -25,7 +25,8 @@ export class OrtmePass extends Pass{
         vec3 r=gor(vUv+vec2(uPiksel.x,0.))-p,l=p-gor(vUv-vec2(uPiksel.x,0.)),u=gor(vUv+vec2(0.,uPiksel.y))-p,d=p-gor(vUv-vec2(0.,uPiksel.y));
         vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(d.z)?u:d));
         float a0=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2831853;
-        float yari=.62,piks=min(.16,yari*uOlcek/-p.z),top=0.;
+        // Yakın planda yarıçap küçülür: insan bedeninde koltuk altı kara delik olmaz
+        float yari=min(.62,.16+.23*-p.z),piks=min(.16,yari*uOlcek/-p.z),top=0.;
         for(int i=0;i<14;i++){
           float t=(float(i)+.5)/14.,a=a0+float(i)*2.3999632;
           vec2 uv=vUv+vec2(cos(a),sin(a)*uPiksel.y/uPiksel.x)*piks*t;
@@ -33,7 +34,7 @@ export class OrtmePass extends Pass{
           float f=max(yari*yari-vv,0.);
           top+=f*f*f*max(vn/(vv+.012),0.);
         }
-        float ao=max(0.,1.-top*5./(14.*pow(yari,6.))*1.05);
+        float o=top*5./(14.*pow(yari,6.))*1.05,ao=o<.6?1.-o:.16+.24*exp((.6-o)/.24);
         gl_FragColor=vec4(vec3(mix(ao,1.,smoothstep(26.,45.,-p.z))),1.);
       }`});
     this.bula=new T.ShaderMaterial({uniforms:{...this.ortak,tAo:{value:null},uYon:{value:new T.Vector2()}},vertexShader:VERT,depthTest:false,depthWrite:false,fragmentShader:`

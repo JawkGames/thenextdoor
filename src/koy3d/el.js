@@ -68,7 +68,7 @@ export function hand(grip,{mats,uniforms,registerMat}){
     grip.add(new T.Mesh(geo,material));
   }
 
-  // Yün palto kolu (katlanmış manşet kıvrımıyla)
+  // Yün palto kolu: katlanmış manşet, ön kol, dirsek ve omza çıkan üst kol
   form(fabric,[
     [94,-4,19,2,2,0.75],
     [95,-5,20,53,50,0.85],
@@ -81,7 +81,14 @@ export function hand(grip,{mats,uniforms,registerMat}){
     [158,-32,45,59,53,0.96],
     [169,-37,51,58,54,0.74],
     [183,-43,57,62,57,0.95],
-    [348,-139,131,77,76,0.92]
+    [236,-68,79,66,61,0.97],
+    [292,-103,103,70,66,0.96],
+    // Dirsek burada kırılır. Üst kol aşağı iner; geniş, dar ve dik ekranların hepsinde kenardan taşar.
+    [346,-151,129,75,71,0.8],
+    [398,-217,158,79,76,0.94],
+    [452,-306,192,83,80,0.95],
+    [512,-420,233,88,85,0.95],
+    [592,-570,288,94,90,0.94]
   ]);
 
   // Sık dikişli biye ve ilik ipliği

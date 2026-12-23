@@ -532,6 +532,7 @@ export function camiKur({kit,mats:m,uniforms,registerMat,registerTex,dis,doga,od
 
   let acik=false,bitisSesi=null,yanik=true;
   return {
+    kanatlar:menteseler,
     setDoorOpen(v){acik=Boolean(v);menteseler.forEach((h,i)=>{h.rotation.y=acik?(i?1:-1)*pi*.56:0;});},
     update(t,dt){
       fitil.value=t;

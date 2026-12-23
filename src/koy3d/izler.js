@@ -36,10 +36,14 @@ const izler={
   zeliha:[1,'Konak anahtarları','Halkada yedi anahtar var. Üçünün dişlerinde taze çizikler gördüm.']
 };
 const yollar=[
-  ['Meydan ağacı · kuyunun solunda',[-2.98,.045,2.45],[-3.19,.02,2.2],Math.PI/2,'Ağacın arkasına sindi. Fenerim geçince yanık eve doğru koştu.'],
-  ['Müfettişlik · kapının sağındaki ağaç',[3.04,.045,13.28],[3.21,.02,13.6],-Math.PI/2,'Ofisin ışığını görünce ağacın arkasına geçti. Sonra bakkala saptı.'],
-  ['Mezarlık · demir kapı',[-3.87+mx,.045,-15.33+mz],[-4.08+mx,.02,-15.6+mz],Math.PI/2,'Demir kapıdan süzüldü. Duvarın arkasına çömelip bekledi.'],
-  ['Kuyunun arka yanı',[1.48,.079,-3.44],[1.15,.04,-3.23],Math.PI,'Kuyunun öbür yanına dolandı. Taş bileziğin arkasında nefesini tuttu.']
+  ['Meydan ağacı · kuyunun solunda',[-2.98,.045,2.45],[-3.19,.02,2.2],Math.PI/2,'Ağacın arkasına sindi. Fenerim geçince kapımıza yürüdü.',
+    {gel:[[-5.4,-3.2],[-3.7,-.7],[-2.45,1.3],[-2.2,2.35]],cik:[[-2.3,3.7],[-3.6,4.3]],kam:[[-.7,.42,3.9],[-1.35,.34,3.35]],yol:[[-2.5,5.9],[-.7,9.4]]}],
+  ['Müfettişlik · kapının sağındaki ağaç',[3.04,.045,13.28],[3.21,.02,13.6],-Math.PI/2,'Ofisin ışığını görünce ağacın arkasına geçti. Işık kısılınca kapıya geldi.',
+    {gel:[[-.6,6.2],[.5,9.4],[1.7,11.9],[2.45,12.85]],cik:[[3.0,11.9],[4.4,12.3]],kam:[[4.5,.42,12.0],[4.05,.34,12.5]],yol:[[3.4,10.9],[1.6,10.6]]}],
+  ['Mezarlık · demir kapı',[-3.87+mx,.045,-15.33+mz],[-4.08+mx,.02,-15.6+mz],Math.PI/2,'Mezarlığın kapısında bekledi. Dört taşa bakıp köye döndü.',
+    {gel:[[-12.2,-19.7],[-13.8,-20.8],[-14.4,-22.9],[-15.2,-24.3]],cik:[[-14.8,-23.0],[-14.2,-21.4]],kam:[[-14.3,.42,-25.9],[-14.7,.34,-25.3]],ilk:[[-13.3,-20.1],[-10.8,-19.4]],yol:[[-1.0,5.4],[-.5,9.4]]}],
+  ['Kuyunun arka yanı',[1.48,.079,-3.44],[1.15,.04,-3.23],Math.PI,'Kuyunun arkasında nefesini tuttu. Sonra doğruldu, kapımıza yürüdü.',
+    {gel:[[-4.2,-5.0],[-1.4,-4.9],[.6,-4.4],[1.55,-4.15]],cik:[[2.9,-4.0],[4.2,-3.0]],kam:[[3.3,.46,-4.9],[2.75,.38,-4.5]],ilk:[[4.5,-.8],[4.0,1.4]],yol:[[1.6,4.6],[.7,9.2]]}]
 ];
 export function vakaSec(dosya){
   let seed=Number(new URLSearchParams(location.search).get('tohum'));
@@ -59,7 +63,7 @@ export function vakaSec(dosya){
   }
   const id=replay?dosya.katil:tekGercek({tohum:seed},koy).katil;
   const [route,name,detail]=izler[id]??[2,'Yırtık not','Notta yedi kapının sırası yazılıydı.'];
-  const [where,pos,origin,yaw,escape]=yollar[route];
+  const [where,pos,origin,yaw,escape,iz]=yollar[route];
   const ad=isimler[id].ad,itiraf=itirafSozu(id).metin;
   const hat=koy.kisiler[id].cinsiyet==='K'?3:id==='riza'?2:route===0?1:0;
   function alternative(){
@@ -71,7 +75,7 @@ export function vakaSec(dosya){
     }
     return {katil,tohum,deneme:true};
   }
-  return {id,ad,alternative,route,name,where,pos,origin,yaw,hat,itiraf,
+  return {id,ad,alternative,route,name,where,pos,origin,yaw,hat,itiraf,iz,kadin:hat===3,
     key:(replay&&!dosya.deneme?'son.':'deneme.')+(replay?dosya.tohum:seed)+'.'+id,
     title:'Sekizinci iz',date:'22 Ocak 1943  /  02.21',
     lines:['Yedi yıl sonra biri yangın gecesini yeniden sahneye koydu.',detail,escape,'O gece kapıları çalan kişiyi gördüm. '+ad+'.']};
