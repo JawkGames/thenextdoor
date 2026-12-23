@@ -449,7 +449,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,dava={kaza
           }
           return;
         }
-        if(active&&giris?.aktif){if(e.code!=='Escape'||giris.mektupta){if(!e.repeat)giris.press(e.code);if(e.code==='Tab'||e.code==='Space')e.preventDefault();return;}}
+        if(active&&giris?.aktif){if(e.code!=='Escape'||giris.mektupta){keys.add(e.code);if(!e.repeat)giris.press(e.code);if(e.code==='Tab'||e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();return;}}
         else if(active&&!e.repeat&&memory.press(e.code)){e.preventDefault();return;}
         if(memory.playing&&['Tab','KeyJ','KeyE','KeyF','Space'].includes(e.code)){e.preventDefault();return;}
         if(e.code==='Escape'){
