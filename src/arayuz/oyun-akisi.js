@@ -63,8 +63,8 @@ export function telgrafOkunusu(tg){
   return l;
 }
 
-export function oyunAkisiKur({koyGecesi=null,dunya,dunyaHazir,kokEl,katman,karart,ses,ortam,onaySor,ustYaz,ustDugmeler,defterDugme,defterKok,menuyeDon,koy,ayarlar}){
-  let d=null, ui=null, foto=null;
+export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHazir,kokEl,katman,karart,ses,ortam,onaySor,ustYaz,ustDugmeler,defterDugme,defterKok,menuyeDon,koy,ayarlar}){
+  let d=null, ui=null, foto=null, sahneAdi=null; // sahneAdi: kagit | foto | masa | sorgu; gece ve son sırasında null (menü açılmaz)
   const ids=Object.keys(koy.kisiler).sort();
   const dugme=(yazi,tik,sinif='')=>el('button',{sinif:'dugme '+sinif,yazi,tik:()=>{ses('dugme'); tik();}});
   const sorgu=sorguEkraniKur({katman,dunya,kokEl,ses,ortam});
@@ -88,14 +88,16 @@ export function oyunAkisiKur({koyGecesi=null,dunya,dunyaHazir,kokEl,katman,karar
     ustYaz({gun:sonGunMu(d)?T.masa.sonGun:doldur(T.masa.gun,{gun:d.gun}),hak:sonGunMu(d)?null:d.cagriKalan,sabir,sabirToplam:olumSiniri(d),
       supheli:supheliler(d,koy).length});
   }
-  const ekranTemizle=()=>{okuyucuSus(); sorgu.kapa(); foto=null; bilgi(null); defter.kapa();};
+  const ekranTemizle=()=>{okuyucuSus(); sorgu.kapa(); foto=null; sahneAdi=null; bilgi(null); defter.kapa();};
+  /** Oyun bırakılır (kayıt durur): menüye ya da yeni davaya geçerken */
+  const birak=()=>{ekranTemizle(); if(ui) ui.sorguda=false; d=null; sirada++;};
 
   function baslat(tohum,zorluk){ ui=yeniUi(); degistir(tekBaslat({tohum,zorluk},koy)); karart(()=>girisEkrani(0)); }
   function devam(kayit){ ui=yeniUi(); degistir(kayit); masaEkrani(); }
 
   /* ---------- giriş: telgraf, mektup, defter notu ---------- */
   function girisEkrani(i){
-    ekranTemizle(); ustYaz(null); ortam('fotograf-masasi',{gecis:2});
+    ekranTemizle(); sahneAdi='kagit'; ustYaz(null); ortam('fotograf-masasi',{gecis:2});
     dunya().odada('kagit',{isik:.55});
     const g=T.giris[i]; if(!g) return telgrafEkrani();
     const kagit=el('div',{sinif:'giris-kagit '+g.tur},
@@ -116,6 +118,7 @@ export function oyunAkisiKur({koyGecesi=null,dunya,dunyaHazir,kokEl,katman,karar
   function telgrafEkrani(){
     ekranTemizle(); ortam('fotograf-masasi',{gecis:2});
     if(d.bitti) return sonEkrani();
+    sahneAdi='kagit';
     dunya().odada('kagit',{isik:.55});
     const tg=d.telgraflar[d.telgraflar.length-1];
     const kalanGun=TEK_AYAR.gunSayisi-d.gun, sabir=olumSiniri(d)-d.olenler.length;
@@ -149,7 +152,7 @@ export function oyunAkisiKur({koyGecesi=null,dunya,dunyaHazir,kokEl,katman,karar
       yakinlik:()=>panel()});
     if(!sahne) return; // beklerken başka ekrana geçildi
     dunya().masaKilitle(); dunya().olayYeri.dokunmaAc();
-    foto=sahne;
+    foto=sahne; sahneAdi='foto';
     const ileti=el('p',{sinif:'foto-ileti',ozellik:{'aria-live':'polite'},yazi:T.foto.ipucu});
     const bulunanP=el('p',{sinif:'foto-bulunan'});
     const damga=el('p',{sinif:'foto-damga',ozellik:{'aria-live':'polite'}});
@@ -219,6 +222,7 @@ export function oyunAkisiKur({koyGecesi=null,dunya,dunyaHazir,kokEl,katman,karar
   function masaEkrani(){
     ekranTemizle();
     if(d.bitti) return sonEkrani();
+    sahneAdi='masa';
     ortam('fotograf-masasi',{gecis:1.5});
     const ilk=!katman.querySelector('.masa-ekran');
     const h=d.hamleler, son=sonGunMu(d);
@@ -275,7 +279,7 @@ export function oyunAkisiKur({koyGecesi=null,dunya,dunyaHazir,kokEl,katman,karar
   }
   function sorguEkrani(id,ikinci){
     ekranTemizle();
-    ui.sorguda=true; ustYaz(null);
+    ui.sorguda=true; sahneAdi='sorgu'; ustYaz(null);
     const olu=x=>oluMu(d,x), so={gun:d.gun,tohum:d.tohum};
     const selam=[selamSozu(id,{...so,yine:ikinci})];
     if(kurtulduMu(d,id)&&!ui.tesekkur.has(id)){ui.tesekkur.add(id); selam.push(kurtulduSozu(id));}
@@ -359,6 +363,8 @@ export function oyunAkisiKur({koyGecesi=null,dunya,dunyaHazir,kokEl,katman,karar
     ekranTemizle(); ustYaz(null); kayitSil();
     const b=d.bitti, katil=b.katil??tekGercek(d,koy).katil;
     dosyayiKapat(d.tohum,katil);
+    const dava={kazandi:b.kazandi,neden:b.neden,katil,secilen:b.secilen,olenler:d.olenler.map(o=>o.kisi),gun:b.gun};
+    if(b.kazandi) davaKazanildi(dava); // buradan sonra bırakılırsa "Devam" köyden sürer
     const m=b.kazandi?(b.neden==='parmak'?T.son.parmak:T.son.kazandi):b.neden==='hukum'?T.son.yanlis:b.neden==='dagildi'?T.son.dagildi:T.son.kacti;
     const bolumler=[];
     // 1) sonuç
@@ -381,7 +387,7 @@ export function oyunAkisiKur({koyGecesi=null,dunya,dunyaHazir,kokEl,katman,karar
     if(koyGecesi) import('../koy3d/index.js').catch(()=>{}); // kâğıtlar okunurken kod insin
     const gece=secenek=>()=>{
       okuyucuSus(); ortam('yok',{gecis:1}); katman.replaceChildren();
-      koyGecesi({kazandi:b.kazandi,neden:b.neden,katil,secilen:b.secilen,olenler:d.olenler.map(o=>o.kisi),gun:b.gun},secenek);
+      koyGecesi(dava,secenek);
     };
     if(!koyGecesi) bolumler.push(sayim(true));
     else if(b.kazandi) bolumler.push(sayim(false),gece({olmazsa(){bolumler.push(sayim(true)); ilerle();}}));
@@ -413,5 +419,7 @@ export function oyunAkisiKur({koyGecesi=null,dunya,dunyaHazir,kokEl,katman,karar
     bolumler[0]();
   }
 
-  return {baslat,devam,foto:()=>foto,durum:()=>d,ekranTemizle};
+  return {baslat,devam,foto:()=>foto,durum:()=>d,ekran:()=>sahneAdi,birak,ekranTemizle,
+    /** Menüden dönünce olay yeri baştan kurulur */
+    yenidenAc(){ ust(); return fotografEkrani(); }};
 }

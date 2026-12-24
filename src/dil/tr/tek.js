@@ -4,10 +4,19 @@ export default {
   sayfa:"The Next Door: Who's the Killer?",
   koy:'Sarıkuyu, 1943',
 
+  // Menü: masanın sol kolundaki aletler. ad levhada büyük harfle, bilgi altında küçük yazılır
   menu:{
-    yeni:'Yeni soruşturma', devam:'Kaldığın yerden sür', devamBilgi:'{gun}. gün · {zorluk}',
-    ayar:'Ayarlar', cik:'Oyundan çık', cikSoru:'Oyundan çıkılsın mı? Soruşturma kaydedilir.',
-    yeniSoru:'Süren soruşturma silinir. Yenisine başlansın mı?', anaMenu:'Ana menü', anaMenuSoru:'Ana menüye dönülsün mü? Soruşturma kaydedilir.',
+    menu:'Menü', anaMenu:'Ana menü',
+    devam:'Devam', devamBilgi:'{gun}. gün · {zorluk}', koyBilgi:'Sarıkuyu, 1945', koyGeceBilgi:'Dava kapandı. Hikâye sürüyor', koyBittiBilgi:'Kararı yeniden ver',
+    masayaDon:'Masaya dön', masayaDonBilgi:'Dosya bıraktığın yerde',
+    yeni:'Yeni dava', yeniBilgi:'Telefon çalıyor. Aç', yeniBilgi2:'Süren dosya kapanır',
+    yeniSoru:'Süren soruşturma silinir. Yenisine başlansın mı?',
+    ses:'Ses', sesBilgi:'Radyonun düğmelerini çevir', goruntu:'Görüntü', goruntuBilgi:'Ekran ayarları',
+    kontrol:'Kontroller', kontrolBilgi:'Tuşlar ve fare', kaynak:'Kaynaklar', kaynakBilgi:'Emeği geçenler, lisanslar',
+    cik:'Oyundan çık', cikBilgi:'Lambayı söndür', cikSoru:'Oyundan çıkılsın mı? Soruşturma kaydedilir.',
+    ipucu:[['← →','Gez'],['Enter','Seç']], ipucuOyunda:[['← →','Gez'],['Enter','Seç'],['Esc','Masaya dön']],
+    radyo:{genel:'Genel ses',ortam:'Ortam sesi',efekt:'Efekt sesi',konusma:'Konuşma sesi',kapali:'kapalı',sustur:'Radyoyu kapat',ac:'Radyoyu aç',yardim:'Düğmeyi tutup sürükle ya da fare tekerleğini çevir'},
+    tuplu:{kalite:'Kalite',parlaklik:'Parlaklık',titreme:'Lamba titremesi',tamEkran:'Tam ekran',acik:'AÇIK',kapali:'KAPALI',ozel:'Özel',yardim:'↑ ↓ satır · ← → değiştir'},
   },
   evet:'Evet', hayir:'Hayır', geri:'Geri', devamEt:'Devam', gec:'Geç', kapat:'Kapat',
 
@@ -158,9 +167,7 @@ export default {
     atla:'Geç', devam:'Devam',
   },
 
-  ayar:{
-    baslik:'AYARLAR', ses:'Ses', sesDuzeyi:'Ses düzeyi', tamEkran:'Tam ekran', titreme:'Lamba titremesi', kalite:'Görüntü kalitesi',
-  },
+  ayar:{tamEkran:'Tam ekran'},
 
   // Fotoğrafta görünen şeylerin adı (anahtar: src/tek/esyalar.js içindeki `iz`)
   nesne:{

@@ -2,8 +2,10 @@ import {elde,yerde,gecis,dusus,yanimda,yum} from '../sahne.js';
 import {yonu} from '../rol.js';
 import {V,D,pi,nokta,lerp,kaldigi,fener,tasi,kivilcim,nefes,yumruk,sarsinti,yangin,lamba,rast} from '../arac.js';
 import {HAPIS} from '../hapishane.js';
+import {mahkumYap} from '../mahkum.js';
 
 // "Muhtarın Karısı": bir küpenin lafından yedi kişinin oyuna, bir emirden bir kilide, açılmayan kapıdan 1943'e.
+// Hapisteki, masada yakalanan kişidir (M, ../mahkum.js): 1943 filmi ve iki son ona göre kurulur.
 // Anlatan, mektubu yazandır. Kim olduğunu altıncı filmin sonunda söyler.
 const CESME=[-6.86,.55,-8.40],CY=.5+pi,yanC=(s,g=1)=>[-6.86+.48*g+.88*s,-8.40+.88*g-.48*s]; // çeşmenin önü: s sağ/sol, g uzaklık
 const KILIT=[-12.86,1.2,-9.2],BAKRAC=[-6.32,.112,-6.86],TESPIH=[6.0,.034,-8.45],EMIR=[-3.95,.03,-1.02],YEDEK=[-10.3,.03,-1.75],ELDIVEN=[.52,.034,14.02],KUPE=[-5.42,.03,-6.18];
@@ -350,8 +352,8 @@ const halkalar=[
     }
   },
   {
-    id:'kapi',ad:'Altın küpe',tur:'kupe',boy:1.9,nerede:'Yanık evin karşısı · çeşmenin yanı',yer:KUPE,yat:1.4,don:.6,tarih:'Ocak 1943',gercek:false,saat:'02.21',baslik:'Yedi kapı',kimden:'Selim',kime:'Naciye',ne:'Yanlış iz',
-    kur(h){
+    id:'kapi',ad:'Altın küpe',tur:'kupe',boy:1.9,nerede:'Yanık evin karşısı · çeşmenin yanı',yer:KUPE,yat:1.4,don:.6,tarih:'Ocak 1943',gercek:false,saat:'02.21',baslik:'Yedi kapı',kimden:'Selim',kime:'Naciye',ne:'Yanlış iz',mahkuma:M=>({kime:M.ad}),
+    kur(h,once,vaka,M=mahkumYap()){
       h.kar=0;
       const k=h.rol('karalti',{ad:'katil',x:-7.4,z:-3.4,yon:2.4,klip:'dur2'});k.islak=true;
       const fe=elde(k,'L',{dik:true,kay:[0,.004,0],sal:.045});h.esya('fener',[[-1,fe]]);tasi(k,-1,1e9);
@@ -366,15 +368,15 @@ const halkalar=[
       const K3=k.an;k.isinla(8.0,-10.1,D).git([[9.2,-10.2]],'yuru',{yon:D,bas:false});const p3=k.an;ucVurus(h,k,'R',[9.93,1.40,-10.35],[-1,0],p3+.4);k.kadar(p3+2.3,'dur2');
       // Muhtarın evi: küpeyle anahtarı eşiğin altına koyar
       const K4=k.an,EV=[-9.55,9.35];k.isinla(-7.9,7.6,-D).git([[-8.7,8.8],EV],'yuru',{yon:-D-.1,bas:false}).oyna('cok',{bas:.5,son:3.5,hiz:1.6});const e0=k.an;k.kadar(e0+3.4,'cokuk');const ES=[-9.98,.185,9.32];
-      k.el('R',[ES[0],ES[1]+.05,ES[2]],e0+.4,e0+2.0,{gir:.7,cik:.6,kutup:[-.7,-.2,-.3]}).bak(ES,e0-.4,e0+2.6);const br=e0+1.3;kup.yol.push([br,gecis(ke,yerde(ES,[1.4,.2,0]),br,br+.2)]);h.esya('anahtar',[[e0-.3,elde(k,'R',{kay:[.012,.014,0],don:[0,.4,0]})],[br,yerde([ES[0]-.05,ES[1]-.012,ES[2]+.09],[0,1.1,0])]],{boy:1.5});h.ses(br+.1,'anahtarlik',{yer:ES,guc:.6}).devir(br+.2,'SELİM','NACİYE','Kapıya bırakılan iz');
+      k.el('R',[ES[0],ES[1]+.05,ES[2]],e0+.4,e0+2.0,{gir:.7,cik:.6,kutup:[-.7,-.2,-.3]}).bak(ES,e0-.4,e0+2.6);const br=e0+1.3;kup.yol.push([br,gecis(ke,yerde(ES,[1.4,.2,0]),br,br+.2)]);h.esya('anahtar',[[e0-.3,elde(k,'R',{kay:[.012,.014,0],don:[0,.4,0]})],[br,yerde([ES[0]-.05,ES[1]-.012,ES[2]+.09],[0,1.1,0])]],{boy:1.5});h.ses(br+.1,'anahtarlik',{yer:ES,guc:.6}).devir(br+.2,'SELİM',M.ad.toLocaleUpperCase('tr'),'Kapıya bırakılan iz');
       k.oyna('kalk',{bas:.9,son:3.4,hiz:1.8});const G0=k.an;k.gorun([-1,G0]);
       // Sabah: askerler götürür. Köy bakar, dosya kapanır
-      const nac=h.rol('naciye',{x:-7.6,z:6.4,yon:2.2}),s1=h.rol('riza',{ad:'asker1',x:-8.1,z:5.9,yon:2.2}),s2=h.rol('baba',{ad:'asker2',x:-7.1,z:6.9,yon:2.2}),ben=h.rol('ben',{x:.1,z:4.6,yon:-1.1,klip:'dur2'}),Y=G0+.05,B0=[[-5.2,4.4],[-2.6,3.0],[.2,1.9],[3.4,1.1],[7.5,.3]];
+      const nac=M.rol(h,{x:-7.6,z:6.4,yon:2.2}),s1=M.onbasi(h,{ad:'asker1',x:-8.1,z:5.9,yon:2.2}),s2=h.rol('baba',{ad:'asker2',x:-7.1,z:6.9,yon:2.2}),ben=h.rol('ben',{x:.1,z:4.6,yon:-1.1,klip:'dur2'}),Y=G0+.05,B0=[[-5.2,4.4],[-2.6,3.0],[.2,1.9],[3.4,1.1],[7.5,.3]];
       for(const [r,o] of [[nac,0],[s1,-.62],[s2,.62]]){r.islak=true;r.gorun([Y-.3,1e9]);r.kadar(Y,'dur2');const kay=B0.map(([x,z])=>[x+o*.35,z+o]);r.git(kay,r===nac?'agir':'yuru',{hiz:r===nac?1.02:.86,dur:false});}
       const [bl,bg]=eller(nac,{ileri:.27,yuk:.98,ac:.045});nac.el('L',bl,Y-.5,1e9,{gir:.1,kutup:[.8,-.5,0]}).el('R',bg,Y-.5,1e9,{gir:.1,kutup:[-.8,-.5,0]}).kavra('L',Y-.5,1e9,{guc:.8}).kavra('R',Y-.5,1e9,{guc:.8});h.ses(Y+.4,'anahtarlik',{yer:[-6.6,1,5.6]});
       s1.el('R',(t,s)=>s.beden(nac).kol.R.dirsek.getWorldPosition(new V()),Y-.3,1e9,{gir:.1,kutup:[-.5,-.6,0]}).kavra('R',Y-.3,1e9,{guc:.8});s2.el('L',(t,s)=>s.beden(nac).kol.L.dirsek.getWorldPosition(new V()),Y-.3,1e9,{gir:.1,kutup:[.5,-.6,0]}).kavra('L',Y-.3,1e9,{guc:.8});
       ben.gorun([Y-.3,1e9]);ben.islak=true;ben.dur(60,'dur2').bak(nac,Y,Y+10);nac.bak(ben,Y+2.4,Y+6.4);const dg=yanimda(ben,{ileri:.28,yan:.06,yuk:1.14});ben.el('L',dg,Y-.5,1e9,{gir:.1,kutup:[.7,-.7,0]}).kavra('L',Y-.5,1e9,{guc:.8});h.esya('kagit',[[Y-.3,elde(ben,'L',{kay:[.03,.03,.02],don:[-.4,.2,1.2]})]],{boy:1.1});
-      const halk=[['dursun','dursun',-3.4,.4],['arif','arif',-2.2,-.2],['bekir','bekir',-4.4,1.2],['abdullah','imam',4.2,3.4],['aga4','k4',5.2,3.0]].map(([kim,ad,x,z])=>{const r=h.rol(kim,{ad,x,z,yon:yonu([x,z],[-1,2.6]),klip:'dur2'});r.gorun([Y-.3,1e9]);r.islak=true;r.dur(80,'dur2').bak(nac,Y,1e9);return r;});void halk;
+      const halk=[['dursun','dursun',-3.4,.4],['arif','arif',-2.2,-.2],['bekir','bekir',-4.4,1.2],['abdullah','imam',4.2,3.4],['aga4','k4',5.2,3.0],['aga1','k5',-5.2,.6],['aga3','k6',3.2,4.6]].filter(([kim])=>M.varMi(kim)&&!(kim==='aga4'&&!M.varMi('kadir'))).slice(0,5).map(([kim,ad,x,z])=>{const r=h.rol(kim,{ad,x,z,yon:yonu([x,z],[-1,2.6]),klip:'dur2'});r.gorun([Y-.3,1e9]);r.islak=true;r.dur(80,'dur2').bak(nac,Y,1e9);return r;});void halk;
       const sel=h.rol('selim45',{ad:'selim',x:2.95,z:4.55,yon:-2.0,klip:'dur2'});sel.islak=true;sel.gorun([Y-.3,1e9]);sel.dur(80,'dur2');const Z=Y+8.6;sel.bak(nac,Y,Z+.4).bak((t,s)=>s.beden(ben).basYeri(new V()),Z+.8,1e9,{gir:1.2});
       const son=Z+7.4;
       h.isik=(t,s)=>t<G0?isikF(t,s):t<Z-.2?lamba([-1.2,3.4,4.6],1.5,0xc8d4e6,20):lamba([1.9,2.1,3.7],.55,0xffc48a,9);
@@ -382,12 +384,12 @@ const halkalar=[
       h.soz(al+1.2,'Küpe hâlâ düştüğü yerdeydi. Kimse eğilip almamıştı.',3.0);
       h.soz(K1+.6,'22 Ocak 1943. O gece çalınan kapıları bir daha çaldım.',3.8);
       h.soz(p2-.4,'İki kısa, bir uzun. Bu sefer açtılar.',3.4);
-      h.soz(K4+.8,'Sonra izi muhtarın karısına bıraktım. İlk lafı o söylemişti.',4.2);
+      h.soz(K4+.8,M.naciye?'Sonra izi muhtarın karısına bıraktım. İlk lafı o söylemişti.':`Sonra izi ${M.in} kapısına bıraktım. Yangın gecesi o da susmuştu.`,4.2);
       h.soz(Y+.6,'Sen buldun. Zeki adamsındır. Küpeyi buldun, anahtarı buldun.',4.2);
       h.soz(Y+5.2,'Dosyayı kapattın. Köy bir suçlu istiyordu, bir suçlu aldı.',4.0);
       h.soz(Z+1.4,'On adım ötendeydim. Tanımadın.',3.0);
       h.soz(Z+4.6,'Selim ben. Hani kapını çalan.',2.8);
-      h.etiket(nac,Y+1.2,Y+4.4,'Naciye','43/7 no’lu dosyanın mahkûmu').etiket(ben,Y+4.8,Y+7.8,'Sen','Müfettiş').etiket(sel,Z+4.4,son,'Selim','Demirci çırağı');
+      h.etiket(nac,Y+1.2,Y+4.4,M.ad,'43/7 no’lu dosyanın mahkûmu').etiket(ben,Y+4.8,Y+7.8,'Sen','Müfettiş').etiket(sel,Z+4.4,son,'Selim','Demirci çırağı');
       h.kam(0,{tur:'sabit',a:[-4.9,.34,-7.0],b:[-4.8,.9,-7.2],bak:[KUPE[0],.05,KUPE[2]],bak2:k,bakYuk2:1.15,bakT:.5,bakS:1.2,fov:[30,42]});
       h.kam(al+.7,{tur:'sabit',a:[-4.75,1.5,-7.0],b:[-4.8,1.48,-6.95],bak:(t,c)=>c.set(-5.62,1.32,-5.85),fov:44});
       h.kam(K1,{tur:'sabit',a:[7.5,1.5,9.4],b:[7.7,1.48,9.2],bak:[9.4,1.35,7.5],fov:42});
@@ -403,7 +405,7 @@ const halkalar=[
   },
   {
     id:'yuz',ad:'Işığa yürü, konuş',tur:'kisi',nerede:'1936’nın yanık evi · bir fener yanıyor',yer:[-11.35,0,-8.6],tarih:'Ocak 1945',saat:'Bu gece',baslik:'Selim',kimden:'Selim',kime:'Sen',ne:'Karar',
-    kur(h){
+    kur(h,once,vaka,M=mahkumYap()){
       h.kar=0;h.simdi=true;
       const SX=-11.35,SZ=-8.6,sel=h.rol('selim45',{ad:'selim',x:SX,z:SZ,yon:-D-.25,t:-30,klip:'dur2'});sel.islak=true;sel.dur(31,'dur2');
       const fe=elde(sel,'L',{dik:true,kay:[0,.004,0],sal:.02});h.esya('fener',[[-99,fe]]);sel.el('L',yanimda(sel,{ileri:.20,yan:.32,yuk:.98}),-99,1e9,{gir:.1,guc:.86,kutup:[.5,-.3,-.8]}).kavra('L',-99,1e9,{guc:.95}).bak([-15,1.2,-9.3],-99,1.2);
@@ -418,7 +420,7 @@ const halkalar=[
       h.soz(d0+.2,'“O gece kapıyı açmadın. Bu gece kendi ayağınla geldin.”',4.4);
       h.soz(s1+.2,'“Salih bana ekmek verirdi. Köyde adımı bir tek o sorardı.”',4.4);
       h.soz(s1+5.0,'“Yedi kapıyı çaldım. Yedisi de hak etmişti. Uyuyabiliyorum.”',4.2);
-      h.soz(s1+9.6,'“Ama Naciye iki yıldır duvara çizik atıyor. Onu ben oraya koydum. Onunla uyuyamıyorum.”',5.4);
+      h.soz(s1+9.6,`“Ama ${M.ad} iki yıldır duvara çizik atıyor. Onu ben oraya koydum. Onunla uyuyamıyorum.”`,5.4);
       h.soz(s2+2.4,'“Bu köyde suçsuz yok. Ben de dahilim, sen de.”',3.0);
       h.soz(u+1.4,'“Adalet neredeyse, oraya götür beni. Ya da git, hiç gelmemiş ol.”',5.4);
       h.etiket(sel,d0+.4,d0+3.8,'Selim','Çocukluk arkadaşın');
@@ -440,18 +442,18 @@ const zindan=(h,isik=1)=>{h.kar=0;h.simdi=true;h.hapis=true;h.surekli((t,s)=>s.h
 const kelepce=(r,t0,t1=1e9)=>{const [l,g]=eller(r,{ileri:.27,yuk:.98,ac:.045});r.el('L',l,t0,t1,{gir:.1,cik:.5,kutup:[.8,-.5,0]}).el('R',g,t0,t1,{gir:.1,cik:.5,kutup:[-.8,-.5,0]}).kavra('L',t0,t1,{guc:.8}).kavra('R',t0,t1,{guc:.8});};
 const sonlar=[
   {
-    id:'teslim',ad:'Selim’i teslim et',ne:'Arkadaşım girer, Naciye çıkar.',saat:'Vilayet hapishanesi',baslik:'Teslim',tarih:'Şubat 1945',
-    kur(h){
+    id:'teslim',ad:'Selim’i teslim et',ne:'Arkadaşım girer, Naciye çıkar.',saat:'Vilayet hapishanesi',baslik:'Teslim',tarih:'Şubat 1945',mahkuma:M=>({ne:`Arkadaşım girer, ${M.ad} çıkar.`}),
+    kur(h,once,vaka,M=mahkumYap()){
       zindan(h);
-      const sel=h.rol('selim45',{ad:'selim',x:HX-5.9,z:HZ+.05,yon:D}),a1=h.rol('riza',{ad:'a1',x:HX-6.5,z:HZ-.42,yon:D}),a2=h.rol('baba',{ad:'a2',x:HX-6.6,z:HZ+.52,yon:D}),nac=h.rol('naciye',{x:HX+.75,z:HZ-2.2,yon:0,klip:'dur2'});
+      const sel=h.rol('selim45',{ad:'selim',x:HX-5.9,z:HZ+.05,yon:D}),a1=M.onbasi(h,{ad:'a1',x:HX-6.5,z:HZ-.42,yon:D}),a2=h.rol('baba',{ad:'a2',x:HX-6.6,z:HZ+.52,yon:D}),nac=M.rol(h,{x:HX+.75,z:HZ-2.2,yon:0,klip:'dur2'});
       for(const r of [sel,a1,a2,nac])r.islak=true;kelepce(sel,-1,14.5);
-      // Önce kapı Naciye'ye açılır
+      // Önce kapı mahkûma açılır
       const k1=1.3;h.surekli((t,s)=>s.hapis?.kapi(1.75*(yum(k1,k1+1.3,t)-yum(17.6,18.7,t))));h.ses(k1,'demir-kapi-ac',{yer:h3(.8,1.2,-1.25)});
       nac.kadar(3.0,'dur2').git([hp(.78,-1.1),hp(.55,-.35)],'agir',{yon:-D});const n1=nac.an;
       sel.git([hp(-3.5,.05),hp(-.85,0)],'yuru',{yon:D,hiz:.92});const s1=sel.an;a1.git([hp(-4,-.42),hp(-1.75,-.42)],'yuru',{yon:D,hiz:.9});a2.git([hp(-4,.5),hp(-1.8,.5)],'yuru',{yon:D,hiz:.88});a1.kadar(s1+5.4,'dur2');a2.kadar(40,'dur2');
       nac.bak(sel,2,s1+6).kadar(s1+5.2,'dur2');sel.bak(nac,1,s1+4.6);const bu=Math.max(s1,n1)+.5,G=h3(-.12,1.12,-.16),ke=elde(sel,'R',{kay:[.03,.03,.02],don:[1.2,0,.4]}),kn=elde(nac,'R',{kay:[.03,.03,.02],don:[1.2,0,.4]});
-      // Küpe ikinci kez uzatılır; bu defa alır
-      sel.el('R',[G[0]-.05,G[1],G[2]],bu,bu+2.2,{gir:.7,cik:.6,kutup:[-.7,-.7,0]}).kavra('R',bu,bu+1.8,{guc:.5,ac:true});nac.el('R',[G[0]+.05,G[1]+.03,G[2]],bu+.9,bu+2.2,{gir:.7,cik:.6,kutup:[-.7,-.7,0]}).kavra('R',bu+1.5,1e9,{guc:.8});h.esya('kupe',[[bu-.2,ke],[bu+1.6,gecis(ke,kn,bu+1.6,bu+1.85)]],{boy:1.8,son:bu+3.4});h.devir(bu+1.7,'SELİM','NACİYE','Dokuz yıl sonra');
+      // Naciye'yse küpe ikinci kez uzatılır, bu defa alır; başkasıysa kapısına bırakılan anahtar geri verilir
+      sel.el('R',[G[0]-.05,G[1],G[2]],bu,bu+2.2,{gir:.7,cik:.6,kutup:[-.7,-.7,0]}).kavra('R',bu,bu+1.8,{guc:.5,ac:true});nac.el('R',[G[0]+.05,G[1]+.03,G[2]],bu+.9,bu+2.2,{gir:.7,cik:.6,kutup:[-.7,-.7,0]}).kavra('R',bu+1.5,1e9,{guc:.8});h.esya(M.naciye?'kupe':'anahtar',[[bu-.2,ke],[bu+1.6,gecis(ke,kn,bu+1.6,bu+1.85)]],{boy:1.8,son:bu+3.4});h.devir(bu+1.7,'SELİM',M.ad.toLocaleUpperCase('tr'),M.naciye?'Dokuz yıl sonra':'İki yıl sonra');
       nac.git([hp(-.6,-.62),hp(-3.6,-.1),hp(-6.2,.05)],'yuru',{hiz:.95,dur:false});
       const g0=Math.max(sel.an,bu+3.2);sel.kadar(g0,'dur2').git([hp(.3,-.15),hp(.78,-1.0),hp(.6,-2.3)],'agir',{yon:pi,hiz:1.05});const s2=sel.an;a1.git([hp(.1,-.30)],'yuru',{yon:-.4+pi});
       const kap=17.6;h.ses(18.6,'demir-kapi-kapa',{yer:h3(.8,1.2,-1.25)}).ses(19.3,'kilit',{yer:h3(.4,1,-1.2)});void kap;a1.el('R',h3(.55,1.05,-1.05),17.2,18.8,{gir:.5,cik:.5,kutup:[-.6,-.6,0]});a1.kadar(20.2,'dur2').git([hp(-2.4,-.2),hp(-5.6,0)],'yuru',{dur:false});
@@ -460,11 +462,11 @@ const sonlar=[
       const ot=22.8;sel.git([hp(-.55,-2.9)],'agir',{yon:D}).kadar(24.6,'dur2');sel.isinla(HX-1.12,HZ-3.0,D);const o0=sel.an;sel.dur(30,'oturDusun',{bas:2,gir:.05});sel.kayY=t=>t>o0?.03:0;void ot;
       const DV=h3(-1.70,1.12,-2.62),yv=[o0+3.6,o0+3.98,o0+4.8];yumruk(h,sel,'L',DV,[1,0],yv,{t0:yv[0]-.8,t1:yv[2]+.5,guc:.8,kutup:[.4,-.6,.3]});h.ses(yv[2],'vur-uzun',{yer:DV});
       const kp=yv[2]+2.0;
-      h.soz(2.6,'Naciye’nin kapısı, girdiği günden yedi yüz otuz bir gün sonra açıldı.',4.6);
-      h.soz(bu+.4,'Küpeyi bir daha uzattı. Bu sefer aldı.',3.4);
+      h.soz(2.6,`${M.in} kapısı, girdiği günden yedi yüz otuz bir gün sonra açıldı.`,4.6);
+      h.soz(bu+.4,M.naciye?'Küpeyi bir daha uzattı. Bu sefer aldı.':'Kapısına bıraktığı anahtarı geri uzattı. Konuşmadan aldı.',3.4);
       h.soz(g0+1.0,'Kapıyı kendi elinle açtın müfettiş. Bu defa arkasından kapattın.',4.4);
       h.soz(o0+.6,'Arkadaşım o gece rahat uyumuş. Gardiyan öyle söyledi.',3.8);
-      h.kapanis={guc:t=>yum(kp,kp+1.3,t),satir:[[kp+1.0,'ŞUBAT 1945','yil'],[kp+1.6,'Selim yedi cinayetten hüküm giydi. Savunma yapmadı.'],[kp+3.0,'Naciye köye dönmedi. Küpenin öbür tekini Hacer’in mezarına bıraktı.'],[kp+4.6,'1936 için kimse yargılanmadı.','hukum']]};
+      h.kapanis={guc:t=>yum(kp,kp+1.3,t),satir:[[kp+1.0,'ŞUBAT 1945','yil'],[kp+1.6,'Selim yedi cinayetten hüküm giydi. Savunma yapmadı.'],[kp+3.0,M.naciye?'Naciye köye dönmedi. Küpenin öbür tekini Hacer’in mezarına bıraktı.':`${M.ad} köye dönmedi. Anahtarı Hacer’in mezarına bıraktı.`],[kp+4.6,'1936 için kimse yargılanmadı.','hukum']]};
       h.kam(0,{tur:'sabit',a:h3(2.4,1.5,.9),b:h3(2.1,1.5,.8),bak:h3(.6,1.25,-1.4),fov:44});
       h.kam(5.2,{tur:'sabit',a:h3(1.3,1.6,.6),b:h3(1.15,1.6,.55),bak:h3(-2.2,1.3,0),fov:44});
       h.kam(bu-.4,{tur:'sabit',a:h3(-.1,1.46,.95),b:h3(-.12,1.42,.85),bak:h3(-.12,1.33,-.12),fov:54});
@@ -476,10 +478,10 @@ const sonlar=[
     }
   },
   {
-    id:'sus',ad:'Suç Naciye’de kalsın',ne:'Selim gider. Köyün hesabını biri öder.',saat:'Vilayet hapishanesi',baslik:'Kapalı dosya',tarih:'Şubat 1945',
-    kur(h){
+    id:'sus',ad:'Suç Naciye’de kalsın',mahkuma:M=>({ad:`Suç ${M.de} kalsın`}),ne:'Selim gider. Köyün hesabını biri öder.',saat:'Vilayet hapishanesi',baslik:'Kapalı dosya',tarih:'Şubat 1945',
+    kur(h,once,vaka,M=mahkumYap()){
       zindan(h);
-      const nac=h.rol('naciye',{x:HX-1.12,z:HZ-3.0,yon:D,klip:'oturDusun'}),ben=h.rol('ben',{x:HX-5.6,z:HZ+.1,yon:D}),a1=h.rol('riza',{ad:'a1',x:HX-6.2,z:HZ-.35,yon:D});for(const r of [nac,ben,a1])r.islak=true;
+      const nac=M.rol(h,{x:HX-1.12,z:HZ-3.0,yon:D,klip:'oturDusun'}),ben=h.rol('ben',{x:HX-5.6,z:HZ+.1,yon:D}),a1=M.onbasi(h,{ad:'a1',x:HX-6.2,z:HZ-.35,yon:D});for(const r of [nac,ben,a1])r.islak=true;
       nac.kayY=t=>t<9.4?.03:0;nac.dur(9.2,'oturDusun',{bas:1});
       a1.git([hp(-4,-.35),hp(-2.1,-.35)],'yuru',{yon:D,hiz:.95});a1.kadar(60,'dur2');ben.git([hp(-3.5,.1),hp(-.6,.1),hp(-.15,-.35)],'yuru',{yon:pi-.35,hiz:.92});const b0=ben.an;ben.kadar(b0+13.5,'dur2').bak(h3(-1.1,1.0,-3),b0-1.4,9).bak(nac,9,b0+12);
       nac.bak(h3(-.2,1.5,-.4),b0-.6,9.2,{gir:.9});nac.isinla(HX-.95,HZ-2.75,.6).git([hp(-.35,-1.75)],'agir',{yon:0});const n0=nac.an;nac.kadar(60,'dur2').bak(ben,9.4,n0+9).el('R',h3(-.52,1.24,-1.22),n0-.4,1e9,{gir:.6,kutup:[-.7,-.6,0]}).el('L',h3(-.17,1.20,-1.22),n0-.2,1e9,{gir:.6,kutup:[.7,-.6,0]}).kavra('R',n0-.2,1e9,{guc:1}).kavra('L',n0,1e9,{guc:1});
@@ -487,10 +489,10 @@ const sonlar=[
       const kp=g0+7.2;
       h.soz(1.2,'Dosyayı açmadın.',2.4);
       h.soz(b0-.6,'Ama gidip yüzüne baktın.',2.8);
-      h.soz(n0+.4,'“Ben yapmadım,” dedi Naciye. “Kimseye inandıramadım.”',4.2);
+      h.soz(n0+.4,`“Ben yapmadım,” dedi ${M.ad}. “Kimseye inandıramadım.”`,4.2);
       h.soz(n0+5.4,'Hacer de böyle demişti. Çeşmenin başında, elleri açık.',4.2);
       h.soz(g0+1.4,'Cevap vermedin. Kapıyı da çalmadın.',3.4);
-      h.kapanis={guc:t=>yum(kp,kp+1.3,t),satir:[[kp+1.0,'ŞUBAT 1945','yil'],[kp+1.6,'Naciye Yıldız kalan cezasını çekti. Yedi cinayetin hiçbirini işlememişti.'],[kp+3.0,'Selim’i bir daha gören olmadı. Her 22 Ocak’ta Sarıkuyu’da bir fener yandı.'],[kp+4.6,'Köy suçluydu. Biri ödedi.','hukum']]};
+      h.kapanis={guc:t=>yum(kp,kp+1.3,t),satir:[[kp+1.0,'ŞUBAT 1945','yil'],[kp+1.6,`${M.tamAd} kalan cezasını çekti. Yedi cinayetin hiçbirini işlememişti.`],[kp+3.0,'Selim’i bir daha gören olmadı. Her 22 Ocak’ta Sarıkuyu’da bir fener yandı.'],[kp+4.6,'Köy suçluydu. Biri ödedi.','hukum']]};
       h.kam(0,{tur:'sabit',a:h3(1.4,1.3,-1.8),b:h3(1.2,1.3,-1.95),bak:h3(-1.1,.95,-2.95),fov:[44,38]});
       h.kam(3.9,{tur:'sabit',a:h3(-.4,1.55,.85),b:h3(-.35,1.55,.95),bak:ben,bakYuk:1.42,fov:42});
       h.kam(b0-.5,{tur:'sabit',a:h3(-.05,1.6,.55),b:h3(-.12,1.58,.4),bak:h3(-1.0,1.05,-2.9),fov:42});

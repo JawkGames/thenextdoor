@@ -2,6 +2,7 @@ import {kaynaklariAc} from '../arayuz/kaynaklar.js';
 import {saatSesi} from '../arayuz/ofisHava.js';
 import {parcaIzleri} from './eskime.js';
 import {hatiraKur} from './hatira.js';
+import {mahkumYap} from './gecmis/mahkum.js';
 import {girisKur} from './giris/index.js';
 import {yasam} from './donem.js';
 import {tahtaTakibi} from './ahsap.js';
@@ -25,9 +26,10 @@ import './koy.css';
 /**
  * hikaye: hikayeYukle'nin döndürdüğü nesne. bastan: kayıt silinir, girişten başlanır.
  * dava: masadaki oyunun sonucu {kazandi, neden, katil, secilen, olenler, gun}; verilmezse hikâyenin suçlusu yedinci gün bulunmuştur.
+ * bitti: son karar filmi bitince çağrılır.
  * yalnizGece: yalnız davanın kapandığı gece oynar (sevinç ya da öfke), geceBitti() çağrılır; köy yüklenmez.
  */
-export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,dava={kazandi:true,katil:hikaye.mahkum},yalnizGece=false,geceBitti=()=>{},ortam=()=>{}}){
+export function koySahnesi({cikis,hikaye,bastan=false,bitti=()=>{},gecis,dava={kazandi:true,katil:hikaye.mahkum},yalnizGece=false,geceBitti=()=>{},ortam=()=>{}}){
   let cfg=ayarlariOku();
   yasam.sifirla();
 
@@ -43,7 +45,6 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,dava={kaza
         <h2>${hikaye.ad}</h2>
         <div class="dur-eylemler">
           <button type="button" data-eylem="devam">Devam et</button>
-          <button type="button" data-eylem="vaka">Hikâyeler</button>
           <button type="button" data-eylem="menu">Ana menü</button>
           <button type="button" data-eylem="kaynaklar">Kaynaklar</button>
         </div>
@@ -163,7 +164,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,dava={kaza
   const oyunSes=(tur,sec)=>ses3d.cal(tur,sec);
   const tahtayaBas=tahtaTakibi(oyunSes);
 
-  const memory=hatiraKur({hikaye,bastan,scene,camera,root,world,keys,ses:oyunSes,lib:dokuLib,lamp,uniforms,pipeline});
+  const memory=hatiraKur({hikaye,bastan,mahkum:mahkumYap(dava.katil,dava.olenler),bitti(){bitti();ui.gozlemGoster('Hikâye bitti. Köyde kalabilir, K ile kararı yeniden verebilir ya da Esc ile menüye dönebilirsin.');},scene,camera,root,world,keys,ses:oyunSes,lib:dokuLib,lamp,uniforms,pipeline});
   const hazirlayici=hazirlayiciKur({renderer:pipeline.renderer,scene,camera,hedef:pipeline.hedef,kademe,dokular:loader}),{hazirla}=hazirlayici;
   // Hiçbir iz bulunmadıysa hikâye kazanılan geceyle başlar; yarım kaldıysa doğrudan köyde
   const adi=id=>kisiler[id]?.lakap||kisiler[id]?.ad||'';
@@ -189,7 +190,6 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,dava={kaza
       await koyuYukle(v=>gecis?.ilerle(v));world.officeCtrl.spotAl();world.kok.visible=true;hazirOl();
     }
   }
-  memory.sondaCagir(()=>ui.gozlemGoster('Hikâye bitti. Köyde kalabilir, K ile kararı yeniden verebilirsin.'));
   // Müfettişin fotoğraf makinesi: bakılan delile flaşla yakından bir kare
   const fk=new T.Vector3(),fh=new T.Vector3(),fy=new T.Vector3();
   function delilCek({uzak=1.1,yuk=.18,kay=[0,0,0],fov=40,guc=11}={}){
@@ -421,9 +421,6 @@ export function koySahnesi({cikis,hikaye,bastan=false,hikayeler,gecis,dava={kaza
         ses3d.ayarYenile();
         lock();
       });
-      const alternate=root.querySelector('[data-eylem="vaka"]');
-      alternate.hidden=!hikayeler;
-      if(hikayeler)listen(alternate,'click',hikayeler);
       listen(exit,'click',cikis);
       listen(root.querySelector('[data-eylem="kaynaklar"]'),'click',()=>kaynaklariAc(root));
       listen(window,'blur',stop);

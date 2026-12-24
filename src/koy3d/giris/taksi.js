@@ -225,11 +225,11 @@ export function taksiKur({scene,lib,uniforms,spot,havuz,tesbih}){
 
   // --- Sürücü ve biz ---
   let surucu=null,yolcu=null;const h1=new V(),h2=new V(),hb=new V(),hq=new T.Quaternion(),hq2=new T.Quaternion(),M2=new T.Matrix4();
-  const oturt=(kadro,kim,x,ton)=>{const b=kadro.kur(kim,{ton});b.kok.position.set(x,kim==='ben'?.185:.10,.10);b.kok.rotation.y=pi;araba.add(b.kok);b.u.uTon.value=.9;b.u.uKenar.value.setRGB(.02,.03,.045);return {b,h:kadro.h,p:pozKur(kadro.h)};};
+  const oturt=(kadro,kim,x)=>{const b=kadro.kur(kim);b.kok.position.set(x,kim==='ben'?.185:.10,.10);b.kok.rotation.y=pi;araba.add(b.kok);b.u.uTon.value=.9;b.u.uKenar.value.setRGB(.02,.03,.045);return {b,h:kadro.h,p:pozKur(kadro.h)};};
   function surucuKoy(kadro){surucu=oturt(kadro,'aga2',-.72);}
   /** Kendi bedenimiz: paltolu, kucağında sönük fener. Kamera başın yerindedir; baş çizilmez. */
   function yolcuKoy(kadro,fenerModeli){
-    yolcu=oturt(kadro,'ben',.02,0x4b5563);yolcu.b.bas.scale.setScalar(.001);
+    yolcu=oturt(kadro,'ben',.02);yolcu.b.bas.scale.setScalar(.001);
     yolcu.fener=fenerModeli();yolcu.fener.scale.setScalar(FENER_BOY);araba.add(yolcu.fener);
   }
   /** Simidi kavrayan el: parmaklar simidi dolanır, avuç göbeğe bakar. a: simit üstünde açı (0 sağ, 90 üst) */

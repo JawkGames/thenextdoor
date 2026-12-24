@@ -8,15 +8,16 @@ import {SOHBET,okuma} from '../src/koy3d/giris/sohbet.js';
 import {sevincKadrosu,sevincYaz} from '../src/koy3d/giris/sevinc.js';
 import {ofkeKadrosu,ofkeYaz} from '../src/koy3d/giris/ofke.js';
 import {anilarinKadrosu} from '../src/koy3d/kadro.js';
+import {ekler,mahkumYap} from '../src/koy3d/gecmis/mahkum.js';
 import kisiler from '../src/dil/tr/kisiler.js';
 
 // Menüdeki her hikâye aynı kurallara uyar: iz ize bağlanır, kimse sıçramaz, yazı okunur, son karar iki yola ayrılır.
 let h;const hazir=[];
 const kemik=()=>new T.Object3D();
-function kur(m){
+function kur(m,mahkum){
   const el=()=>({avuc:kemik(),el:kemik(),omuz:kemik(),dirsek:kemik()}),b={kol:{L:el(),R:el()},gogus:kemik(),basYeri:v=>v.set(0,1.6,0)},e=new Map();
   const s={kadro:{h},beden:()=>b,yer:r=>r.oku(0),esya:a=>{if(!e.has(a))e.set(a,kemik());return e.get(a);}},film=[];
-  for(const x of [...m.halkalar,...m.sonlar]){const k=new Halka(s,x.id);x.kur(k,film.at(-1));film.push(k);}
+  for(const x of [...m.halkalar,...m.sonlar]){const k=new Halka(s,x.id);x.kur(k,film.at(-1),null,mahkum);film.push(k);}
   return {s,m,film,N:m.halkalar.length};
 }
 /** Davanın kapandığı gece: set ve ekran kartı olmadan yalnız senaryo */
@@ -29,7 +30,7 @@ beforeAll(async()=>{
   for(const a of HIKAYELER.filter(x=>!x.gizli))hazir.push({a,...kur((await a.yukle()).default)});
 });
 
-describe('3D Köy hikâyeleri',()=>{
+describe('köy hikâyeleri',()=>{
   it('listedeki sayı film sayısıdır; son karar iki sona açılır',()=>{
     expect(hazir.length).toBeGreaterThan(0);
     for(const {a,m} of hazir){expect(m.halkalar.length,a.id).toBe(a.adet);expect(m.sonlar.length).toBe(2);expect(m.karar.soru).toBeTruthy();expect(kisiler[a.mahkum],a.mahkum).toBeTruthy();expect(m.halkalar.at(-1).tur).toBe('kisi');}
@@ -106,4 +107,19 @@ describe('davanın kapandığı gece',()=>{
       for(let t=0;t<h.sure;t+=.25)for(const k of ['halk','ofke','kara'])expect(F[k]?.(t)??0).toBeGreaterThanOrEqual(0);
     }
   },30000);
+  it('masada kim yakalanırsa hapisteki odur',()=>{
+    for(const id of Object.keys(kisiler)){
+      const olenler=Object.keys(kisiler).filter(k=>k!==id&&['riza','bekir','hasan'].includes(k)),M=mahkumYap(id,olenler);
+      for(const {a,m} of hazir){
+        const {film}=kur(m,M),kadro=anilarinKadrosu(id);
+        for(const f of film){for(const r of f.roller)expect(kadro,`${id} ${f.id} ${r.ad}`).toContain(r.model);expect(new Set(f.roller.map(r=>r.ad)).size).toBe(f.roller.length);}
+        for(const no of ['kapi','teslim','sus']){const f=film.find(x=>x.id===no);expect(f.roller.some(r=>r.ad==='mahkum'&&r.model===M.govde),`${a.id} ${id} ${no}`).toBe(true);}
+        const son=JSON.stringify(film.filter(f=>['kapi','yuz','teslim','sus'].includes(f.id)).map(f=>[f.sozler,f.etiketler.map(e=>e.ad),f.devirler,f.kapanis?.satir]));
+        expect(son).toContain(M.ad);if(id!=='naciye')expect(son,id).not.toMatch(/naciye/i);
+      }
+    }
+  },60000);
+  it('adların ekleri ünlü uyumuna uyar',()=>{
+    expect(['Naciye','Rıza','Halil','Bektaş','Yusuf','Gülsüm','Arif'].map(a=>[ekler(a).in,ekler(a).de])).toEqual([['Naciye’nin','Naciye’de'],['Rıza’nın','Rıza’da'],['Halil’in','Halil’de'],['Bektaş’ın','Bektaş’ta'],['Yusuf’un','Yusuf’ta'],['Gülsüm’ün','Gülsüm’de'],['Arif’in','Arif’te']]);
+  });
 });

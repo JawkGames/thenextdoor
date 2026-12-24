@@ -66,7 +66,7 @@ export function girisKur({scene,camera,root,world,lib,loader,lamp,uniforms,ses,m
   }
   async function arka(){
     if(yalniz)return;
-    await nefes();ofis=ofisimizKur({scene,lib,uniforms,loader,spot,havuz:world.havuz,fenerModeli:()=>memory.atolye.ozel.fener(),mahkum:hikaye.mahkum});isler=islerKur();
+    await nefes();ofis=ofisimizKur({scene,lib,uniforms,loader,spot,havuz:world.havuz,fenerModeli:()=>memory.atolye.ozel.fener(),mahkum:dava.katil??hikaye.mahkum});isler=islerKur();
     await hazirla(lamp.scene,{sahne:lamp.scene,bak:lamp.camera});await hazirla(ofis.kok);ofis.hazir=true;
     await memory.kadro.yukle(['aga2','karalti','ben'],{nefes});await nefes();
     taksi=taksiKur({scene,lib,uniforms,spot,havuz:world.havuz,tesbih:()=>memory.atolye.yap.tespih()});await nefes();taksi.surucuKoy(memory.kadro);await nefes();taksi.yolcuKoy(memory.kadro,()=>memory.atolye.ozel.fener());await nefes();taksi.golgeKoy(memory.kadro);

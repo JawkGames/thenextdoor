@@ -15,7 +15,8 @@ export async function tamEkranAc(belge){
   const b=belgeAl(belge), el=b?.documentElement;
   const ac=el&&(el.requestFullscreen||el.webkitRequestFullscreen);
   if(!ac) return false;
-  try{await ac.call(el); return true;}catch{return false;}
+  // Destekleyen tarayıcıda Esc tam ekranı kapatmaz, oyunun menüsünü açar (çıkmak için Esc basılı tutulur ya da O)
+  try{await ac.call(el); await globalThis.navigator?.keyboard?.lock?.(['Escape'])?.catch?.(()=>{}); return true;}catch{return false;}
 }
 
 export async function tamEkranKapat(belge){

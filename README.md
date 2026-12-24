@@ -12,22 +12,45 @@ göster ("Bu kimin?"). Eşyanın sahibi katilin sıradaki kapısıdır; onu koru
 - **Yetki taşları:** kelepçe (1. gün), jandarma şapkası (2), arama izni (3), tebeşir (5), büyüteç (6). Masada
   sürükleyerek ya da tıklayıp kartın üstüne tıklayarak konur.
 - **Defter:** bulunanlar ve olası sahipleri, günün ifadeleri, şüpheliler, temize çıkanlar, ölenler, telgraflar.
-- **O:** her ekranda tam ekranı açar/kapatır.
+- **Esc / Menü:** göz geri ve sola, masanın sol koluna döner; oyun bıraktığı yerde bekler (aşağıda "Menü").
+- **O:** her ekranda tam ekranı açar/kapatır. Tam ekranda Esc menüyü açar (Chrome ve Edge; öbürlerinde tam ekrandan çıkarır).
 - **Son:** hüküm kâğıdı, kayıpların sahneleri, yangının hikâyesi, pencere kalabalığı ve döküm.
 
-## Sarıkuyu 3D (menüde "3D Köy")
+## Menü: masanın sol kolu (`src/masa3d/yan`, `src/arayuz/ana-menu.js`)
 
-"3D Köy" biten hikâyelerin listesini açar. İlk hikâye: **Muhtarın Karısı**. Masadaki dava kapanalı iki yıl olmuştur;
-hüküm giyen köylü hapistedir ama gerçek katilden bir mektup gelir.
+Oyun başında da Esc'ye basınca da aynı köşe görünür; seçenekler masadaki aletlerdir. Fare, dokunma ve ok tuşlarıyla gezilir,
+seçilenin adı tavandan sarkan levhada yazar.
+
+| Alet | İş |
+| --- | --- |
+| Telefon | Yeni dava: göz sağa, büyük masaya döner, zorluk seçilir |
+| Dosya | Oyun başında **Devam** (masadaki soruşturma ya da köydeki hikâye), oyun içinde **Masaya dön** |
+| Radyo | Ses: genel, ortam, efekt, konuşma (ayar `7d7k-ayar`) |
+| Tüplü monitör | Görüntü: kalite, parlaklık, lamba titremesi, tam ekran |
+| Sıkıştırmalı altlık | Kontroller |
+| Kart dolabı | Kaynaklar ve lisanslar |
+| Yeşil lamba | Oyundan çık (yalnız masaüstü penceresi) |
+
+- `yanMasa.js` masa, duvar, ışık ve aletlerin kutuları (`YUZ`), `radyo.js` / `tuplu.js` / `telefon.js` elle kurulan aletler, `yer.js` yerel düzen.
+  Yeni seçenek = `YUZ` içinde bir kutu + `ana-menu.js` → `ogeler` içinde bir satır.
+- Gölge düşüren tek ışık (`spot`) hangi masaya bakılıyorsa o lambaya geçer; öbür lambayı noktasal ışık taşır (`oda.js`).
+- Büyük masanın kenar eşyası `susleme.js`; kart alanına, tepsiye ve kutulara taşmaz.
+
+## Sarıkuyu 3D: masadan sonra
+
+Dava masada kazanılınca oyun kendiliğinden köyde sürer: **Muhtarın Karısı**. Aradan iki yıl geçmiştir; masada yakalanan köylü
+hapistedir ama gerçek katilden bir mektup gelir. Ayrı bir köy menüsü yoktur; yarıda kalan hikâye "Devam" ile açılır (kayıt `7d7k-koy`).
 
 - **Akış:** kazanılan gece (köyün sevinci) → iki yıl sonra kendi ofisimiz (mektup, kutu, fener) → yağmurda taksi → terk edilmiş köy → yedi film → yüzleşme → karar → iki sondan biri.
 - **F:** fenerin ışığı büyür (1936 açılır) ya da küçülür; hiç sönmez. **R:** hikâye kaldığı yerden, oyuncunun durduğu yerde açılır.
   **T / Y / Boşluk:** geri, ileri, durdur. **C:** kameradan izle. **K:** bitince kararı yeniden ver.
-- **Gerçek katil** her hikâyede aynı kişidir (Selim) ve köy listesinde yoktur; masadaki suçlu hikâyeye göre değişir.
+- **Gerçek katil** hep çocukluk arkadaşımız Selim'dir ve köy listesinde yoktur; kazanılan gece alkışlamayan da odur.
+- **Mahkûm** masada kim yakalandıysa odur: gövdesi, adı ve ekleri `gecmis/mahkum.js`'ten filmlere `M` olarak geçer (`kur(h,once,vaka,M)`, metinler için `mahkuma:M=>({...})`).
+  Mahkûm ve ölenler kalabalıkta görünmez; Rıza yoksa onbaşının yerine bir er gelir.
 - **Yeni hikâye:** `src/koy3d/gecmis/hikayeler/` içine `{halkalar, sonlar, karar}` dışa veren bir dosya ve `liste.js` içine bir satır.
   Zaman çizelgesi `testler/hikaye.test.js` ile denetlenir. `kumandan.js` eski dokuz halkalı zincirdir, menüde gizlidir.
 - **Masadaki oyundan geçiş:** davanın kapandığı gece 3D oynar; iki film aynı seti (`giris/geceMeydani.js`), kadroyu ve oynatıcıyı (`giris/geceFilmi.js`) paylaşır.
-  Kazanınca sevinç (`giris/sevinc.js`): suçlunun hikâyesi yazılmışsa oradan sürer, yazılmamışsa menüye döner. Kaybedince öfke (`giris/ofke.js`):
+  Kazanınca sevinç (`giris/sevinc.js`), ardından hikâye. Kaybedince öfke (`giris/ofke.js`):
   yanlış kişi, boş kâğıt ve dağılan köy için ayrı akış, ardından sayım. O oyunda ölenler kalabalıkta yoktur. 3D açılamazsa doğrudan sayım gösterilir.
 - **Kademeli yükleme** (`src/koy3d/yukleme/`): yalnız ilk sahne beklenir. Ofis ve taksi sevinç oynarken, köy ofiste ve yolda hazırlanır; köy bitmeden
   araba varmaz. `kademe.js` kare başına süre bütçesi, `hazirla.js` gölgelendirici/doku/geometri hazırlığı, `resim.js` resimleri işçide çözme.
@@ -57,7 +80,7 @@ npm run dev
 Köylü sözleri `varliklar/ses/soz/<kişi>/<söz kimliği>.ogg` adıyla klasöre konunca oyun onları çalar; alt yazı ve ağız
 sesin süresine yayılır. Dosyası olmayan söz sessiz söylenir. Selamlar hazır; geri kalanların listesi `npm run sozler`.
 
-Arayüz sesleri `varliklar/ses/<ad>_<n>.ogg` (click, page, clue, door, step, verdict). Dosyası olmayan olaylar
+Arayüz sesleri `varliklar/ses/<ad>_<n>.ogg` (click, page, clue, door, step, verdict, ring, dial). Dosyası olmayan olaylar
 `src/ses/tarif.js` içindeki üretilen seslerle çalar.
 
 ## Soruşturma odası (`src/masa3d`)
@@ -68,7 +91,9 @@ Köy açılırken bu dünya kapanır, dönünce yeniden kurulur. Kâğıtlar, d�
 - `oda.js` oda ve ışıklar, `masa.js` kartlar ve taşlar, `kisi.js` + `yuz.js` kapıdan girip oturan ve konuşan köylü,
   `olayYeri.js` olay yeri ile kayıp filmi, `mekanlar.js` köyün evleri (yeni mekân = yeni satır), `nesneler.js` yere düşen izlerin modelleri.
 - **Köylüler** (`src/koy3d/kadro.js`): kart fotoğrafı, sorgu, gece kalabalığı, geçmiş filmleri ve panolar aynı gövdeyi kullanır.
-  Gövdeler `araclar/kisi-uret/` ile Microsoft Rocketbox kişilerinden üretilir.
+  Gövdeler `araclar/kisi-uret/` ile Microsoft Rocketbox kişilerinden üretilir; `basdegis.py` bir kişinin başını başka gövdeye takar.
+  Biz `ben` (uzun palto), arkadaşımız `selim` (1936, önlüklü) ve `selim45` (kazaklı).
+- Poly Haven modeli eklemek: `node araclar/model-kucult.mjs <gltf klasörü> src/koy3d/model <ad:boy>` ve `src/arayuz/kaynaklar.js` listesine adı.
 - **Vesikalıklar** (`varliklar/gorsel/portre`): `npm run dev` açıkken `/araclar/vesikalik.html` oyunun kendi kişilerini çeker.
   Bir köylünün gövdesi değişirse fotoğrafı yeniden çekilir. Aile fotoğrafı `aile()`, defterdeki taş resimleri `tas(ad)` ile aynı sayfadadır.
 - Eski iki boyutlu bölüm `yedek/0.18.2-2d-masa` dalında durur.
@@ -78,7 +103,7 @@ Köy açılırken bu dünya kapanır, dönünce yeniden kurulur. Kâğıtlar, d�
 | Klasör | İçerik |
 | --- | --- |
 | `src/tek` | oyun motoru (saf; zorluk, günler, taşlar, gece, hüküm) |
-| `src/arayuz` | kabuk (menü, ayarlar), oyun akışı, kart düzeni (`masa-duzeni.js`), sorgu ekranı, defter |
+| `src/arayuz` | kabuk, menü (`ana-menu.js`), oyun akışı, kart düzeni (`masa-duzeni.js`), sorgu ekranı, defter |
 | `src/masa3d` | soruşturma bölümünün üç boyutlu dünyası: oda, masa, sorgu, olay yerleri, kayıp filmi |
 | `src/koy3d` | 3D köy; dokular, modeller ve kişiler `masa3d` ile ortaktır |
 | `src/diyalog` | köylü sözlerinin kuruluşu, konuşma (alt yazı + ağız) |

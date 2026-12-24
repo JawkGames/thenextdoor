@@ -17,8 +17,9 @@ import {tabanY} from './gecmis/rol.js';
 const V=T.Vector3,kis=(v,a,b)=>Math.min(b,Math.max(a,v)),yum=(a,b,t)=>{const u=kis((t-a)/(b-a),0,1);return u*u*(3-2*u);};
 const GIRIS=1.7,CIKIS=.55;
 
-export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,lib,lamp,uniforms,pipeline}){
-  const vaka=hikaye.vakali?vakaSec(null):null,sonlar=hikaye.sonlar??[],liste=[...hikaye.halkalar,...sonlar].map(h=>h.vakaya?{...h,...h.vakaya(vaka)}:h),N=hikaye.halkalar.length,anahtar='sarikuyu.hikaye.v1.'+hikaye.id;
+/** mahkum: mahkumYap'ın döndürdüğü kişi; hikâyenin hapisteki adı odur. bitti: son karar filmi kapandı. */
+export function hatiraKur({hikaye,bastan=false,mahkum,bitti=()=>{},scene,camera,root,world,keys,ses,lib,lamp,uniforms,pipeline}){
+  const vaka=hikaye.vakali?vakaSec(null):null,sonlar=hikaye.sonlar??[],liste=[...hikaye.halkalar,...sonlar].map(h=>({...h,...h.vakaya?.(vaka),...h.mahkuma?.(mahkum)})),N=hikaye.halkalar.length,anahtar='sarikuyu.hikaye.v1.'+hikaye.id;
   if(bastan)try{localStorage.removeItem(anahtar);}catch{/* oturumluk */}
   let bulunan=0; // kaç halka açıldı
   try{bulunan=kis(Number(localStorage.getItem(anahtar))||0,0,N);}catch{/* oturumluk */}
@@ -62,12 +63,12 @@ export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,
   let sahne=null,kamera=null,ev=null,film=null,hapis=null;
   /** Köy kurulduktan sonra arka planda: 1936 evi, hapishane, kişiler ve filmler. */
   async function kur({nefes,ilerle=()=>{}}){
-    await Promise.all([kadro.yukle(anilarinKadrosu(vaka?.id),{nefes,ilerle:v=>ilerle(.6*v)}),atolye.modelYukle()]);
+    await Promise.all([kadro.yukle(anilarinKadrosu(vaka?.id??mahkum?.id),{nefes,ilerle:v=>ilerle(.6*v)}),atolye.modelYukle()]);
     await nefes();ev=ev1936Kur({scene:world.kok,lib,litMat:world.litMat,uniforms});world.havuz.ekle(ev.isik);world.havuz.ekle(ev.icIsik);
     await nefes();if(sonlar.length)hapis=hapishaneKur({scene:world.kok,lib,havuz:world.havuz});
     await nefes();sahne=sahneKur({grup,kadro,atolye,golge});Object.assign(sahne,{ev,hapis,harlat:world.demirci.harlat,bakkal:world.bakkalIsigi,zaman});
     kamera=kameraKur({bos:(x,z)=>Math.abs(x)>60||world.free(x,z)});
-    film=[];for(const [i,h] of liste.entries()){await nefes();const k=new Halka(sahne,h.id);h.kur(k,film[i-1],vaka);film.push(k);ilerle(.6+.3*i/liste.length);}
+    film=[];for(const [i,h] of liste.entries()){await nefes();const k=new Halka(sahne,h.id);h.kur(k,film[i-1],vaka,mahkum);film.push(k);ilerle(.6+.3*i/liste.length);}
     for(const k of film)for(const r of [...k.roller.map(a=>()=>sahne.beden(a)),...k.esyalar.map(o=>()=>{o.nesne=sahne.esya(o.tur);})]){await nefes();r();}
     ilerle(1);
   }
@@ -205,7 +206,7 @@ export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,
     gercek+=dt;const h=simdi();
     if(mod==='cikis'){
       sahne.oyna(h,saat);ortam(h,saat);kara=yum(0,CIKIS*.85,gercek);ui.karart(kara);
-      if(gercek>=CIKIS){kapat();yerineDon();ui.karart(1);if(kararBekler){kararBekler=false;kararSor();}else if(bitenSon>=0){hikaye.bitti?.(bitenSon);sonaGeldi?.(bitenSon);bitenSon=-1;}}
+      if(gercek>=CIKIS){kapat();yerineDon();ui.karart(1);if(kararBekler){kararBekler=false;kararSor();}else if(bitenSon>=0){bitenSon=-1;bitti();}}
       return;
     }
     // Zaman: T geri, Y ileri, boşluk durdurur. El değiştirme anında yavaşlar; oyuncu geride kalırsa bekler.
@@ -341,7 +342,7 @@ export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,
   }
 
   // --- Son karar: ikisi de bizim elimizden çıkar ---
-  let sonaGeldi=null,kararKutu=null;
+  let kararKutu=null;
   function kararSor(){
     if(kararKutu)return;keys.clear();
     kararKutu=document.createElement('div');kararKutu.className='izKarar';
@@ -399,7 +400,6 @@ export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,
     get heat(){return mod?kis((ev?.isik.intensity??0)/40,0,1)*Math.exp(-camera.position.distanceTo(ev.isik.position)*.07):0;},
     kadro,golge,kur,tamamla,
     get hazirlik(){return oran;},
-    sondaCagir(f){sonaGeldi=f;},
     /** Hapishane gibi kapalı bir set: yağmur düşmez */
     get icMekan(){return Boolean(mod&&simdi()?.hapis);},
     get fener(){return mod?0:isik.g;},get bulunan(){return bulunan;},get adet(){return N;},

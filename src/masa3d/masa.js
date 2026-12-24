@@ -154,6 +154,8 @@ export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
     bagla(k,c){kamera=k;tuval=c;},
     /** Sorgu ve kâğıt sırasında masa görünür ama dokunulmaz. */
     kilitle(){etkin=false;ustunde=null;tut=null;D?.bilgi?.(null);if(tuval)tuval.style.cursor='';},
+    /** Kilidi kaldırır: son gösterilen düzenle sürer */
+    ac(){if(D)etkin=true;},
     gizle(v=true){grup.visible=!v;},
     /** Sınama: karta tıklanmış gibi */
     dene:id=>D.tikla(id),

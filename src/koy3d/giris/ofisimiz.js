@@ -67,7 +67,7 @@ export function ofisimizKur({scene,lib,uniforms,loader,spot,havuz,fenerModeli,ma
   // --- Duvardaki pano: kapanan davanın yüzleri; mahkûmun resmi ortada, üstü çizili ---
   {
     const bx=1.18,by=1.92,z=Z0+.03;k.box(m.masaMese,bx,by,z,1.86,1.26,.05);k.box(m.mantar,bx,by,z+.02,1.74,1.14,.03);
-    const adlar=['arif','bekir','abdullah',mahkum,'dursun','riza'],yer=[[-.62,.26],[0,.34],[.62,.24],[0,-.20],[-.60,-.28],[.60,-.26]],ip=[];
+    const [a1,a2,a3,a4,a5]=['arif','bekir','abdullah','dursun','riza','hasan'].filter(a=>a!==mahkum),adlar=[a1,a2,a3,mahkum,a4,a5],yer=[[-.62,.26],[0,.34],[.62,.24],[0,-.20],[-.60,-.28],[.60,-.26]],ip=[];
     adlar.forEach((ad,i)=>{
       const [dx,dyy]=yer[i],b=ad===mahkum?1.28:1,o=new T.Group();o.position.set(bx+dx,by+dyy,z+.042);o.rotation.z=(r()-.5)*.12;kok.add(o);
       const kt=new T.Mesh(worldBoxGeo(.25*b,.31*b,.004,{tile:1,pah:0}),m.kagit),t=registerTex(loader.load(gorselYolu('portre/'+ad)),true),ph=new T.Mesh(new T.PlaneGeometry(.215*b,.245*b),registerMat(new T.MeshStandardMaterial({map:t,color:0xc4aa84,roughness:.85,transparent:true})));ph.position.set(0,.018,.004);o.add(kt,ph);

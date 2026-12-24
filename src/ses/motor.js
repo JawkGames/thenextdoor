@@ -11,6 +11,7 @@
 // Karışım:  ortamlar -> ortamYolu -> kisma ─┐
 //           efektler -> efektYolu ──────────┼-> ana(düzey) -> sessiz -> alçak geçiren -> DC kesici -> sınırlayıcı -> çıkış
 //           yankı gönderimleri -> yankı ────┘
+// ortamYolu ve efektYolu'nun (ve ikisinin yankı gönderiminin) kendi düzeyi vardır: ortamDuzeyi, efektDuzeyi.
 
 import {rng} from '../cekirdek/rastgele.js';
 import {gorunurlukDinle} from '../platform/ekran.js';
@@ -38,7 +39,7 @@ export function sesMotoru({baglam=null,baglamUret,tohum=1943,duzey:ilkDuzey=.8,p
   const destek=!!baglam||typeof uret==='function';
   const anaRng=rng(tohum>>>0);
   let ctx=null, d=null, ortak=null, aktif=null, istenen=null, planlandi=0, zamanlayici=null;
-  let duzey=sinirla(Number.isFinite(ilkDuzey)?ilkDuzey:.8,0,1), sessiz=false, gizli=false, kisma=0, sonDaktilo=-1, analizci=null;
+  let duzey=sinirla(Number.isFinite(ilkDuzey)?ilkDuzey:.8,0,1), sessiz=false, gizli=false, kisma=0, ortamD=1, efektD=1, sonDaktilo=-1, analizci=null;
 
   const cevrimdisi=()=>!!ctx&&typeof ctx.startRendering==='function';
   const simdi=()=>ctx?ctx.currentTime:0;
@@ -61,7 +62,7 @@ export function sesMotoru({baglam=null,baglamUret,tohum=1943,duzey:ilkDuzey=.8,p
 
   function karisimKur(){
     const g=v=>{const x=ctx.createGain(); x.gain.value=v; return x;};
-    d={ortamYolu:g(1),kisma:g(1),efektYolu:g(1),yankiGiris:g(1),yankiDonus:g(.5),ana:g(duzeyKazanci(duzey)),sessiz:g(sessiz?0:1)};
+    d={ortamYolu:g(duzeyKazanci(ortamD)),ortamYanki:g(duzeyKazanci(ortamD)),kisma:g(1),efektYolu:g(duzeyKazanci(efektD)),efektYanki:g(duzeyKazanci(efektD)),yankiGiris:g(1),yankiDonus:g(.5),ana:g(duzeyKazanci(duzey)),sessiz:g(sessiz?0:1)};
     const yanki=ctx.createConvolver();
     const [sol,sag]=yankiDarbesi(ctx.sampleRate,rng(tohum^0x7a7),{sure:1.8,parlaklik:.3});
     const b=ctx.createBuffer(2,sol.length,ctx.sampleRate); b.getChannelData(0).set(sol); b.getChannelData(1).set(sag);
@@ -73,6 +74,7 @@ export function sesMotoru({baglam=null,baglamUret,tohum=1943,duzey:ilkDuzey=.8,p
     const on=g(.5), sinir=ctx.createWaveShaper(); sinir.curve=sinirlayiciEgrisi(); sinir.oversample='none';
     d.ortamYolu.connect(d.kisma); d.kisma.connect(d.ana);
     d.efektYolu.connect(d.ana);
+    d.ortamYanki.connect(d.yankiGiris); d.efektYanki.connect(d.yankiGiris);
     d.yankiGiris.connect(yanki); yanki.connect(d.yankiDonus); d.yankiDonus.connect(d.ana);
     d.ana.connect(d.sessiz); d.sessiz.connect(karart); karart.connect(dc); dc.connect(on); on.connect(sinir);
     sinir.connect(ctx.destination);
@@ -147,7 +149,7 @@ export function sesMotoru({baglam=null,baglamUret,tohum=1943,duzey:ilkDuzey=.8,p
     }
     if(aktif) aktif.durdur(simdi(),gecis);
     const t=simdi()+(cevrimdisi()?0:.03);
-    aktif=ortamKur(ctx,{kuru:d.ortamYolu,yanki:d.yankiGiris},tarif,rng(ops.tohum??altTohum()),ortak,{baslangic:t,gecis});
+    aktif=ortamKur(ctx,{kuru:d.ortamYolu,yanki:d.ortamYanki},tarif,rng(ops.tohum??altTohum()),ortak,{baslangic:t,gecis});
     if(cevrimdisi()){aktif.planla(t,ctx.length/ctx.sampleRate); planlandi=Infinity;}
     else{planlandi=t; tik();}
     return true;
@@ -169,7 +171,7 @@ export function sesMotoru({baglam=null,baglamUret,tohum=1943,duzey:ilkDuzey=.8,p
     if(!tarif) return null;
     const an=Number.isFinite(zaman)?zaman:simdi()+.005+Math.max(0,gecikme);
     if(ad==='daktilo'){if(an-sonDaktilo<DAKTILO_ARA) return null; sonDaktilo=an;}
-    try{return efektKur(ctx,{kuru:d.efektYolu,yanki:d.yankiGiris},tarif,an,r,ortak);}catch{return null;}
+    try{return efektKur(ctx,{kuru:d.efektYolu,yanki:d.efektYanki},tarif,an,r,ortak);}catch{return null;}
   }
 
   function duzeyAyarla(v){
@@ -179,6 +181,11 @@ export function sesMotoru({baglam=null,baglamUret,tohum=1943,duzey:ilkDuzey=.8,p
     if(d) d.ana.gain.setTargetAtTime(duzeyKazanci(duzey),simdi(),.05);
     return duzey;
   }
+
+  // Ortam ve efektin ana düzeyden bağımsız kısılması (0..1)
+  const yolDuzeyi=(...yollar)=>v=>{const k=duzeyKazanci(v); if(d) for(const y of yollar) d[y].gain.setTargetAtTime(k,simdi(),.05); return sinirla(Number(v)||0,0,1);};
+  const ortamYaz=yolDuzeyi('ortamYolu','ortamYanki'), efektYaz=yolDuzeyi('efektYolu','efektYanki');
+  const ortamDuzeyi=v=>{ortamD=ortamYaz(v);}, efektDuzeyi=v=>{efektD=efektYaz(v);};
 
   function sustur(b){
     if(b===undefined) return sessiz;
@@ -211,7 +218,7 @@ export function sesMotoru({baglam=null,baglamUret,tohum=1943,duzey:ilkDuzey=.8,p
   const durum=()=>({destek,acik:!!ctx,baglamDurumu:ctx?.state??null,ortam:aktif?.ad??istenen?.[0]??null,oran:aktif?.oran??null,duzey,sessiz,kisma,gizli});
 
   return {
-    destek,ac,baslat,ortam,oran,efekt,duzey:duzeyAyarla,sustur,kis,durum,kapat,
+    destek,ac,baslat,ortam,oran,efekt,duzey:duzeyAyarla,ortamDuzeyi,efektDuzeyi,sustur,kis,durum,kapat,
     analizci:analizciAl,
     get baglam(){return ctx;},
     efektler:EFEKTLER,ortamOlaylari:ORTAM_OLAYLARI

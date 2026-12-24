@@ -9,7 +9,7 @@ export const KONUSMA={
   sure:{unlu:130, unsuz:72, dudak:88, bosluk:90, nokta:240}, gecis:42
 };
 export const konusmaOlay={basla:null,yaz:null,bit:null}; // arayüz buraya bağlanır
-const soz={cizelge:null,bas:0,metin:'',gosterilen:''};
+const soz={cizelge:null,bas:0,metin:'',gosterilen:'',dur:0};
 
 // sure (ms) verilirse ağız ve alt yazı o süreye yayılır (seslendirmeyle eş zamanlı olsun diye).
 export function konus(metin,{sure=null}={}){
@@ -19,7 +19,10 @@ export function konus(metin,{sure=null}={}){
   if(konusmaOlay.basla) konusmaOlay.basla();
 }
 export function sus(){soz.cizelge=null; soz.gosterilen='';}
+/** Menü açılınca söz olduğu harfte bekler, kapanınca oradan sürer */
+export function konusmaDuraklat(v){if(v&&!soz.dur) soz.dur=performance.now(); else if(!v&&soz.dur){soz.bas+=performance.now()-soz.dur; soz.dur=0;}}
 export function sozGuncelle(dt){
+  if(soz.dur) return;
   let sekil='kapali';
   if(soz.cizelge){
     const g=performance.now()-soz.bas, C=soz.cizelge; let harf=0, bitti=false;

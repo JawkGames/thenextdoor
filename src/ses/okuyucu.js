@@ -9,16 +9,22 @@ const DOSYALAR=import.meta.glob('../../varliklar/ses/okuyucu/*.ogg',{eager:true,
 const ADRES={};
 for(const [yol,url] of Object.entries(DOSYALAR)){ const m=yol.match(/okuyucu\/([^/]+)\.ogg$/); if(m) ADRES[m[1]]=url; }
 
-let duzey=1, kapali=false, calan=null, nesil=0;
+let duzey=1, kapali=false, calan=null, nesil=0, dur=null; // dur: menü açıkken bekleyen okuma
 const PARCA_ARASI=90, SATIR_ARASI=380;
 
 export function okuyucuDuzeyi(v,k=false){ duzey=v; kapali=k; if(calan) calan.volume=kapali?0:duzey; }
 export function okuyucuSus(){ nesil++; if(calan){ calan.pause(); calan=null; } }
+/** Menü açılınca okuma yarıda bekler, kapanınca kaldığı yerden sürer */
+export function okuyucuDuraklat(v){
+  if(v===Boolean(dur)) return;
+  if(v){ let devam; dur={soz:new Promise(r=>{devam=r;}),devam}; calan?.pause(); }
+  else{ const d=dur; dur=null; calan?.play().catch(()=>{}); d.devam(); }
+}
 export const okuyucuVar=()=>Object.keys(ADRES).length>0;
 export {parcala};
 
 const dosyasi=p=>typeof p==='string'?ADRES[anahtar(p)]:p?.ad?ADRES[adAnahtari(p.ad)]:null;
-const bekle=ms=>new Promise(r=>setTimeout(r,ms));
+const bekle=ms=>new Promise(r=>setTimeout(r,ms)).then(()=>dur?.soz);
 
 // Satırda betimlenen sesi çalan işlev (arayüz bağlar: ad → ses). Okuyucu kapalıyken de çalar.
 let sesCal=null;
@@ -67,6 +73,7 @@ export async function okut(satirlar,{gecikme=0}={}){
       const url=dosyasi(p), kelimeler=typeof p==='string'?kelimeSesleri(p):[];
       if(!url&&!kelimeler.length) continue;
       if(caldi&&url) await bekle(PARCA_ARASI);
+      if(dur){ await dur.soz; if(benim!==nesil) return; }
       await cal(url,benim,kelimeler); if(url) caldi=true;
     }
     if(benim!==nesil) return;

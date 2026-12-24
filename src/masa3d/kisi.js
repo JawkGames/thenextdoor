@@ -13,7 +13,7 @@ const V=T.Vector3,yum=(a,b,t)=>{const u=T.MathUtils.clamp((t-a)/(b-a),0,1);retur
 const DURUS={korkak:'oturTedirgin',saf:'otur',sakin:'otur',ofkeli:'oturBak',sert:'oturBak',gururlu:'oturBak',kurnaz:'oturBak',dedikoducu:'oturBak'};
 
 export function kisiSahnesi(o){
-  const {kadro,scene,ses,hazirla,oda,her,camera}=o,bedenler=new Map();let S=null;
+  const {kadro,scene,ses,hazirla,oda,her,camera}=o,bedenler=new Map();let S=null,donuk=false;
   async function hazir(id){
     if(!bedenler.has(id))bedenler.set(id,(async()=>{
       const [ad,ton]=GOVDE[id];await kadro.yukle([ad]);const b=kadro.kur(ad,{olcek:BOY[id]??1,ton});b.u.uKenar.value.setRGB(.10,.12,.15);b.u.uTon.value=.94;b.kok.visible=false;scene.add(b.kok);b.yuz=yuzKur(b);b.dizi=pozKur(kadro.h);b.dizi2=pozKur(kadro.h);
@@ -23,7 +23,7 @@ export function kisiSahnesi(o){
   }
   const hedef=new V(),bas=new V();
   function guncelle(t0,dt){
-    if(!S)return;const s=S,{b,rol,h}=s;
+    if(!S||donuk)return;const s=S,{b,rol,h}=s;
     if(s.asama==='kapida'){ // kapı çalınır, sonra açılır
       s.t+=dt;if(!s.cal&&s.t>.25){s.cal=true;ses('kapi-cal');}if(!s.acildi&&s.t>1.55){s.acildi=true;oda.kapiyi(1);ses('kapi-ac');}
       if(s.t>1.95){s.asama='yuru';s.t=0;b.kok.visible=true;}
@@ -68,7 +68,9 @@ export function kisiSahnesi(o){
     atla(){if(!S||S.asama==='oturuyor'||S.asama==='kalk')return;S.b.kok.visible=true;S.rt=S.varis+1;S.asama='oturuyor';S.t=0;oda.kapiyi(0);S.hazir?.();},
     kork(sure=5){if(S)S.gergin=sure;},
     cikis(){if(S&&S.asama==='oturuyor'){S.asama='kalk';S.t=0;ses('kart-al',{siddet:.6});}},
-    kapat(){if(!S)return;S.b.kok.visible=false;S=null;oda.kapiyi(0);},
+    /** Menü açıkken köylü olduğu yerde bekler */
+    dondur(v){donuk=v;},
+    kapat(){donuk=false;if(!S)return;S.b.kok.visible=false;S=null;oda.kapiyi(0);},
     get acik(){return Boolean(S);},get asama(){return S?.asama;}
   };
 }

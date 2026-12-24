@@ -18,6 +18,7 @@ import {nesneAtolyesi} from './nesneler.js';
 import {masaUstuKur} from './masa.js';
 import {kisiSahnesi} from './kisi.js';
 import {olayYeriKur} from './olayYeri.js';
+import {YAN_DURAK} from './yan/yanMasa.js';
 
 // Masa bölümünün üç boyutlu dünyası: tek tuval, tek oda; menüden hüküm gecesine kadar açık kalır.
 // Köy (koy3d) açılırken bütünüyle kapanır, dönünce yeniden kurulur: ekran kartında aynı anda tek dünya durur.
@@ -25,7 +26,7 @@ const V=T.Vector3,yumusak=u=>u*u*(3-2*u);
 
 /** Kameranın durakları. p: göz, h: bakılan yer, fov: dikey açı, en: bakılan uzaklıkta sığması gereken yarı genişlik (m) */
 const DURAK={
-  menu:{p:[1.55,1.86,1.95],h:[-.30,.92,-.62],fov:50,en:1.75,oyna:.16},
+  ...YAN_DURAK, // soldaki masa: menü ve aletlerin yakını
   masa:{p:[0,MY+1.84,MZ+.46],h:[0,MY,MZ+.005],fov:39.5,en:MGEN/2+.01,oyna:.035},
   kagit:{p:[-.18,MY+1.02,MZ+.92],h:[-.12,MY,MZ-.12],fov:42,en:.7,oyna:.05},
   sorgu:{p:[.04,1.33,1.02],h:[0,1.055,-.64],fov:33,en:.50,oyna:.10},
@@ -49,11 +50,11 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
   const hazirlayici=hazirlayiciKur({renderer,scene,camera,hedef:pipeline.hedef,kademe,dokular:loader}),{hazirla}=hazirlayici;
 
   // --- Kamera ---
-  const goz=new V(),bak=new V(),g0=new V(),b0=new V(),g1=new V(),b1=new V(),fare={x:0,y:0,X:0,Y:0},v=new V();
+  const goz=new V(),bak=new V(),g0=new V(),b0=new V(),g1=new V(),b1=new V(),ilgi=new V(),ilgiH=new V(),fare={x:0,y:0,X:0,Y:0},v=new V();
   let durak=null,gecis=1,gecisSure=1,f0=45,f1=45,fov=45,oyna0=0,oyna=0,ozelKamera=null;
   const sigdir=d=>{const u=Math.hypot(d.p[0]-d.h[0],d.p[1]-d.h[1],d.p[2]-d.h[2]);return Math.max(d.fov,2*Math.atan(d.en/u/camera.aspect)*180/Math.PI);};
   function git(ad,sure=1.25,o=null){
-    const d=o??DURAK[ad];durak=ad;ozelKamera=null;g0.copy(goz);b0.copy(bak);f0=fov;g1.set(OX+d.p[0],d.p[1],d.p[2]);b1.set(OX+d.h[0],d.h[1],d.h[2]);f1=sigdir(d);oyna0=d.oyna??0;gecisSure=azHareket?0:sure;gecis=gecisSure?0:1;etkinDurak=d;
+    const d=o??DURAK[ad];durak=ad;ozelKamera=null;g0.copy(goz);b0.copy(bak);f0=fov;g1.set(OX+d.p[0],d.p[1],d.p[2]);b1.set(OX+d.h[0],d.h[1],d.h[2]);f1=sigdir(d);oyna0=d.oyna??0;gecisSure=azHareket?0:sure;gecis=gecisSure?0:1;etkinDurak=d;ilgiH.set(0,0,0);oda?.yanda(ad in YAN_DURAK,!gecisSure);
     if(gecis===1){goz.copy(g1);bak.copy(b1);fov=f1;}
   }
   let etkinDurak=null;
@@ -64,12 +65,13 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
     else if(etkinDurak){fov=sigdir(etkinDurak);}
     const k=azHareket?0:1;camera.position.copy(goz);v.copy(bak).sub(goz);const yan=new V(-v.z,0,v.x).normalize();
     camera.position.addScaledVector(yan,oyna*fare.x*k);camera.position.y+=oyna*.45*-fare.y*k+.003*Math.sin(t*.9)*k;
-    camera.up.set(0,1,0);camera.lookAt(bak);if(Math.abs(camera.fov-fov)>.001){camera.fov=fov;}camera.updateProjectionMatrix();
+    ilgi.lerp(ilgiH,Math.min(1,dt*2.6));camera.position.addScaledVector(ilgi,.55);v.copy(bak).add(ilgi);
+    camera.up.set(0,1,0);camera.lookAt(v);if(Math.abs(camera.fov-fov)>.001){camera.fov=fov;}camera.updateProjectionMatrix();
   }
 
   // --- Döngü ---
   let t=0,son=0,acik=true,ready=false,butce=4;const her=new Set();
-  function adim(dt){t+=dt;uniforms.uTime.value=t;oda?.update(t,dt);masa?.update(t,dt);for(const f of her)f(t,dt);kameraGuncelle(t,dt);havuz.guncelle(camera.position,dt);uniforms.uLampPos.value.copy(spot.position);}
+  function adim(dt){t+=dt;uniforms.uTime.value=t;if(oda){oda.yan.ekranOrani(camera.aspect);oda.update(t,dt);}masa?.update(t,dt);for(const f of her)f(t,dt);kameraGuncelle(t,dt);havuz.guncelle(camera.position,dt);uniforms.uLampPos.value.copy(spot.position);}
   function kare(ms){const sure=son?ms-son:16,dt=Math.min(.05,sure*.001);son=ms;kademe.kare(ready?butce:18);if(!acik||!ready)return;pipeline.sureBildir(sure);adim(dt);pipeline.renderFrame(t);}
   renderer.setAnimationLoop(kare);
   const olay=new AbortController(),dinle=(h,ad,f)=>h.addEventListener(ad,f,{signal:olay.signal});
@@ -83,13 +85,14 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
 
   // --- Kuruluş: önce oda ve masa, gerisi istenince ---
   let oda=null,masa=null;
+  await Promise.all(['700 40px "Courier Prime"','400 40px "Courier Prime"','40px "Marck Script"','40px Caveat'].map(f=>document.fonts.load(f,'ığşİĞŞçöüAa'))).catch(()=>{});
   await nefes();ilerle(.04);
   oda=await odaKur({scene,lib,uniforms,havuz,spot,nefes,ilerle:u=>ilerle(.04+.22*u)});
   const atolye=esyaAtolyesi(lib,{fener:null,saat:uniforms.uTime});await atolye.modelYukle();await nefes();
   const nesneler=nesneAtolyesi(lib,atolye),kadro=kadroKur({anisotropy:cfg.anisotropy});
   masa=masaUstuKur({kok:oda.kok,lib,nesneler,ses,az:azHareket});masa.bagla(camera,canvas);ilerle(.30);
   if(vitrin){masa.goster(vitrin);await masa.onYukle(vitrin.kisiler.map(k=>k.id));masa.kilitle();} // menüde masa boş durmaz; kart ve taş gölgelendiricileri de burada derlenir
-  git('menu',0);kameraGuncelle(0,0);
+  git('yan',0);oda.yanda(true,true);kameraGuncelle(0,0);
   await hazirla(oda.kok,{paralel:4,ilerle:u=>ilerle(.30+.70*u)});oda.kok.visible=true;ready=true;son=0;
 
   const ortak={scene,lib,uniforms,havuz,kadro,nesneler,atolye,spot,moon,hemi,nefes,hazirla,ses,camera,canvas,oda,her,
@@ -100,6 +103,8 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
 
   const D={
     canvas,camera,oda,masa,kisi,olayYeri,kadro,kayip:null,
+    /** Sola bakan masa: null genel görünüş, yoksa aletin dibi (radyo, goruntu, kontrol, kaynak) */
+    yanda(ad=null,sure=1){oda.yan.yaklas({radyo:'ses'}[ad]??ad);git(ad??'yan',sure);},
     git,get durak(){return durak;},
     /** Odadaki bir yerin ekrandaki yüzdesi (menü işaretleri için) */
     ekranda(x,y,z){v.set(OX+x,y,z).project(camera);return {x:(v.x+1)/2,y:(1-v.y)/2,on:v.z<1};},
@@ -108,6 +113,13 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
     masaKilitle(){masa.kilitle();dokun=null;},
     /** Oda görünür, masa durur: kâğıt, hüküm, menü */
     odada(ad,{isik=1,sure=1.2}={}){olayYeri.kapat();D.masaKilitle();oda.isikAyar(isik);if(durak!==ad)git(ad,sure);},
+    /** Göz durağından ayrılmadan bir noktaya hafifçe yönelir (menüde seçili alet) */
+    ilgilen(n){if(n&&etkinDurak)ilgiH.set(OX+n[0],n[1],n[2]).sub(b1).multiplyScalar(.10);else ilgiH.set(0,0,0);},
+    /** Oyun ortasında menü: masa kilitlenir, göz sola döner. Dönen işlev her şeyi bıraktığı yere koyar. */
+    duraklat(sure=1.35){
+      const eski={durak,dokun,isik:oda.isikDuzeyi};masa.kilitle();dokun=null;kisi.dondur(true);git('yan',sure);
+      return ()=>{kisi.dondur(false);oda.isikAyar(eski.isik);git(eski.durak,1.15);if(eski.dokun===masa)masa.ac();dokun=eski.dokun;};
+    },
     kalite(ad){ayarlariYaz(presetUygula(ad));cfg=oku();pipeline.kaliteUygula(cfg);golgeli();},get kaliteAdi(){return cfg.kalite;},
     titremeOku(){oda.titreme=goruntu.titreme;},
     ses:null,adim,ciz:()=>pipeline.renderFrame(t),durdur(v=true){acik=!v;son=0;},istatistik:()=>pipeline.getStats(),

@@ -27,6 +27,8 @@ export const ortam=(ad,ops)=>m().ortam(ad,ops);
 export const ortamOrani=(o,ops)=>m().oran(o,ops);
 export const efekt=(ad,ops)=>m().efekt(ad,ops);
 export const duzey=v=>m().duzey(v);
+export const ortamDuzeyi=v=>m().ortamDuzeyi(v);
+export const efektDuzeyi=v=>m().efektDuzeyi(v);
 export const sustur=b=>m().sustur(b);
 export const kis=(miktar,ops)=>m().kis(miktar,ops);
 export const sesDurumu=()=>m().durum();

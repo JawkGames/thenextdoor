@@ -1,7 +1,7 @@
 # Sarıkuyu 3D
 
-Ana menüde **3D Köy** ile açılır. Hikâyeden çağırmak için
-`koySahnesi({cikis,ortam,dosya,baskaVaka})` sonucunu sahne yöneticisine verin.
+Masada kazanılan davanın ardından kendiliğinden açılır; yarıda kalırsa menüdeki **Devam** sürdürür.
+`koySahnesi({cikis,hikaye,dava,bastan,bitti,ortam})` sonucu sahne yöneticisine verilir (`src/arayuz/kabuk.js`).
 Çıkış işlevi yeni sahneye geçmelidir.
 
 WASD ile yürü, sol Shift ile yavaşla, fareyle bak, F ile lambayı açıp kapat.
@@ -125,7 +125,9 @@ Köyün genişletilmesiyle eklenen dokular (`doku/`), Poly Haven, CC0:
 
 Taranmış modeller (`model/`), Poly Haven, CC0; meshopt ve WebP ile küçültüldü:
 
+- https://polyhaven.com/a/Camera_01
 - https://polyhaven.com/a/GreenChair_01
+- https://polyhaven.com/a/alarm_clock_01
 - https://polyhaven.com/a/bench_vice_01
 - https://polyhaven.com/a/book_encyclopedia_set_01
 - https://polyhaven.com/a/brass_candleholders
@@ -135,6 +137,8 @@ Taranmış modeller (`model/`), Poly Haven, CC0; meshopt ve WebP ile küçültü
 - https://polyhaven.com/a/brass_pot_02
 - https://polyhaven.com/a/can_rusted
 - https://polyhaven.com/a/ceramic_pot
+- https://polyhaven.com/a/cigarette_case
+- https://polyhaven.com/a/clipboard
 - https://polyhaven.com/a/cross_pein_hammer
 - https://polyhaven.com/a/dead_tree_trunk_02
 - https://polyhaven.com/a/dry_branches_medium_01
@@ -143,6 +147,7 @@ Taranmış modeller (`model/`), Poly Haven, CC0; meshopt ve WebP ile küçültü
 - https://polyhaven.com/a/food_pomegranate_01
 - https://polyhaven.com/a/hamburger_buns
 - https://polyhaven.com/a/handsaw_wood
+- https://polyhaven.com/a/hanging_industrial_lamp
 - https://polyhaven.com/a/large_iron_gate
 - https://polyhaven.com/a/magnifying_glass_01
 - https://polyhaven.com/a/metal_jug
@@ -157,16 +162,23 @@ Taranmış modeller (`model/`), Poly Haven, CC0; meshopt ve WebP ile küçültü
 - https://polyhaven.com/a/round_spectacles
 - https://polyhaven.com/a/round_wooden_table_01
 - https://polyhaven.com/a/rusted_spade_01
+- https://polyhaven.com/a/seadogs_compass
 - https://polyhaven.com/a/shrub_04
+- https://polyhaven.com/a/signal_flashlight
 - https://polyhaven.com/a/spinning_wheel_01
 - https://polyhaven.com/a/street_rat
 - https://polyhaven.com/a/sweet_potato
 - https://polyhaven.com/a/tree_stump_01
+- https://polyhaven.com/a/vintage_binocular
 - https://polyhaven.com/a/vintage_grandfather_clock_01
+- https://polyhaven.com/a/vintage_lighter
+- https://polyhaven.com/a/vintage_microscope
 - https://polyhaven.com/a/vintage_oil_lamp
 - https://polyhaven.com/a/vintage_pocket_watch
+- https://polyhaven.com/a/vintage_radio_transceiver
 - https://polyhaven.com/a/vintage_suitcase
 - https://polyhaven.com/a/vintage_telephone_wall_clock
+- https://polyhaven.com/a/vintage_wooden_drawer_01
 - https://polyhaven.com/a/watering_can_metal_01
 - https://polyhaven.com/a/weed_plant_02
 - https://polyhaven.com/a/wicker_basket_01

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {goruntu} from '../platform/goruntu.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -57,7 +58,6 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
   renderer.debug.checkShaderErrors=Boolean(import.meta.env?.DEV); // her programda ekran kartını bekletir
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate=true;
@@ -197,7 +197,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
   }
 
   function renderFrame(t){
-    renderer.info.reset();
+    renderer.info.reset();renderer.toneMappingExposure=1.08*goruntu.parlaklik;
     // Fener gölgesi bir kare arayla yenilenir: göz fark etmez, gölge çizimi yarıya iner
     if(lamp.light.shadow.autoUpdate===false&&lamp.golgeAcik)lamp.light.shadow.needsUpdate=(++sayac&1)===1;
     if(cfg.post&&composer){

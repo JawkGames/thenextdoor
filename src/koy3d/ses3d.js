@@ -105,14 +105,10 @@ export function adimParametreleri(yuzey='toprak',yavas=false){
 function ayarOku(settingsKey){
   try{
     const raw=globalThis.localStorage?.getItem(settingsKey);
-    if(!raw)return {ses:true,duzey:0.8};
-    const parsed=JSON.parse(raw);
-    return {
-      ses:parsed?.ses!==false,
-      duzey:typeof parsed?.duzey==='number'?Math.max(0,Math.min(1,parsed.duzey)):0.8
-    };
+    const parsed=raw?JSON.parse(raw):null,sayi=(v,yok)=>typeof v==='number'?Math.max(0,Math.min(1,v)):yok;
+    return {ses:parsed?.ses!==false,duzey:sayi(parsed?.duzey,.8),ortam:sayi(parsed?.ortam,1),efekt:sayi(parsed?.efekt,1)};
   }catch{
-    return {ses:true,duzey:0.8};
+    return {ses:true,duzey:.8,ortam:1,efekt:1};
   }
 }
 
@@ -295,6 +291,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
   let master=null;
   let dryBus=null;
   let wetSend=null;
+  let ortamBus=null,ortamIslak=null,efektBus=null,efektIslak=null; // radyodaki ORTAM ve EFEKT düğmeleri bu yolları kısar
   let reverbRet=null;
   let bufs=null;
   let amb=null;
@@ -352,6 +349,9 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     wetSend=ctx.createGain();
     wetSend.gain.value=1.0;
 
+    const yol=hedef=>{const g=ctx.createGain();g.connect(hedef);return g;};
+    ortamBus=yol(dryBus);ortamIslak=yol(wetSend);efektBus=yol(dryBus);efektIslak=yol(wetSend);
+
     reverbRet=ctx.createGain();
     reverbRet.gain.value=0.34;
 
@@ -386,7 +386,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     rainSrc.connect(rainHp);
     rainHp.connect(rainLp);
     rainLp.connect(rainGain);
-    rainGain.connect(dryBus);
+    rainGain.connect(ortamBus);
     rainSrc.start();
 
     const windSrc=ctx.createBufferSource();
@@ -406,8 +406,8 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     windGain.gain.value=0.0001;
     windSrc.connect(windBp);
     windBp.connect(windGain);
-    windGain.connect(dryBus);
-    windGain.connect(wetSend);
+    windGain.connect(ortamBus);
+    windGain.connect(ortamIslak);
     windSrc.start();
     windLfo.start();
 
@@ -421,31 +421,32 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     stoveGain.gain.value=0.0001;
     stoveSrc.connect(stoveLp);
     stoveLp.connect(stoveGain);
-    stoveGain.connect(dryBus);
+    stoveGain.connect(ortamBus);
     stoveSrc.start();
 
     // Geçmişin altında duran üç ses: re, la, fa. Yavaşça açılıp kapanır.
     const padLp=ctx.createBiquadFilter();padLp.type='lowpass';padLp.frequency.value=330;padLp.Q.value=.6;
-    const padGain=ctx.createGain();padGain.gain.value=0.0001;padLp.connect(padGain);padGain.connect(dryBus);padGain.connect(wetSend);
+    const padGain=ctx.createGain();padGain.gain.value=0.0001;padLp.connect(padGain);padGain.connect(ortamBus);padGain.connect(ortamIslak);
     const padlar=[[73.42,.5],[73.9,.4],[110,.34],[174.61,.16],[36.7,.6]].map(([f,g])=>{const o=ctx.createOscillator(),k=ctx.createGain();o.type='triangle';o.frequency.value=f;k.gain.value=g;o.connect(k);k.connect(padLp);o.start();return o;});
     const padLfo=ctx.createOscillator(),padDer=ctx.createGain();padLfo.frequency.value=.07;padDer.gain.value=120;padLfo.connect(padDer);padDer.connect(padLp.frequency);padLfo.start();
 
     // Eski benzinli motor: üç alt ses, düzensiz teklemeyle titreyen kahverengi gürültü
     const motorGain=ctx.createGain(),motorLp=ctx.createBiquadFilter(),motorTit=ctx.createGain(),motorLfo=ctx.createOscillator(),motorLfoG=ctx.createGain();motorGain.gain.value=.0001;motorLp.type='lowpass';motorLp.frequency.value=210;motorTit.gain.value=.75;motorLfo.type='triangle';motorLfo.frequency.value=13.3;motorLfoG.gain.value=.28;motorLfo.connect(motorLfoG);motorLfoG.connect(motorTit.gain);
     const motorOsc=[[27,.5],[54.4,.30],[81,.12]].map(([f,g])=>{const o=ctx.createOscillator(),k=ctx.createGain();o.type='sawtooth';o.frequency.value=f;k.gain.value=g;o.connect(k);k.connect(motorTit);o.start();return o;}),motorNoise=ctx.createBufferSource(),motorNg=ctx.createGain();motorNoise.buffer=bufs.brown;motorNoise.loop=true;motorNg.gain.value=.9;motorNoise.connect(motorNg);motorNg.connect(motorTit);motorNoise.start();motorLfo.start();
-    motorTit.connect(motorLp);motorLp.connect(motorGain);motorGain.connect(dryBus);
+    motorTit.connect(motorLp);motorLp.connect(motorGain);motorGain.connect(ortamBus);
 
     // Kalabalık: yüzlerce ayrı el çırpışı ve uzaktan gelen uğultu; dört saniyelik döngü
-    const halkGain=ctx.createGain();halkGain.gain.value=.0001;halkGain.connect(dryBus);halkGain.connect(wetSend);
+    const halkGain=ctx.createGain();halkGain.gain.value=.0001;halkGain.connect(ortamBus);halkGain.connect(ortamIslak);
     const halkSrc=ctx.createBufferSource();halkSrc.buffer=makeAudioBuffer(ctx,[alkisDongusu(sr,r),alkisDongusu(sr,r)]);halkSrc.loop=true;halkSrc.connect(halkGain);halkSrc.start();
     const ugultu=ctx.createBufferSource(),ugBp=ctx.createBiquadFilter(),ugG=ctx.createGain();ugultu.buffer=bufs.brown;ugultu.loop=true;ugultu.playbackRate.value=1.7;ugBp.type='bandpass';ugBp.frequency.value=430;ugBp.Q.value=.8;ugG.gain.value=.9;ugultu.connect(ugBp);ugBp.connect(ugG);ugG.connect(halkGain);ugultu.start();
+    ayarYenile();
     amb={halkGain,motorGain,motorOsc,padGain,rainHp,rainLp,rainGain,windBp,windGain,stoveGain,srcs:[halkSrc,ugultu,rainSrc,windSrc,windLfo,stoveSrc,padLfo,motorNoise,motorLfo,...motorOsc,...padlar]};
   }
 
   /** Öfkeli kalabalık yalnız kaybedilen gecede duyulur; ilk istendiğinde üretilir. */
   function ofkeKur(){
     if(amb.ofkeGain)return;
-    const g=amb.ofkeGain=ctx.createGain(),hiz=16000;g.gain.value=.0001;g.connect(dryBus);g.connect(wetSend);
+    const g=amb.ofkeGain=ctx.createGain(),hiz=16000;g.gain.value=.0001;g.connect(ortamBus);g.connect(ortamIslak);
     const b=ctx.createBuffer(2,hiz*6,hiz);const v=ofkeDongusu(hiz,r,{kisi:12}),p=Math.round(hiz*2.3),d=new Float32Array(v.length);d.set(v.subarray(p));d.set(v.subarray(0,p),v.length-p); // iki kulak aynı kalabalığı kaydırılmış duyar: tek üretim yeter
     b.copyToChannel(v,0);b.copyToChannel(d,1);
     const s=ctx.createBufferSource(),u=ctx.createBufferSource(),f=ctx.createBiquadFilter(),k=ctx.createGain();s.buffer=b;s.loop=true;s.connect(g);s.start();
@@ -462,6 +463,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     if(!ctx||!master)return;
     const ayar=ayarOku(settingsKey);
     master.gain.setTargetAtTime(ayar.ses?ayar.duzey:0,ctx.currentTime,0.04);
+    for(const [d,...yollar] of [[ayar.ortam,ortamBus,ortamIslak],[ayar.efekt,efektBus,efektIslak]])for(const y of yollar)y.gain.setTargetAtTime(d*d,ctx.currentTime,0.04);
   }
 
   // Anıdaki ses bulunduğu yerden gelir: her çağrının kendi çıkışı, uzaklığı ve yönü
@@ -483,12 +485,12 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     src.connect(flt);
     flt.connect(g);
-    g.connect(cikis??dryBus);
+    g.connect(cikis??efektBus);
     if(wet>0){
       const w=ctx.createGain();
       w.gain.value=wet;
       g.connect(w);
-      w.connect(cikisIslak??wetSend);
+      w.connect(cikisIslak??efektIslak);
     }
     src.start(t,r()*Math.max(0,buf.duration-0.5),dur+0.04);
   }
@@ -509,12 +511,12 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
     osc.connect(flt);
     flt.connect(g);
-    g.connect(cikis??dryBus);
+    g.connect(cikis??efektBus);
     if(wet>0){
       const w=ctx.createGain();
       w.gain.value=wet;
       g.connect(w);
-      w.connect(cikisIslak??wetSend);
+      w.connect(cikisIslak??efektIslak);
     }
     osc.start(t);
     osc.stop(t+dur+0.03);
@@ -528,8 +530,8 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
     if(sec.guc!==undefined||sec.yan){
       if((sec.guc??1)<.012)return;
       const g=ctx.createGain(),w=ctx.createGain(),y=ctx.createStereoPanner?.();
-      g.gain.value=sec.guc??1;w.gain.value=Math.sqrt(sec.guc??1)*.8;w.connect(wetSend);
-      if(y){y.pan.value=sec.yan??0;g.connect(y);y.connect(dryBus);}else g.connect(dryBus);
+      g.gain.value=sec.guc??1;w.gain.value=Math.sqrt(sec.guc??1)*.8;w.connect(efektIslak);
+      if(y){y.pan.value=sec.yan??0;g.connect(y);y.connect(efektBus);}else g.connect(efektBus);
       cikis=g;cikisIslak=w;
     }
     try{seslendir(tur,sec);}finally{cikis=cikisIslak=null;}
@@ -617,7 +619,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
       return;
     }
     if(kayitlar.has(tur)){
-      const yer=cikis??dryBus;
+      const yer=cikis??efektBus;
       kayitlar.get(tur).then(buffer=>{
         if(!buffer||disposed)return;
         const start=ctx.currentTime;
@@ -641,11 +643,11 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
       diag.lastStep={yuzey,yavas,t};
       const stepOut=ctx.createGain();
       stepOut.gain.value=0.92;
-      stepOut.connect(cikis??dryBus);
+      stepOut.connect(cikis??efektBus);
       const stepWet=ctx.createGain();
       stepWet.gain.value=yuzey==='islak-tas'||yuzey==='ahsap'?0.28:0.18;
       stepOut.connect(stepWet);
-      stepWet.connect(cikisIslak??wetSend);
+      stepWet.connect(cikisIslak??efektIslak);
       synthesizeAdim(ctx,stepOut,t,yuzey,yavas,r,bufs.pink);
       return;
     }
@@ -869,7 +871,7 @@ export function ses3dKur({settingsKey='7d7k-ayar'}={}){
       }
       master=null;
       dryBus=null;
-      wetSend=null;
+      wetSend=ortamBus=ortamIslak=efektBus=efektIslak=null;
       reverbRet=null;
       bufs=null;
     }
