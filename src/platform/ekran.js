@@ -28,6 +28,17 @@ export async function tamEkranKapat(belge){
 
 export const tamEkranDegistir=belge=>tamEkranMi(belge)?tamEkranKapat(belge):tamEkranAc(belge);
 
+// O tuşu her ekranda tam ekranı açar/kapatır. Yakalama aşamasında dinlenir: açık panel ya da oyun tuşu yutamaz.
+export function tamEkranTusu(pencere=globalThis){
+  const bas=e=>{
+    if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.key?.toLowerCase()!=='o') return;
+    if(e.target?.closest?.('textarea,[contenteditable],input:not([type=checkbox],[type=range])')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); tamEkranDegistir();
+  };
+  pencere.addEventListener('keydown',bas,true);
+  return ()=>pencere.removeEventListener('keydown',bas,true);
+}
+
 // 'dikey' | 'yatay'
 export function yon(pencere=globalThis){
   const m=pencere?.matchMedia?.('(orientation: portrait)');

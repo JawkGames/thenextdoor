@@ -12,7 +12,7 @@ import {koy} from '../icerik/index.js';
 import {gorselYolu,gorselleriYukle} from '../platform/gorseller.js';
 import {azHareket} from '../platform/tercih.js';
 import {goruntu,goruntuAyarla,EFEKTLER} from '../platform/goruntu.js';
-import {tamEkranMi,tamEkranDegistir} from '../platform/ekran.js';
+import {tamEkranMi,tamEkranDegistir,tamEkranTusu} from '../platform/ekran.js';
 import {sesBaslat,ortam as ortamCal,efekt,duzey,sustur} from '../ses/index.js';
 import {sozDuzeyi} from '../ses/soz.js';
 import {okuyucuDuzeyi,okumaSesiBagla} from '../ses/okuyucu.js';
@@ -112,7 +112,7 @@ export function kabukKur(){
   if(document.fullscreenEnabled||document.webkitFullscreenEnabled){
     const simgeAc='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>';
     const simgeKapat='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>';
-    const tamEkranDugme=el('button',{sinif:'dugme tam-ekran-dugme',ozellik:{type:'button','aria-label':T.ayar.tamEkran,title:T.ayar.tamEkran},
+    const tamEkranDugme=el('button',{sinif:'dugme tam-ekran-dugme',ozellik:{type:'button','aria-label':T.ayar.tamEkran,title:T.ayar.tamEkran+' (O)'},
       tik:async()=>{ses('dugme'); await tamEkranDegistir();}});
     const tamEkranGuncelle=()=>{
       const acik=tamEkranMi();
@@ -120,6 +120,7 @@ export function kabukKur(){
       tamEkranDugme.setAttribute('aria-pressed',String(acik));
     };
     tamEkranGuncelle();
+    if(!globalThis.Capacitor?.isNativePlatform?.()) tamEkranTusu();
     document.addEventListener('fullscreenchange',tamEkranGuncelle);
     document.addEventListener('webkitfullscreenchange',tamEkranGuncelle);
     kokEl.append(tamEkranDugme);
@@ -229,7 +230,7 @@ export function kabukKur(){
       el('button',{sinif:'ofis-kaynak',yazi:'Kaynaklar',tik:()=>{ses('dugme');kaynaklariAc(kokEl);}}),
       globalThis.masaustu?.cik?el('button',{sinif:'ofis-cik',yazi:T.menu.cik,tik:async()=>{if(await onaySor(T.menu.cikSoru))globalThis.masaustu.cik();}}):null);
     if(document.fullscreenEnabled&&!globalThis.masaustu&&!globalThis.Capacitor?.isNativePlatform?.()){
-      const tam=el('button',{sinif:'ofis-tam',ozellik:{'aria-label':T.ayar.tamEkran,title:T.ayar.tamEkran},tik:()=>tamEkranDegistir()});
+      const tam=el('button',{sinif:'ofis-tam',ozellik:{'aria-label':T.ayar.tamEkran,title:T.ayar.tamEkran+' (O)'},tik:()=>tamEkranDegistir()});
       tam.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg>';
       kutu.append(tam);
     }

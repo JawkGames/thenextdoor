@@ -12,6 +12,7 @@ göster ("Bu kimin?"). Eşyanın sahibi katilin sıradaki kapısıdır; onu koru
 - **Yetki taşları:** kelepçe (1. gün), jandarma şapkası (2), arama izni (3), tebeşir (5), büyüteç (6). Masada
   sürükleyerek ya da tıklayıp kartın üstüne tıklayarak konur.
 - **Defter:** bulunanlar ve olası sahipleri, günün ifadeleri, şüpheliler, temize çıkanlar, ölenler, telgraflar.
+- **O:** her ekranda tam ekranı açar/kapatır.
 - **Son:** hüküm kâğıdı, kayıpların sahneleri, yangının hikâyesi, pencere kalabalığı ve döküm.
 
 ## Sarıkuyu 3D (menüde "3D Köy")
