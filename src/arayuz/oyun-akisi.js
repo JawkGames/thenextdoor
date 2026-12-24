@@ -102,7 +102,6 @@ export function oyunAkisiKur({koyGecesi=null,dunya,dunyaHazir,kokEl,katman,karar
       g.baslik?el('h2',{yazi:g.baslik}):null,
       ...g.satirlar.map(s=>el('p',{yazi:doldur(s,{sinir:olumSiniri(d)})})),
       g.imza?el('p',{sinif:'imza',yazi:g.imza}):null);
-    if(g.tur==='telgraf') kagit.style.backgroundImage=`url("${gorselYolu('masa/telgraf')}")`;
     const ileri=dugme(T.devamEt,()=>{ses('sayfa'); karart(()=>girisEkrani(i+1));},'ana');
     katman.replaceChildren(el('div',{sinif:'kagit-ekran belir'},kagit,el('div',{sinif:'dugme-sira'},ileri,
       i<T.giris.length-1?dugme(T.gec,()=>karart(()=>telgrafEkrani())):null)));
@@ -125,7 +124,6 @@ export function oyunAkisiKur({koyGecesi=null,dunya,dunyaHazir,kokEl,katman,karar
       ...telgrafSatirlari(tg).map(s=>el('p',{yazi:s})),
       ...yeniTaslar().map(t=>el('p',{sinif:'yeni-tas',yazi:T.tas.yeni[t]})),
       el('p',{sinif:'telgraf-son',yazi:(kalanGun>0?doldur(T.telgraf.kalanGun.cok,{n:kalanGun}):T.telgraf.kalanGun.son)+' '+doldur(T.telgraf.sabir,{n:sabir})}));
-    kagit.style.backgroundImage=`url("${gorselYolu('masa/telgraf')}")`;
     const f=fotoBekliyor();
     const ileri=dugme(f?T.masa.dugme.foto:T.foto.masaya,()=>karart(()=>f?fotografEkrani():masaEkrani()),'ana');
     katman.replaceChildren(el('div',{sinif:'kagit-ekran belir'},kagit,el('div',{sinif:'dugme-sira'},ileri)));
