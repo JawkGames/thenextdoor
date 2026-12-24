@@ -8,9 +8,9 @@
 <style>html,body{margin:0;height:100%;background:#070808}</style>
 </head>
 <body>
-<!-- Tek tam ekran canvas (bütün sahneler bunu paylaşır) ve üstünde arayüz katmanı. Arayüzü src/arayuz/kabuk.js kurar. -->
+<!-- Üç boyutlu dünyanın tuvali #dunya içine kurulur (src/masa3d), üstünde arayüz katmanı durur. Arayüzü src/arayuz/kabuk.js kurar. -->
 <div class="oyun" id="oyun">
-  <canvas id="sahne"></canvas>
+  <div class="dunya" id="dunya"></div>
   <div class="katman" id="katman"></div>
   <header class="ust" id="ust" hidden>
     <span class="ust-durum" id="ustDurum"></span>

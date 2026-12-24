@@ -1,16 +1,14 @@
-// Görüntü efektleri: eskitme katmanı. Varsayılan hepsi açık; oyuncu rahatsız olursa tek tek kapatabilir.
-// Tarayıcıda "az hareket" tercihi varsa hareketli olanlar (titreme, kaynama, bant) baştan kapalı gelir.
+// Görüntü efektleri. Varsayılan açık; oyuncu rahatsız olursa kapatabilir. Tarayıcıda "az hareket" tercihi varsa kapalı gelir.
 // Ayar bu tarayıcıda saklanır (localStorage); okunamazsa varsayılanlar kullanılır.
 
 import {azHareket} from './tercih.js';
 
 const ANAHTAR='7d7k-goruntu';
 
-// film: film kumu, çizikler ve tozlar · titreme: lambanın titremesi ve ara sıra sönüp yanması
-// kaynama: hatların saniyede birkaç kez titremesi · bant: ekranda yavaşça kayan soluk bant (eski tüp ekran)
-export const EFEKTLER=['film','titreme','kaynama','bant'];
+// titreme: asılı lambanın titremesi ve ara sıra göz kırpması
+export const EFEKTLER=['titreme'];
 
-const varsayilan=()=>({film:true,titreme:!azHareket,kaynama:!azHareket,bant:!azHareket});
+const varsayilan=()=>({titreme:!azHareket});
 
 function oku(){
   const v=varsayilan();

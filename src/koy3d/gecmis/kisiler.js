@@ -15,7 +15,7 @@ const dosya=import.meta.glob('./kisi/*.glb',{eager:true,query:'?url',import:'def
 /** Anıdaki kişinin ışığı: tozla gelir, tozla dağılır; gece karanlığında kenarından ay alır. */
 function aniIsigi(m,u){
   // Kar omuza ve şapkaya oturur; saça ve yüze değil
-  m.defines={...m.defines,[m.name==='govde'||m.name==='aks'?'GECMIS_KISI':'GECMIS_YOK']:'',...(m.name==='kil'&&{GECMIS_SAC:''})};
+  m.defines={...m.defines,[/^(govde|aks|ortu)$/.test(m.name)?'GECMIS_KISI':'GECMIS_YOK']:'',...(m.name==='kil'&&{GECMIS_SAC:''})};
   if(m.name==='kil')m.userData.ozelNormal=true; // etkisiz normal haritası, saç kartının düzeltilmiş yönünü geri çevirirdi
   m.onBeforeCompile=s=>{
     Object.assign(s.uniforms,u);
@@ -67,9 +67,10 @@ export function kadroKur({anisotropy=8}={}){
         const m=o.material;
         for(const k of ['map','normalMap','roughnessMap','metalnessMap'])if(m[k]){m[k].anisotropy=anisotropy;dokular.add(m[k]);}
         if(m.name==='aks'){m.map=renk;m.roughnessMap=m.metalnessMap=orm;m.metalness=1;}
+        if(m.name==='ortu')m.metalness=0;
         m.roughness=1;m.envMapIntensity=.8;m.side=T.FrontSide;
         if(m.name==='kil'||m.transparent){m.transparent=false;m.alphaTest=.34;m.side=T.DoubleSide;m.depthWrite=true;m.roughness=.7;}
-        if(m.name==='govde'||m.name==='aks')m.side=T.DoubleSide;
+        if(/^(govde|aks|ortu)$/.test(m.name))m.side=T.DoubleSide;
         m.normalScale?.setScalar(1.15);
       });
       kaynak.set(ad,g);

@@ -4,6 +4,7 @@ import {arayuzKur} from './gecmis/arayuz.js';
 import {zaman,gokHaritasi,kisiGolgesi} from './gecmis/zaman.js';
 import {karYagisi,bulutlar,ayakIzleri,lekeler} from './gecmis/parcacik.js';
 import {kadroKur} from './gecmis/kisiler.js';
+import {anilarinKadrosu} from './kadro.js';
 import {esyaAtolyesi} from './gecmis/esyalar.js';
 import {ev1936Kur} from './gecmis/ev1936.js';
 import {sahneKur,Halka} from './gecmis/sahne.js';
@@ -61,7 +62,7 @@ export function hatiraKur({hikaye,bastan=false,scene,camera,root,world,keys,ses,
   let sahne=null,kamera=null,ev=null,film=null,hapis=null;
   /** Köy kurulduktan sonra arka planda: 1936 evi, hapishane, kişiler ve filmler. */
   async function kur({nefes,ilerle=()=>{}}){
-    await Promise.all([kadro.yukle(undefined,{nefes,ilerle:v=>ilerle(.6*v)}),atolye.modelYukle()]);
+    await Promise.all([kadro.yukle(anilarinKadrosu(vaka?.id),{nefes,ilerle:v=>ilerle(.6*v)}),atolye.modelYukle()]);
     await nefes();ev=ev1936Kur({scene:world.kok,lib,litMat:world.litMat,uniforms});world.havuz.ekle(ev.isik);world.havuz.ekle(ev.icIsik);
     await nefes();if(sonlar.length)hapis=hapishaneKur({scene:world.kok,lib,havuz:world.havuz});
     await nefes();sahne=sahneKur({grup,kadro,atolye,golge});Object.assign(sahne,{ev,hapis,harlat:world.demirci.harlat,bakkal:world.bakkalIsigi,zaman});

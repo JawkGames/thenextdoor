@@ -1,0 +1,123 @@
+import * as T from 'three';
+import '../koy3d/sis.js';
+import {zaman} from '../koy3d/gecmis/zaman.js';
+import {isikHavuzu} from '../koy3d/isik.js';
+import {dokuKutuphanesi,ortamHaritasiUret} from '../koy3d/dokular.js';
+import {dokuYukleyici} from '../koy3d/yukleme/doku.js';
+import {kademeKur} from '../koy3d/yukleme/kademe.js';
+import {hazirlayiciKur} from '../koy3d/yukleme/hazirla.js';
+import {renderSistemiKur} from '../koy3d/render.js';
+import {ayarlariOku,ayarlariYaz,presetUygula} from '../koy3d/ayarlar.js';
+import {kadroKur} from '../koy3d/gecmis/kisiler.js';
+import {esyaAtolyesi} from '../koy3d/gecmis/esyalar.js';
+import {azHareket} from '../platform/tercih.js';
+import {goruntu} from '../platform/goruntu.js';
+import {OX,MY,MGEN,MZ} from './olcu.js';
+import {odaKur} from './oda.js';
+import {nesneAtolyesi} from './nesneler.js';
+import {masaUstuKur} from './masa.js';
+import {kisiSahnesi} from './kisi.js';
+import {olayYeriKur} from './olayYeri.js';
+
+// Masa bölümünün üç boyutlu dünyası: tek tuval, tek oda; menüden hüküm gecesine kadar açık kalır.
+// Köy (koy3d) açılırken bütünüyle kapanır, dönünce yeniden kurulur: ekran kartında aynı anda tek dünya durur.
+const V=T.Vector3,yumusak=u=>u*u*(3-2*u);
+
+/** Kameranın durakları. p: göz, h: bakılan yer, fov: dikey açı, en: bakılan uzaklıkta sığması gereken yarı genişlik (m) */
+const DURAK={
+  menu:{p:[1.55,1.86,1.95],h:[-.30,.92,-.62],fov:50,en:1.75,oyna:.16},
+  masa:{p:[0,MY+1.84,MZ+.46],h:[0,MY,MZ+.005],fov:39.5,en:MGEN/2+.01,oyna:.035},
+  kagit:{p:[-.18,MY+1.02,MZ+.92],h:[-.12,MY,MZ-.12],fov:42,en:.7,oyna:.05},
+  sorgu:{p:[.04,1.33,1.02],h:[0,1.055,-.64],fov:33,en:.50,oyna:.10},
+  gece:{p:[-.35,1.42,.72],h:[-1.5,1.62,-3.05],fov:44,en:.7,oyna:.10}
+};
+
+const oku=()=>({...ayarlariOku(),golgeBoyut:2048}); // ay yalnız olay yerinde ve küçük bir alanda gölge düşürür
+export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
+  let cfg=oku();zaman.dalga.set([0,0,0,2]);zaman.ayar.fill(0);zaman.yas[0]=0;zaman.kisiM.fill(0);zaman.kisiM[12]=9;zaman.kisiM[15]=1; // köyün gölge haritası burada yok
+  const scene=new T.Scene();scene.background=new T.Color(0x030405);scene.fog=new T.FogExp2(0x0b0d10,.011);
+  const camera=new T.PerspectiveCamera(45,1,.04,90);camera.rotation.order='YXZ';
+  const uniforms={uTime:{value:0},uRain:{value:1},uMoonDir:{value:new V(-.32,.36,-.87).normalize()},uLampPos:{value:new V()},uLampOn:{value:1},uFlicker:{value:1},uWellLightPos:{value:new V(0,-50,0)}};
+  const kademe=kademeKur(),{nefes}=kademe,loader=dokuYukleyici({yarim:cfg.kalite==='dusuk'}),lib=dokuKutuphanesi(loader,cfg.anisotropy);
+  const spot=new T.SpotLight(0xffc27c,0,7.5,1.1,.6,1.55);spot.shadow.camera.near=.12;spot.shadow.bias=-.0005;spot.shadow.normalBias=.012;spot.shadow.radius=3;scene.add(spot,spot.target);
+  const moon=new T.DirectionalLight(0x9ac6f5,0);moon.position.set(OX-6,14,-20);moon.target.position.set(OX,0,0);moon.castShadow=true;Object.assign(moon.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:50});moon.shadow.normalBias=.03;scene.add(moon,moon.target);
+  const hemi=new T.HemisphereLight(0x8a94a0,0x3a2c20,.62);scene.add(hemi);
+  const lamp={scene:new T.Scene(),camera:new T.PerspectiveCamera(),light:spot,golgeAcik:true},havuz=isikHavuzu(scene,9);
+  const pipeline=renderSistemiKur({scene,camera,lamp,moon,dokuLib:lib,baslangicAyar:cfg}),{renderer,canvas}=pipeline;canvas.className='masa3d';kap.append(canvas);
+  scene.environment=ortamHaritasiUret(renderer,.55);scene.environmentIntensity=.42;
+  const golgeli=()=>{spot.castShadow=cfg.kalite!=='dusuk'||cfg.fenerGolge;spot.shadow.autoUpdate=true;moon.shadow.autoUpdate=false;if(spot.shadow.mapSize.x<1024){spot.shadow.mapSize.set(1024,1024);spot.shadow.map?.dispose();spot.shadow.map=null;}};golgeli();
+  const hazirlayici=hazirlayiciKur({renderer,scene,camera,hedef:pipeline.hedef,kademe,dokular:loader}),{hazirla}=hazirlayici;
+
+  // --- Kamera ---
+  const goz=new V(),bak=new V(),g0=new V(),b0=new V(),g1=new V(),b1=new V(),fare={x:0,y:0,X:0,Y:0},v=new V();
+  let durak=null,gecis=1,gecisSure=1,f0=45,f1=45,fov=45,oyna0=0,oyna=0,ozelKamera=null;
+  const sigdir=d=>{const u=Math.hypot(d.p[0]-d.h[0],d.p[1]-d.h[1],d.p[2]-d.h[2]);return Math.max(d.fov,2*Math.atan(d.en/u/camera.aspect)*180/Math.PI);};
+  function git(ad,sure=1.25,o=null){
+    const d=o??DURAK[ad];durak=ad;ozelKamera=null;g0.copy(goz);b0.copy(bak);f0=fov;g1.set(OX+d.p[0],d.p[1],d.p[2]);b1.set(OX+d.h[0],d.h[1],d.h[2]);f1=sigdir(d);oyna0=d.oyna??0;gecisSure=azHareket?0:sure;gecis=gecisSure?0:1;etkinDurak=d;
+    if(gecis===1){goz.copy(g1);bak.copy(b1);fov=f1;}
+  }
+  let etkinDurak=null;
+  function kameraGuncelle(t,dt){
+    fare.x+=(fare.X-fare.x)*Math.min(1,dt*3.2);fare.y+=(fare.Y-fare.y)*Math.min(1,dt*3.2);oyna+=(oyna0-oyna)*Math.min(1,dt*2);
+    if(ozelKamera){ozelKamera(camera,t,dt,fare);return;}
+    if(gecis<1){gecis=Math.min(1,gecis+dt/gecisSure);const u=yumusak(gecis);goz.lerpVectors(g0,g1,u);bak.lerpVectors(b0,b1,u);fov=f0+(f1-f0)*u;}
+    else if(etkinDurak){fov=sigdir(etkinDurak);}
+    const k=azHareket?0:1;camera.position.copy(goz);v.copy(bak).sub(goz);const yan=new V(-v.z,0,v.x).normalize();
+    camera.position.addScaledVector(yan,oyna*fare.x*k);camera.position.y+=oyna*.45*-fare.y*k+.003*Math.sin(t*.9)*k;
+    camera.up.set(0,1,0);camera.lookAt(bak);if(Math.abs(camera.fov-fov)>.001){camera.fov=fov;}camera.updateProjectionMatrix();
+  }
+
+  // --- Döngü ---
+  let t=0,son=0,acik=true,ready=false,butce=4;const her=new Set();
+  function adim(dt){t+=dt;uniforms.uTime.value=t;oda?.update(t,dt);masa?.update(t,dt);for(const f of her)f(t,dt);kameraGuncelle(t,dt);havuz.guncelle(camera.position,dt);uniforms.uLampPos.value.copy(spot.position);}
+  function kare(ms){const sure=son?ms-son:16,dt=Math.min(.05,sure*.001);son=ms;kademe.kare(ready?butce:18);if(!acik||!ready)return;pipeline.sureBildir(sure);adim(dt);pipeline.renderFrame(t);}
+  renderer.setAnimationLoop(kare);
+  const olay=new AbortController(),dinle=(h,ad,f)=>h.addEventListener(ad,f,{signal:olay.signal});
+  const boyut=()=>pipeline.boyutlandir(kap.clientWidth||innerWidth,kap.clientHeight||innerHeight);boyut();dinle(window,'resize',boyut);
+  let dokun=null;
+  dinle(window,'pointermove',e=>{fare.X=e.clientX/innerWidth*2-1;fare.Y=e.clientY/innerHeight*2-1;});
+  dinle(canvas,'pointerdown',e=>{try{canvas.setPointerCapture(e.pointerId);}catch{/* sahte olay */}dokun?.asagi?.(e);});dinle(canvas,'pointermove',e=>dokun?.hareket?.(e));dinle(canvas,'pointerup',e=>dokun?.yukari?.(e));
+  dinle(canvas,'pointercancel',e=>dokun?.yukari?.(e,true));dinle(canvas,'wheel',e=>dokun?.teker?.(e));dinle(canvas,'contextmenu',e=>e.preventDefault());
+  dinle(document,'visibilitychange',()=>{acik=!document.hidden;son=0;});
+  dinle(canvas,'webglcontextlost',e=>{e.preventDefault();acik=false;D.kayip?.();});
+
+  // --- Kuruluş: önce oda ve masa, gerisi istenince ---
+  let oda=null,masa=null;
+  await nefes();ilerle(.04);
+  oda=await odaKur({scene,lib,uniforms,havuz,spot,nefes,ilerle:u=>ilerle(.04+.22*u)});
+  const atolye=esyaAtolyesi(lib,{fener:null,saat:uniforms.uTime});await atolye.modelYukle();await nefes();
+  const nesneler=nesneAtolyesi(lib,atolye),kadro=kadroKur({anisotropy:cfg.anisotropy});
+  masa=masaUstuKur({kok:oda.kok,lib,nesneler,ses,az:azHareket});masa.bagla(camera,canvas);ilerle(.30);
+  if(vitrin){masa.goster(vitrin);await masa.onYukle(vitrin.kisiler.map(k=>k.id));masa.kilitle();} // menüde masa boş durmaz; kart ve taş gölgelendiricileri de burada derlenir
+  git('menu',0);kameraGuncelle(0,0);
+  await hazirla(oda.kok,{paralel:4,ilerle:u=>ilerle(.30+.70*u)});oda.kok.visible=true;ready=true;son=0;
+
+  const ortak={scene,lib,uniforms,havuz,kadro,nesneler,atolye,spot,moon,hemi,nefes,hazirla,ses,camera,canvas,oda,her,
+    dokunma(d){dokun=d;},
+    /** Perde kapalıyken hazırlık hızlanır: karede ayrılan süre (ms) */
+    butce(v=4){butce=v;},kamera(f){ozelKamera=f;},get fare(){return fare;}};
+  const kisi=kisiSahnesi(ortak),olayYeri=olayYeriKur(ortak);
+
+  const D={
+    canvas,camera,oda,masa,kisi,olayYeri,kadro,kayip:null,
+    git,get durak(){return durak;},
+    /** Odadaki bir yerin ekrandaki yüzdesi (menü işaretleri için) */
+    ekranda(x,y,z){v.set(OX+x,y,z).project(camera);return {x:(v.x+1)/2,y:(1-v.y)/2,on:v.z<1};},
+    /** kip: masa dokunulabilir mi */
+    masaAc(o){olayYeri.kapat();oda.isikAyar(1);git('masa',durak==='masa'?0:1.05);masa.goster(o);dokun=masa;},
+    masaKilitle(){masa.kilitle();dokun=null;},
+    /** Oda görünür, masa durur: kâğıt, hüküm, menü */
+    odada(ad,{isik=1,sure=1.2}={}){olayYeri.kapat();D.masaKilitle();oda.isikAyar(isik);if(durak!==ad)git(ad,sure);},
+    kalite(ad){ayarlariYaz(presetUygula(ad));cfg=oku();pipeline.kaliteUygula(cfg);golgeli();},get kaliteAdi(){return cfg.kalite;},
+    titremeOku(){oda.titreme=goruntu.titreme;},
+    ses:null,adim,ciz:()=>pipeline.renderFrame(t),durdur(v=true){acik=!v;son=0;},istatistik:()=>pipeline.getStats(),
+    kapat(){
+      acik=false;olay.abort();kademe.kapat();renderer.setAnimationLoop(null);kisi.kapat();olayYeri.temizle();
+      const g=new Set();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isSkinnedMesh)o.skeleton.dispose();if(o.geometry)g.add(o.geometry);o.shadow?.dispose?.();});for(const a of g)a.dispose();
+      scene.environment?.dispose?.();hazirlayici.temizle();kadro.temizle();lib.temizle();pipeline.temizle();renderer.forceContextLoss();canvas.remove();
+      zaman.dalga.fill(0);zaman.yas[0]=1;zaman.kisiM.fill(0);
+    }
+  };
+  D.titremeOku();
+  return D;
+}

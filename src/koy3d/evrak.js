@@ -4,7 +4,7 @@ import sayfaUrl from '../../varliklar/gorsel/kagit/defter-sayfa.webp';
 import notUrl from '../../varliklar/gorsel/kagit/defter-notu.webp';
 import telgrafUrl from '../../varliklar/gorsel/masa/telgraf.webp';
 import seritUrl from '../../varliklar/gorsel/arayuz/daktilo-kagidi.webp';
-import aileUrl from '../../varliklar/gorsel/kayip/ismail.webp';
+import aileUrl from '../../varliklar/gorsel/aile/salih-ailesi.webp';
 import {YER,YAPI,BOLGE,SINIR,tasMaske,patikaMaske} from './yerlesim.js';
 import {zar} from './geometri.js';
 

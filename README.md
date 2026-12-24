@@ -7,7 +7,7 @@ göster ("Bu kimin?"). Eşyanın sahibi katilin sıradaki kapısıdır; onu koru
 ## Oynanış
 
 - **Zorluk:** *Acemi* (katil belirgin iz bırakır, köyün sabrı 5 ölüm) ya da *Dedektif* (izler karışık, sabır 3 ölüm).
-- **Gün:** telgraf → olay yeri fotoğrafı → masa (köylü kartları, yetki taşları) → sorgu odası → gece.
+- **Gün:** telgraf → olay yeri (üç boyutlu, bakınılır ve yakınlaştırılır) → masa (köylü kartları, yetki taşları) → sorgu odası → gece.
 - **Sorgu:** hazır kısa sorular; köylü alt yazıyla ve ağız oynatarak cevap verir. Ses dosyası varsa onunla konuşur.
 - **Yetki taşları:** kelepçe (1. gün), jandarma şapkası (2), arama izni (3), tebeşir (5), büyüteç (6). Masada
   sürükleyerek ya da tıklayıp kartın üstüne tıklayarak konur.
@@ -27,7 +27,7 @@ hüküm giyen köylü hapistedir ama gerçek katilden bir mektup gelir.
   Zaman çizelgesi `testler/hikaye.test.js` ile denetlenir. `kumandan.js` eski dokuz halkalı zincirdir, menüde gizlidir.
 - **Masadaki oyundan geçiş:** davanın kapandığı gece 3D oynar; iki film aynı seti (`giris/geceMeydani.js`), kadroyu ve oynatıcıyı (`giris/geceFilmi.js`) paylaşır.
   Kazanınca sevinç (`giris/sevinc.js`): suçlunun hikâyesi yazılmışsa oradan sürer, yazılmamışsa menüye döner. Kaybedince öfke (`giris/ofke.js`):
-  yanlış kişi, boş kâğıt ve dağılan köy için ayrı akış, ardından sayım. O oyunda ölenler kalabalıkta yoktur. 3D açılamazsa çizim pencere gösterilir.
+  yanlış kişi, boş kâğıt ve dağılan köy için ayrı akış, ardından sayım. O oyunda ölenler kalabalıkta yoktur. 3D açılamazsa doğrudan sayım gösterilir.
 - **Kademeli yükleme** (`src/koy3d/yukleme/`): yalnız ilk sahne beklenir. Ofis ve taksi sevinç oynarken, köy ofiste ve yolda hazırlanır; köy bitmeden
   araba varmaz. `kademe.js` kare başına süre bütçesi, `hazirla.js` gölgelendirici/doku/geometri hazırlığı, `resim.js` resimleri işçide çözme.
   Uzun kurulum yapan her işlev `async` olmalı ve arada `await nefes()` demelidir.
@@ -59,16 +59,30 @@ sesin süresine yayılır. Dosyası olmayan söz sessiz söylenir. Selamlar haz�
 Arayüz sesleri `varliklar/ses/<ad>_<n>.ogg` (click, page, clue, door, step, verdict). Dosyası olmayan olaylar
 `src/ses/tarif.js` içindeki üretilen seslerle çalar.
 
+## Soruşturma odası (`src/masa3d`)
+
+Menü, masa, sorgu, olay yeri, gece ve kayıp filmi tek üç boyutlu dünyada geçer (`dunya.js`; kamera durakları `DURAK`).
+Köy açılırken bu dünya kapanır, dönünce yeniden kurulur. Kâğıtlar, düğmeler, alt yazı ve defter HTML'dir.
+
+- `oda.js` oda ve ışıklar, `masa.js` kartlar ve taşlar, `kisi.js` + `yuz.js` kapıdan girip oturan ve konuşan köylü,
+  `olayYeri.js` olay yeri ile kayıp filmi, `mekanlar.js` köyün evleri (yeni mekân = yeni satır), `nesneler.js` yere düşen izlerin modelleri.
+- **Köylüler** (`src/koy3d/kadro.js`): kart fotoğrafı, sorgu, gece kalabalığı, geçmiş filmleri ve panolar aynı gövdeyi kullanır.
+  Gövdeler `araclar/kisi-uret/` ile Microsoft Rocketbox kişilerinden üretilir.
+- **Vesikalıklar** (`varliklar/gorsel/portre`): `npm run dev` açıkken `/araclar/vesikalik.html` oyunun kendi kişilerini çeker.
+  Bir köylünün gövdesi değişirse fotoğrafı yeniden çekilir. Aile fotoğrafı `aile()`, defterdeki taş resimleri `tas(ad)` ile aynı sayfadadır.
+- Eski iki boyutlu bölüm `yedek/0.18.2-2d-masa` dalında durur.
+
 ## Kod haritası
 
 | Klasör | İçerik |
 | --- | --- |
 | `src/tek` | oyun motoru (saf; zorluk, günler, taşlar, gece, hüküm) |
-| `src/arayuz` | kabuk (menü, ayarlar), oyun akışı, masa, sorgu ekranı, fotoğraf, defter |
-| `src/cizim` | tuval çizimi: sorgu odası sahnesi, kuklalar, olay yeri, kayıp ve pencere sahneleri |
+| `src/arayuz` | kabuk (menü, ayarlar), oyun akışı, kart düzeni (`masa-duzeni.js`), sorgu ekranı, defter |
+| `src/masa3d` | soruşturma bölümünün üç boyutlu dünyası: oda, masa, sorgu, olay yerleri, kayıp filmi |
+| `src/koy3d` | 3D köy; dokular, modeller ve kişiler `masa3d` ile ortaktır |
 | `src/diyalog` | köylü sözlerinin kuruluşu, konuşma (alt yazı + ağız) |
 | `src/dil/tr` | bütün oyun metinleri (`tek.js`) ve köylü sözleri (`sozler/`) |
-| `src/icerik` | köylüler, mekânlar, kukla tanımları |
+| `src/icerik` | köylüler, mekânlar |
 | `src/ses` | üretilen sesler, hazır ses örnekleri, söz seslendirmesi |
 | `src/platform` | resim yükleme (tembel), ekran, görüntü efektleri |
 | `varliklar` | resimler ve sesler |

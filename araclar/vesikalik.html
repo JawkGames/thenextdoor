@@ -1,0 +1,56 @@
+<!doctype html><meta charset="utf-8"><title>Vesikalık stüdyosu</title><body style="margin:0;background:#222"><script type="module">
+// Köylülerin kart fotoğrafları oyunun kendi kişilerinden çekilir. `npm run dev` açıkken bu sayfa her köylünün resmini indirir;
+// dosyalar varliklar/gorsel/portre/<kişi>.webp yerine konur. ?indir=0 yalnız gösterir.
+import * as T from 'three';
+import '/src/koy3d/sis.js';
+import {zaman} from '/src/koy3d/gecmis/zaman.js';
+import {kadroKur} from '/src/koy3d/gecmis/kisiler.js';
+import {GOVDE} from '/src/koy3d/kadro.js';
+import {pozKur,ornekle} from '/src/koy3d/gecmis/hareket.js';
+import {ortamHaritasiUret,dokuKutuphanesi} from '/src/koy3d/dokular.js';
+import {dokuYukleyici} from '/src/koy3d/yukleme/doku.js';
+import {esyaAtolyesi} from '/src/koy3d/gecmis/esyalar.js';
+import {nesneAtolyesi} from '/src/masa3d/nesneler.js';
+zaman.dalga.set([0,0,0,2]);zaman.yas[0]=0;
+const W=396,H=444,r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(W*2,H*2);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+const kadro=kadroKur({anisotropy:8}),s=new T.Scene();s.background=new T.Color(0x6d675c);s.fog=new T.FogExp2(0,1e-5);s.environment=ortamHaritasiUret(r,.6);s.environmentIntensity=.55;
+const perde=new T.Mesh(new T.PlaneGeometry(4,4),new T.MeshStandardMaterial({color:0x8f8778,roughness:1}));perde.position.set(0,1.6,-.55);perde.receiveShadow=true;s.add(perde);
+const ana=new T.SpotLight(0xffe9cf,26,8,.6,.7,1.6);ana.position.set(-1.15,2.45,1.9);ana.target.position.set(0,1.55,0);ana.castShadow=true;ana.shadow.mapSize.set(2048,2048);ana.shadow.bias=-.0006;ana.shadow.normalBias=.012;
+const dolgu=new T.PointLight(0xcfd8e6,2.6,8,1.5);dolgu.position.set(1.5,1.6,1.7);const arka=new T.PointLight(0xffe2bd,3.2,4,1.6);arka.position.set(.75,2.1,-.35);s.add(ana,ana.target,dolgu,arka);
+const kam=new T.PerspectiveCamera(15.5,W/H,.05,20),c=Object.assign(document.createElement('canvas'),{width:W,height:H}),q=c.getContext('2d',{willReadFrequently:true}),bas=new T.Vector3();
+async function cek(id){
+  const [ad,ton]=GOVDE[id];await kadro.yukle([ad]);const b=kadro.kur(ad,{ton});b.u.uKenar.value.setScalar(0);b.u.uTon.value=1;s.add(b.kok);
+  const p=pozKur(kadro.h);ornekle(kadro.h,kadro.h.klip.get('dur'),0,p);p.yon=0;b.pozla(p);b.guncelle();b.basYeri(bas);
+  kam.position.set(bas.x*.6,bas.y+.03,2.35);kam.lookAt(bas.x,bas.y+.005,0);b.bak(new T.Vector3().copy(kam.position),1);b.guncelle();r.render(s,kam);
+  q.drawImage(r.domElement,0,0,W,H);s.remove(b.kok);
+  // Elle boyanmış eski fotoğraf: renk yarıya iner, kenar koyulaşır, kâğıdın greni
+  const d=q.getImageData(0,0,W,H),a=d.data;let z=7;
+  for(let i=0;i<a.length;i+=4){
+    const x=(i/4%W)/W-.5,y=Math.floor(i/4/W)/H-.5,l=.3*a[i]+.59*a[i+1]+.11*a[i+2];z=(z*1664525+1013904223)>>>0;
+    const g=(z/4294967296-.5)*13,k=(1-.95*Math.max(0,x*x+y*y-.12)*1.5)*1.06,S=[1.05,.98,.84];for(let j=0;j<3;j++)a[i+j]=((a[i+j]*.55+l*S[j]*.45)*k+7+g);
+  }
+  q.putImageData(d,0,0);return c.toDataURL('image/webp',.9);
+}
+
+/** Salih'in ailesi, 1935: yan evin kutusundan çıkan fotoğraf (src/koy3d/evrak.js eskitir). 1672×941 */
+async function aile(){
+  const w=1672,h=941,L=[['nine',-.62,-.02,.12,'dur2'],['salih',-.14,-.30,.04,'dur'],['ali',.10,.42,0,'dur2'],['hacer',.44,-.26,-.05,'dur2'],['zehra',.84,.16,-.16,'dur']],k=new T.PerspectiveCamera(25,w/h,.05,20);
+  await kadro.yukle(L.map(a=>a[0]));r.setSize(w,h);perde.scale.set(2.2,1,1);perde.position.z=-1.0;ana.target.position.set(0,1.0,0);ana.angle=.9;ana.intensity=44;ana.position.set(-1.9,2.9,3.6);ana.distance=12;dolgu.position.set(2.2,1.6,3);dolgu.intensity=6;
+  const zemin=new T.Mesh(new T.PlaneGeometry(8,6),new T.MeshStandardMaterial({color:0x5d5243,roughness:1}));zemin.rotation.x=-Math.PI/2;zemin.receiveShadow=true;s.add(zemin);k.position.set(0,1.30,4.0);k.lookAt(0,1.10,0);
+  const L2=L.map(([ad,x,z,yon,klip],i)=>{const b=kadro.kur(ad,{});b.u.uKenar.value.setScalar(0);b.u.uTon.value=1;s.add(b.kok);const p=pozKur(kadro.h);ornekle(kadro.h,kadro.h.klip.get(klip),i*1.1,p);p.yon=yon;p.x=0;p.z=0;b.pozla(p);b.kok.position.x=x;b.kok.position.z=z;b.kok.rotation.y=yon;b.guncelle();b.bak(k.position.clone(),1);b.guncelle();return b;});
+  r.render(s,k);const t=Object.assign(document.createElement('canvas'),{width:w,height:h});t.getContext('2d').drawImage(r.domElement,0,0);for(const b of L2)s.remove(b.kok);s.remove(zemin);return t.toDataURL('image/webp',.88);
+}
+/** Müfettişin taşları, defter için saydam zeminde */
+let lib=null,isler=null,yukleyici=null;
+async function tas(ad){
+  if(!lib){yukleyici=dokuYukleyici({});lib=dokuKutuphanesi(yukleyici,8);const a=esyaAtolyesi(lib,{fener:new T.Group(),saat:{value:0}});isler=nesneAtolyesi(lib,a);}
+  const n=512,q3=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});q3.setPixelRatio(1);q3.setSize(n,n);q3.toneMapping=T.ACESFilmicToneMapping;q3.toneMappingExposure=1.25;
+  const sh=new T.Scene();sh.fog=new T.FogExp2(0,1e-5);sh.environment=ortamHaritasiUret(q3,.6);const g=isler.tas(ad);sh.add(g);g.rotation.y=.35;g.updateMatrixWorld(true);
+  const kutu=new T.Box3().setFromObject(g),o=kutu.getCenter(new T.Vector3()),R=kutu.getSize(new T.Vector3()).length()/2,k=new T.PerspectiveCamera(24,1,.01,5);k.position.copy(o).add(new T.Vector3(0,.78,.62).normalize().multiplyScalar(R/Math.sin(12*Math.PI/180)));k.lookAt(o);
+  const l=new T.DirectionalLight(0xfff0d8,9);l.position.set(-1,2,.8);const l2=new T.DirectionalLight(0xd8e0ea,3);l2.position.set(1,1,1);sh.add(l,l2);
+  const dokular=[];g.traverse(o=>{if(o.isMesh)for(const v of Object.values(o.material))if(v?.isTexture)dokular.push(v);});await yukleyici.indir(dokular);
+  q3.render(sh,k);const u=q3.domElement.toDataURL('image/png');q3.dispose();return u;
+}
+window.cek=cek;window.aile=aile;window.tas=tas;window.kisiler=Object.keys(GOVDE);document.title='ok';
+if(new URLSearchParams(location.search).get('indir')!=='0'&&!navigator.webdriver)for(const id of window.kisiler){const u=await cek(id);const i=new Image();i.src=u;document.body.append(i);const l=document.createElement('a');l.href=u;l.download=id+'.webp';l.click();}
+</script>

@@ -1,74 +1,32 @@
-// Görsel oyun arayüzünün saf parçaları: iz eşleme tablosu ve sahne yöneticisi.
-import {describe,it,expect,beforeAll} from 'vitest';
-import {IZ_ESLEME,ESLEME_BOSLUKLARI,BILINMEYEN_IZ,izEsle,izAnahtari,izleriYerlestir} from '../src/arayuz/iz-esleme.js';
+// Görsel oyun arayüzünün saf parçaları: üç boyutlu dünyanın içerikle eşleşmesi ve sahne yöneticisi.
+import {describe,it,expect} from 'vitest';
+import fs from 'node:fs';
 import {sahneYoneticisi} from '../src/arayuz/sahne-yoneticisi.js';
 import {ESYA} from '../src/tek/esyalar.js';
+import {koy} from '../src/icerik/index.js';
+import {GOVDE,BOY} from '../src/koy3d/kadro.js';
+import {MEKAN3D} from '../src/masa3d/mekanlar.js';
 
-// Olay yeri modülleri içe aktarılırken DOMMatrix ister (yalnızca kurulum; çizim yapılmaz).
-let MEKANLAR, IZLER, DUZLEMLER;
-beforeAll(async()=>{
-  globalThis.DOMMatrix??=class{multiply(){return this;} inverse(){return this;}};
-  ({MEKANLAR,IZLER}=await import('../src/cizim/sahneler/olay-yeri/kutuphane.js'));
-  DUZLEMLER=Object.fromEntries(Object.entries(IZLER).map(([t,i])=>[t,i.duzlemler]));
-});
+const {kisiler,mekanlar}=koy;
+const var_=yol=>fs.existsSync(new URL('../'+yol,import.meta.url));
 
-// Simülasyonun bırakabileceği bütün fiziksel iz anahtarları (yara hariç: kurbana dokunarak bulunur)
-const tumAnahtarlar=()=>[...new Set([
-  ...Object.values(ESYA).map(e=>e.iz),
-])];
-
-describe('iz eşleme tablosu',()=>{
-  it('simülasyonun her iz anahtarının bir karşılığı var',()=>{
-    const eksik=tumAnahtarlar().filter(a=>!IZ_ESLEME[a]);
-    expect(eksik).toEqual([]);
-  });
-  it('her karşılık fotoğraf sahnesinde var olan bir iz türü',()=>{
-    for(const [a,e] of Object.entries(IZ_ESLEME)) expect(IZLER[e.tur],a).toBeTruthy();
-    expect(IZLER[BILINMEYEN_IZ.tur]).toBeTruthy();
-  });
-  it('boşluk listesi yalnızca yaklaşık eşlemeleri içerir',()=>{
-    expect(ESLEME_BOSLUKLARI.length).toBeGreaterThan(0);
-    for(const b of ESLEME_BOSLUKLARI) expect(IZ_ESLEME[b.anahtar].yaklasik).toBe(true);
-  });
-  it('kurbanın eşyası eşyanın iziyle, durmuş saat dilimin saatiyle çizilir',()=>{
-    expect(izAnahtari({alt:'kurban-esyasi',anahtar:'terzi-makasi'})).toBe('makas');
-    expect(izEsle({alt:'kurban-esyasi',anahtar:'terzi-makasi'}).tur).toBe('alet');
-    const s=izEsle({alt:'kurban-esyasi',anahtar:'durmus-saat',gercek:{gosterdigiDilim:'aksam'}});
-    expect(s).toMatchObject({tur:'saat'}); expect(s.saat).toMatch(/^\d\d:\d\d$/);
-  });
-  it('yara fotoğraf izi değildir; tanınmayan anahtar çökmez',()=>{
-    expect(izEsle({alt:'yara',anahtar:'bicak-yarasi'})).toBeNull();
-    expect(izEsle({alt:'esya',anahtar:'yeni-bir-sey'})).toMatchObject({tur:BILINMEYEN_IZ.tur});
-  });
-});
-
-describe('izleri yuvalara yerleştirme',()=>{
-  const ornek=[
-    {id:'i1',alt:'yara',anahtar:'ezik-yara'},
-    {id:'i2',alt:'esya',anahtar:'carik-izi'},
-    {id:'i3',alt:'esya',anahtar:'kirmizi-yun-ipi'},
-    {id:'i4',alt:'silah',anahtar:'balta'},
-    {id:'i5',alt:'kurban-esyasi',anahtar:'durmus-saat',gercek:{gosterdigiDilim:'gece'}},
-    {id:'i6',alt:'esya',anahtar:'gaz-damlasi'},
-  ];
-  it('her mekânda uygun düzleme, beden dışı yuvaya konur ve belirlenimcidir',()=>{
-    for(const M of Object.values(MEKANLAR)){
-      const a=izleriYerlestir({izler:ornek,yuvalar:M.yuvalar,duzlemler:DUZLEMLER,tohum:5});
-      const b=izleriYerlestir({izler:ornek,yuvalar:M.yuvalar,duzlemler:DUZLEMLER,tohum:5});
-      expect(a).toEqual(b);
-      expect(a.yerlesmeyen,M.id).toEqual([]);
-      expect(a.izler.map(i=>i.kimlik)).toEqual(['i2','i3','i4','i5','i6']);
-      for(const iz of a.izler){
-        const y=M.yuvalar[iz.yuva];
-        expect(iz.yuva).not.toBe('beden');
-        expect(DUZLEMLER[iz.tur],`${M.id}/${iz.tur}`).toContain(y.duzlem);
-        expect(y.uygunsuz||[]).not.toContain(iz.tur);
-      }
+describe('üç boyutlu dünya içerikle eksiksiz eşleşir',()=>{
+  it('her köylünün gövdesi ve o gövdeden çekilmiş kart fotoğrafı var; kimse gövdesini paylaşmaz',()=>{
+    for(const id of Object.keys(kisiler)){
+      expect(GOVDE[id],id).toBeTruthy();
+      expect(var_(`src/koy3d/gecmis/kisi/${GOVDE[id][0]}.glb`),id).toBe(true);
+      expect(var_(`varliklar/gorsel/portre/${id}.webp`),id).toBe(true);
     }
+    expect(new Set(Object.values(GOVDE).map(([a])=>a)).size).toBe(Object.keys(GOVDE).length);
+    for(const id of Object.keys(BOY)) expect(GOVDE[id],id).toBeTruthy();
   });
-  it('uygun yuva yoksa iz yerleşmeyenlere düşer',()=>{
-    const r=izleriYerlestir({izler:[{id:'x',alt:'esya',anahtar:'gaz-damlasi'}],yuvalar:{duvar:{duzlem:'arka',konum:[0,100,400]}},duzlemler:DUZLEMLER});
-    expect(r).toEqual({izler:[],yerlesmeyen:['x']});
+  it('olay yeri ve kayıp filmi açılabilecek her mekân üç boyutlu kurulu',()=>{
+    const yerler=new Set(Object.values(kisiler).flatMap(k=>[k.ev,k.kayip?.mekan??k.ev]));
+    for(const id of yerler){ expect(mekanlar[id],id).toBeTruthy(); expect(MEKAN3D[id],id).toBeTypeOf('function'); }
+  });
+  it('her eşyanın bıraktığı izin modeli var',()=>{
+    const kaynak=fs.readFileSync(new URL('../src/masa3d/nesneler.js',import.meta.url),'utf8');
+    for(const e of Object.values(ESYA)) expect(new RegExp(`(^|[\\s,{])'?${e.iz}'?[(:]`,'m').test(kaynak),e.iz).toBe(true);
   });
 });
 

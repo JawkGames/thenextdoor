@@ -1,14 +1,12 @@
 /* global __SURUM__ */
-import {ofisiCanlandir} from './ofisHava.js';
 import {hikayeSec} from './koy-hikayeleri.js';
 import {HIKAYELER,hikayeYukle} from '../koy3d/gecmis/hikayeler/liste.js';
 import {kaynaklariAc} from './kaynaklar.js';
-// Oyunun kabuğu: ortak canvas'ı, arayüz katmanını, üst çubuğu, ana menüyü, zorluk seçimini ve ayarları kurar;
+// Oyunun kabuğu: üç boyutlu dünyayı (src/masa3d), arayüz katmanını, üst çubuğu, ana menüyü, zorluk seçimini ve ayarları kurar;
 // oyunun kendisini oyun-akisi.js yürütür.
-import {cv} from '../cizim/teknik/tuval.js';
 import {sahneYoneticisi} from './sahne-yoneticisi.js';
-import {sahneKur} from './sahneler.js';
-import {oyunAkisiKur,kayitOku,kayitSil} from './oyun-akisi.js';
+import {oyunAkisiKur,kayitOku,kayitSil,ad as kisiAdi} from './oyun-akisi.js';
+import {PRESETLER} from '../koy3d/ayarlar.js';
 import {el,bekle,sonrakiKare} from './yardim.js';
 import {koy} from '../icerik/index.js';
 import {gorselYolu,gorselleriYukle} from '../platform/gorseller.js';
@@ -19,7 +17,7 @@ import {sesBaslat,ortam as ortamCal,efekt,duzey,sustur} from '../ses/index.js';
 import {sozDuzeyi} from '../ses/soz.js';
 import {okuyucuDuzeyi,okumaSesiBagla} from '../ses/okuyucu.js';
 import {ornekCal,ornekDuzeyi,ornekleriYukle} from '../ses/ornek.js';
-import {ZORLUKLAR} from '../tek/motor.js';
+import {ZORLUKLAR,TASLAR} from '../tek/motor.js';
 import T from '../dil/tr/tek.js';
 
 const AYAR='7d7k-ayar';
@@ -31,7 +29,6 @@ export function kabukKur(){
   const $=id=>document.getElementById(id);
   const kokEl=$('oyun'), katman=$('katman'), ust=$('ust'), ustDurum=$('ustDurum'), karartma=$('karartma');
   document.title=T.sayfa;
-  cv.setAttribute('aria-label',T.sayfa);
   const ayar=ayarOku();
   sesBaslat();
   const sesUygula=()=>{ duzey(ayar.duzey); sustur(!ayar.ses); sozDuzeyi(ayar.duzey,!ayar.ses); okuyucuDuzeyi(ayar.duzey,!ayar.ses); ornekDuzeyi(ayar.duzey,!ayar.ses); };
@@ -70,14 +67,32 @@ export function kabukKur(){
     ses('dugme-ustu');
   });
 
+  /** Ekran kararır, iş biter, açılır. İş uzarsa karanlıkta küçük bir yazı belirir. */
   async function karart(fn){
+    document.activeElement?.blur?.(); // kararırken Enter eski düğmeye yeniden basmasın
     if(azHareket){await fn(); return;}
     karartma.classList.add('kapali');
-    await bekle(380);
-    await fn();
-    await sonrakiKare(); await sonrakiKare();
-    karartma.classList.remove('kapali');
+    const yazi=setTimeout(()=>karartma.classList.add('bekliyor'),900);
+    try{ await bekle(380); await fn(); await sonrakiKare(); await sonrakiKare(); }
+    finally{ clearTimeout(yazi); karartma.classList.remove('kapali','bekliyor'); }
   }
+
+  /* ---------- üç boyutlu dünya ---------- */
+  // Masa bölümü tek dünyada geçer: ilk ekranda kurulur, köy açılırken kapanır, dönünce yeniden kurulur.
+  const vitrin=()=>({kisiler:Object.keys(koy.kisiler).sort().map(id=>({id,ad:kisiAdi(id),canli:true})),taslar:TASLAR.map(t=>({ad:t,etkin:true,ipucu:'',kabul:()=>false})),cizgi:false});
+  let D=null, kuruluyor=null;
+  function dunyaHazir(ilerle=()=>{}){
+    if(D) return Promise.resolve(D);
+    return kuruluyor??=(async()=>{
+      const {dunyaKur}=await import('../masa3d/dunya.js');
+      const d=await dunyaKur({kap:$('dunya'),ses,vitrin:vitrin(),ilerle});
+      d.kayip=()=>{ // ekran kartı sürücüsü düştü: kayıt yerinde, sayfayı yenilemek yeter
+        kokEl.append(el('div',{sinif:'perde',ozellik:{role:'alertdialog'}},el('div',{sinif:'kagit'},el('p',{yazi:'Ekran kartı yanıt vermedi. Soruşturman kayıtlı.'}),el('div',{sinif:'dugme-sira'},dugme('Yeniden aç',()=>location.reload(),'ana')))));
+      };
+      D=d; return d;
+    })().finally(()=>{kuruluyor=null;});
+  }
+  function dunyaKapat(){ D?.kapat(); D=null; }
   function onaySor(metin,evetYazi=T.evet,hayirYazi=T.hayir){
     return new Promise(res=>{
       const kapa=v=>{kutu.remove(); res(v);};
@@ -124,16 +139,17 @@ export function kabukKur(){
   /** perde: yükleme sürerken ekranda duran öğe; {ilerle,goster,kaldir}. secenek: koySahnesi'ne geçen ek ayarlar. */
   async function koySahnesiAc(id,perde,secenek={}){
     await sonrakiKare();await sonrakiKare();
+    dunyaKapat(); // ekran kartında aynı anda tek dünya durur
     const [{koySahnesi},hikaye]=await Promise.all([import('../koy3d/index.js'),hikayeYukle(id)]);
     perde.ilerle(0);await sonrakiKare();
-    const sahne=koySahnesi({ses,ortam,cikis:menuEkrani,hikaye,gecis:{ilerle:perde.ilerle,goster:perde.goster,temizle:perde.kaldir},
-      hikayeler:()=>{menuEkrani();hikayeSec(kokEl,{ses,sec:(i,b)=>menudenKoye?.(i,b)});},...secenek});
+    const sahne=koySahnesi({ses,ortam,cikis:()=>menuEkrani(),hikaye,gecis:{ilerle:perde.ilerle,goster:perde.goster,temizle:perde.kaldir},
+      hikayeler:async()=>{await menuEkrani();hikayeSec(kokEl,{ses,sec:(i,b)=>menudenKoye?.(i,b)});},...secenek});
     katman.replaceChildren();
     yonetici.gec('koy3d',sahne);
   }
   /**
    * Masadaki dava kapandı: o gece 3D oynar. Kazanıldıysa köy sevinir; suçlunun hikâyesi yazılmışsa oradan "2 yıl sonra"ya geçilir,
-   * yazılmamışsa menüye dönülür. Kaybedildiyse öfkeli kalabalık gelir ve bitince() çağrılır. 3D açılamazsa olmazsa() çizim pencereyi gösterir.
+   * yazılmamışsa menüye dönülür. Kaybedildiyse öfkeli kalabalık gelir ve bitince() çağrılır. 3D açılamazsa olmazsa() çağrılır.
    */
   async function koyGecesi(dava,{bitince=()=>karart(()=>menuEkrani()),olmazsa}){
     const bar=el('progress',{sinif:'ofis-ilerleme',ozellik:{max:100,value:2,'aria-label':'Sahne yükleniyor'}}),kutu=el('div',{sinif:'koy-perde'},bar);
@@ -145,8 +161,8 @@ export function kabukKur(){
     }catch(e){console.error(e);kutu.remove();olmazsa();}
   }
 
-  const oyun=oyunAkisiKur({koyGecesi,kokEl,katman,yonetici,sahneKur,karart,ses,ortam,onaySor,ustYaz,
-    defterDugme:$('defterDugme'),defterKok:$('defter'),koy,menuyeDon:yeni=>karart(()=>yeni?zorlukEkrani():menuEkrani())});
+  const oyun=oyunAkisiKur({koyGecesi:(...a)=>{yonetici.durdur();return koyGecesi(...a);},dunya:()=>D,dunyaHazir:()=>{yonetici.durdur();return dunyaHazir();},kokEl,katman,karart,ses,ortam,onaySor,ustYaz,
+    defterDugme:$('defterDugme'),defterKok:$('defter'),koy,menuyeDon:yeni=>karart(async()=>{await dunyaHazir();return yeni?zorlukEkrani():menuEkrani();})});
 
   async function oyunMenusu(){
     if(await onaySor(T.menu.anaMenuSoru,T.evet,T.hayir)) karart(()=>menuEkrani());
@@ -154,10 +170,20 @@ export function kabukKur(){
 
   /* ---------- ana menü ---------- */
   let menudenKoye=null;
-  function menuEkrani(){
+  /** İlk açılışta ve köyden dönünce: başlık, kurulum çubuğu, sonra oda. */
+  async function menuEkrani(){
     oyun.ekranTemizle(); ustYaz(null);
-    yonetici.gec('ofis-menu',{});
+    yonetici.durdur();
     ortam('ofis-gece',{gecis:1.5});
+    if(!D){
+      const bar=el('progress',{sinif:'ofis-ilerleme',ozellik:{max:100,value:2,'aria-label':'Oda hazırlanıyor'}});
+      const perde=el('div',{sinif:'dunya-perde'},el('img',{ozellik:{src:gorselYolu('arayuz/baslik'),alt:T.sayfa}}),bar);
+      katman.replaceChildren(perde);
+      try{ await dunyaHazir(v=>{bar.value=Math.max(bar.value,2+98*v);}); }
+      catch(e){ console.error(e); bar.replaceWith(el('p',{yazi:'Oyun açılamadı. Tarayıcının WebGL 2 desteğini ve bağlantını kontrol et.'})); return; }
+      if(!perde.isConnected) return;
+    }
+    D.masa.goster(vitrin()); D.odada('menu'); D.kisi.kapat();
     const kayit=kayitOku();
     const nesne=(ad,etiket,eylem,bilgi='')=>{
       const b=el('button',{sinif:'ofis-hedef '+ad,ozellik:{'aria-label':etiket},
@@ -182,19 +208,16 @@ export function kabukKur(){
         bar.value=8;
         await koySahnesiAc(id,{ilerle:v=>{bar.value=Math.max(bar.value,12+82*v);},goster:()=>{bar.value=100;kutu.classList.add('acildi');setTimeout(()=>kutu.remove(),680);},kaldir:()=>kutu.remove()},{bastan});
       }catch(e){
-        kutu.inert=false;
-        kutu.classList.remove('yukleniyor');
-        katman.replaceChildren(kutu);
-        bar.remove();
         console.error(e);
+        kutu.remove();
+        await menuEkrani();
         const hata=el('p',{sinif:'ofis-bilgi',yazi:'Köy açılamadı. WebGL 2 desteğini ve bağlantını kontrol et.'});
-        kutu.append(hata);
+        katman.append(hata);
         setTimeout(()=>hata.remove(),5000);
       }
     };
     menudenKoye=koyuAc;
     const sahne=el('div',{sinif:'ofis-kadraj'},
-      el('img',{sinif:'ofis-fon',ozellik:{src:gorselYolu('arayuz/mufettislik'),alt:'',draggable:'false'}}),
       kayit&&nesne('kitaplar',T.menu.devam,()=>oyun.devam(kayit),doldur(T.menu.devamBilgi,{gun:kayit.gun,zorluk:T.zorluk[kayit.zorluk]?.ad??''})),
       nesne('kartlar',kayit?T.menu.yeni:'Oyuna başla',yeni),
       nesne('kapi','3D Köy',koyeGir),
@@ -211,13 +234,20 @@ export function kabukKur(){
       kutu.append(tam);
     }
     katman.replaceChildren(kutu);
-    ofisiCanlandir(sahne);
+    // İşaretler odadaki eşyaların üstünde durur: kamera oynadıkça onları izler
+    const YER={kitaplar:[.80,.88,1.07,.13],kartlar:[-.32,.82,.72,.30],kapi:[1.12,1.15,-3.0,.13],lamba:[0,2.0,.16,.10]};
+    const izle=()=>{
+      if(!sahne.isConnected||!D) return;
+      for(const [ad,[x,y,z,boy]] of Object.entries(YER)){ const b=sahne.querySelector('.'+ad); if(!b) continue; const p=D.ekranda(x,y,z); b.style.left=(p.x*100).toFixed(2)+'%'; b.style.top=(p.y*100).toFixed(2)+'%'; b.style.width=b.style.height=(boy*100)+'vh'; }
+      requestAnimationFrame(izle);
+    };
+    izle();
   }
 
   /* ---------- zorluk ---------- */
   function zorlukEkrani(){
     oyun.ekranTemizle(); ustYaz(null);
-    yonetici.gec('masa',sahneKur('masa',{karart:.6}));
+    D.odada('kagit',{isik:.5});
     const istenen=Number(new URLSearchParams(location.search).get('tohum'));
     const tohum=Number.isFinite(istenen)&&istenen>0?Math.floor(istenen):Math.floor(Math.random()*1e6)+1;
     const kart=z=>{
@@ -242,12 +272,15 @@ export function kabukKur(){
     };
     const surgu=el('input',{tur:'range',ozellik:{min:0,max:1,step:.05,'aria-label':T.ayar.sesDuzeyi}}); surgu.value=ayar.duzey;
     surgu.addEventListener('input',()=>{ayar.duzey=Number(surgu.value); ayarYaz(ayar); sesUygula();});
+    const kalite=el('select',{ozellik:{'aria-label':T.ayar.kalite}},...Object.values(PRESETLER).map(p=>el('option',{yazi:p.ad,ozellik:{value:p.kalite}})));
+    kalite.value=D?.kaliteAdi??'ultra'; kalite.addEventListener('change',()=>D?.kalite(kalite.value));
     const panel=el('div',{sinif:'perde belir',ozellik:{role:'dialog','aria-modal':'true'}},
       el('div',{sinif:'kagit ayar'},el('h2',{yazi:T.ayar.baslik}),
         satir(T.ayar.ses,ayar.ses,v=>{ayar.ses=v; ayarYaz(ayar); sesUygula();}),
         el('label',{sinif:'ayar-satir'},el('span',{yazi:T.ayar.sesDuzeyi}),surgu),
         document.fullscreenEnabled?satir(T.ayar.tamEkran,tamEkranMi(),()=>tamEkranDegistir()):null,
-        ...EFEKTLER.filter(e=>T.ayar[e]).map(e=>satir(T.ayar[e],goruntu[e],v=>goruntuAyarla(e,v))),
+        ...EFEKTLER.filter(e=>T.ayar[e]).map(e=>satir(T.ayar[e],goruntu[e],v=>{goruntuAyarla(e,v); D?.titremeOku();})),
+        el('label',{sinif:'ayar-satir'},el('span',{yazi:T.ayar.kalite}),kalite),
         el('div',{sinif:'dugme-sira'},dugme(T.kapat,kapa,'ana'))));
     panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation(); kapa();}});
     panel.addEventListener('click',e=>{if(e.target===panel) kapa();});
@@ -255,10 +288,7 @@ export function kabukKur(){
     panel.querySelector('button')?.focus({preventScroll:true});
   }
 
-  // açılışta yalnız menünün resimleri; geri kalanı boş zamanda
-  gorselleriYukle('arayuz/baslik','arayuz/mufettislik').then(()=>{
-    menuEkrani();
-    setTimeout(()=>{ gorselleriYukle('masa/','arayuz/masa-zemini','portre/'); ornekleriYukle(); },300);
-  });
-  return {oyun,yonetici};
+  // açılışta yalnız başlık; oda ve kartlar kurulum çubuğunun ardında gelir
+  gorselleriYukle('arayuz/baslik').then(()=>menuEkrani()).then(()=>ornekleriYukle());
+  return {oyun,yonetici,get dunya(){return D;}};
 }

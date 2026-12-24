@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {izgaraKur,enYakinKare,yerlesimKur,MASA} from '../src/arayuz/masa-ekrani.js';
+import {izgaraKur,enYakinKare,yerlesimKur,MASA} from '../src/arayuz/masa-duzeni.js';
 
 describe('masa ekrani yerlesimi',()=>{
   it('kareler masadaki bos alanin icinde kalir ve herkese yer vardir',()=>{

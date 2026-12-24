@@ -1,11 +1,16 @@
 import * as T from 'three';
 import {yanimda,yum} from '../gecmis/sahne.js';
-import {geceFilmiKur,geceKadrosu,govde,kalabalikKur} from './geceFilmi.js';
+import {geceFilmiKur,geceKadrosu,govde,kalabalikKur,meydandakiler,onbasi} from './geceFilmi.js';
 import {SX,KX,PX,MX,MZ,w3,P2} from './geceMeydani.js';
 
 // Davanın kazanıldığı gece, 29 Ocak 1943. Müfettiş pencereye yürür, kapıyı açıp eşiğe çıkar; köy meydanda alkışlar.
 const V=T.Vector3,pi=Math.PI;
-export const sevincKadrosu=({katil,olenler})=>geceKadrosu(['ben','riza','baba','selim45',govde(katil)[0]],olenler);
+const LISTE=[ // üç sıra: kimi çırpar, kimi kolunu ya da meşalesini kaldırır
+  ['arif',-2.7,-4.3,'alkis'],['abdullah',-1.5,-4.75,'dua'],['hatice',.95,-4.45,'dua'],['bekir',2.15,-4.25,'yumruk'],['kadir',-3.7,-5.15,'mesale'],['dursun',-1.95,-5.75,'alkis'],['suleyman',1.6,-5.65,'alkis'],['mahmut',3.2,-5.3,'mesale'],
+  ['fadime',-2.2,-6.1,'alkis'],['kazim',.45,-6.55,'kol'],['nihat',2.55,-6.8,'alkis'],['yusuf',-1.15,-7.1,'mesale'],['ismail',-3.5,-6.9,'kol'],
+  ['emine',3.9,-7.4,'alkis'],['hasan',-4.7,-4.5,'kol'],['cemil',-4.8,-6.3,'alkis'],['naciye',5.4,-4.1,'alkis']
+],disi=({katil})=>[katil,'riza'];
+export const sevincKadrosu=d=>geceKadrosu(['ben',onbasi(d).kim,'baba','selim45',govde(d.katil)[0]],meydandakiler(LISTE,d.olenler,disi(d)));
 
 export function sevincYaz(h,{katil,adlar,olenler=[],gun=7},{kapi,esik,dolgu}={}){
   const [gm,gt]=govde(katil);
@@ -13,13 +18,9 @@ export function sevincYaz(h,{katil,adlar,olenler=[],gun=7},{kapi,esik,dolgu}={})
   ben.kadar(tv+4.6,'dur2').git([P2(1.2,1.25),P2(KX,.98)],'yuru',{yon:pi,hiz:.9});const tk=ben.an;ben.kadar(tk+1.5,'dur2').git([P2(KX,-.86)],'agir',{yon:pi,hiz:1.1});const tc=ben.an;ben.kadar(90,'dur2');
   const kapiAc=t=>yum(tk+.25,tk+1.5,t)*1.9;ben.el('R',w3(.36,1.12,.12),tk+.05,tk+.55,{gir:.35,cik:.5,kutup:[-.4,-.7,0]});
   // Halk: üç sıra; kimi çırpar, kimi kolunu ya da meşalesini kaldırır
-  const {mesale}=kalabalikKur(h,{olenler,haric:[[gm,gt]],baslar:tk+.9,odak:x=>x*.25,kur:(o,i)=>o.bak(ben,tk+.4+(i%5)*.13,1e9,{guc:.8,gir:.7}),liste:[
-    ['arif',-2.7,-4.3,'alkis'],['imam',-1.5,-4.75,'dua'],['nine',.95,-4.45,'dua'],['bekir',2.15,-4.25,'yumruk'],['aga1',-3.7,-5.15,'mesale'],['dursun',-1.95,-5.75,'alkis'],['aga2',1.6,-5.65,'alkis'],['aga4',3.2,-5.3,'mesale'],
-    ['hacer',-2.2,-6.1,'alkis',0x8d9a86],['aga3',.45,-6.55,'kol'],['aga1',2.55,-6.8,'alkis',0xa8a08c],['aga4',-1.15,-7.1,'mesale',0x9aa3b0],['aga2',-3.5,-6.9,'kol',0xb0a48e],
-    ['dursun',3.9,-7.4,'alkis',0x9c8f80],['arif',-4.7,-4.5,'kol',0xa7b0a2],['bekir',-4.8,-6.3,'alkis',0xb8a690],['aga3',5.4,-4.1,'alkis',0x9aa38f]
-  ]});
+  const {mesale}=kalabalikKur(h,{olenler,haric:disi({katil}),baslar:tk+.9,odak:x=>x*.25,kur:(o,i)=>o.bak(ben,tk+.4+(i%5)*.13,1e9,{guc:.8,gir:.7}),liste:LISTE});
   // Jandarma mahkûmu götürür: önde Rıza, arkada bir er
-  const tg=tc+3.2,giz=SX-9.2,rz=h.rol('riza',{x:giz+1.2,z:-2.35,yon:pi/2}),mh=h.rol(gm,{ad:'mahkum',x:giz,z:-2.45,yon:pi/2,ton:gt}),er=h.rol('baba',{ad:'er',x:giz-.80,z:-2.2,yon:pi/2});
+  const tg=tc+3.2,giz=SX-9.2,jn=onbasi({katil,olenler}),rz=h.rol(jn.kim,{ad:'onbasi',ton:jn.ton,x:giz+1.2,z:-2.35,yon:pi/2}),mh=h.rol(gm,{ad:'mahkum',x:giz,z:-2.45,yon:pi/2,ton:gt}),er=h.rol('baba',{ad:'er',x:giz-.80,z:-2.2,yon:pi/2});
   for(const [o,d,z] of [[rz,1.25,-2.35],[mh,0,-2.45],[er,-.80,-2.2]]){o.gorun([tg-.4,1e9]);o.kadar(tg,'dur').git([[SX-4,z],[SX-.35+d,z]],'yuru',{yon:pi/2,hiz:.92}).kadar(tg+10.0,'dur2').git([[SX+4,z-.1],[SX+11,z-.6]],'yuru',{hiz:.92,dur:false});}
   const tm=mh.adim.at(-2)?.t0??tg+8;for(const [y,q] of [['L',.05],['R',-.05]])mh.el(y,(t,a)=>yanimda(mh,{ileri:.27,yan:q,yuk:.98})(t,a),-5,1e9,{gir:.1,kutup:[y==='L'?.8:-.8,-.5,0]}).kavra(y,-5,1e9,{guc:.8});
   mh.bak(ben,tm-1.2,tm+3.4,{gir:.8});er.el('R',(t,a)=>{const p=a.yer(mh);return new V(p.x-.10,p.y+1.13,p.z+.21);},tg,1e9,{gir:.3,guc:.8,kutup:[-.6,-.7,0]});ben.bak(mh,tm-2.4,tm+4.2,{gir:.9});

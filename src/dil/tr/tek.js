@@ -159,8 +159,7 @@ export default {
   },
 
   ayar:{
-    baslik:'AYARLAR', ses:'Ses', sesDuzeyi:'Ses düzeyi', tamEkran:'Tam ekran', kisaGiris:'Sorgu odasına girişi kısa tut',
-    film:'Film kumu ve çizikler', titreme:'Lamba titremesi', kaynama:'Çizgi titremesi', bant:'Ekran bandı',
+    baslik:'AYARLAR', ses:'Ses', sesDuzeyi:'Ses düzeyi', tamEkran:'Tam ekran', titreme:'Lamba titremesi', kalite:'Görüntü kalitesi',
   },
 
   // Fotoğrafta görünen şeylerin adı (anahtar: src/tek/esyalar.js içindeki `iz`)

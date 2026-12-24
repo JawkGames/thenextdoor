@@ -1,20 +1,20 @@
-// Sorgu odası ekranı: sahne (src/cizim/sorgu/sahne.js) + alt yazı + soru listesi. Köylü girer, oturur, selam verir;
+// Sorgu odası ekranı: üç boyutlu köylü (src/masa3d/kisi.js) + alt yazı + soru listesi. Köylü girer, oturur, selam verir;
 // oyuncu soruları seçer, cevaplar köylünün ağzından hazır söz olarak gelir. "Gidebilirsin" deyince masaya dönülür.
-//   sorguAc({kisi, sorular:()=>[{ad, yazi, soruldu, sor()->[söz]}], selam:[söz], veda:söz, masa, kapat(), ses(ad)})
-import {sorguSahnesi} from '../cizim/sorgu/sahne.js';
+//   sorguAc({kisi, sorular:()=>[{ad, yazi, soruldu, sor()->[söz]}], selam:[söz], veda:söz, kapat(), mizac})
 import {konusmaOlay} from '../diyalog/konusma.js';
 import {sozSoyle,sozSustur} from '../ses/soz.js';
 import {el} from './yardim.js';
 import T from '../dil/tr/tek.js';
 
-export function sorguEkraniKur({katman,yonetici,kokEl,ses,ortam}){
+export function sorguEkraniKur({katman,dunya,kokEl,ses,ortam}){
   let acik=null;
-  function sorguAc({kisi,kadin,sorular,selam,veda,masa,kapat,ekDugmeler=()=>[]}){
+  function sorguAc({kisi,mizac,sorular,selam,veda,kapat,ekDugmeler=()=>[]}){
     kapa();
+    const D=dunya();
     const altyazi=el('p',{sinif:'altyazi sorgu-altyazi',ozellik:{'aria-live':'polite'}});
     const soru=el('p',{sinif:'altyazi soru-yazi'});
     const liste=el('div',{sinif:'sorgu-sorular'});
-    const atla=el('button',{sinif:'dugme sorgu-atla',yazi:T.sorgu.atla,tik:()=>sahne.atla()});
+    const atla=el('button',{sinif:'dugme sorgu-atla',yazi:T.sorgu.atla,tik:()=>D.kisi.atla()});
     katman.replaceChildren(el('div',{sinif:'sorgu-ekran'},atla,el('div',{sinif:'sorgu-alt'},soru,altyazi),liste));
     kokEl.classList.add('ekran-sorgu');
     let kuyruk=[], konusuyor=false, bitince=null, hazir=false;
@@ -41,23 +41,26 @@ export function sorguEkraniKur({katman,yonetici,kokEl,ses,ortam}){
       liste.replaceChildren(...l,...ekDugmeler(konusuyor),
         el('button',{sinif:'dugme ana git',yazi:T.sorgu.git,devre:konusuyor,tik:()=>{
           ses('dugme'); soru.textContent=T.sorgu.git; altyazi.textContent=''; hazir=false; listeCiz();
-          soyle([veda],()=>{ sahne.cikis?.(); kapat(); });
+          soyle([veda],()=>{ D.kisi.cikis(); kapat(); });
         }}));
       liste.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
     }
-    const sahne=sorguSahnesi({kisi:{id:kisi,kadin},masa,olay:ad=>ses(ad),hazir:()=>{
+    D.odada('sorgu',{sure:1.7});
+    D.kisi.ac({kisi,mizac,hazir:()=>{
       if(durum.kapandi) return;
       atla.remove(); hazir=true; soyle(selam);
-    }});
+    }}).catch(e=>{ console.error(e); if(!durum.kapandi){ atla.remove(); hazir=true; soyle(selam); } });
     ortam?.('sorgu-odasi',{gecis:1.5});
-    yonetici.gec('sorgu',sahne);
-    return {yenile:listeCiz,masaYenile:m=>sahne.masaYenile(m)};
+    return {yenile:listeCiz};
   }
-  function kapa(){
+  // yumusak: köylü kalkıp çıkarken göz masaya döner; beden arkadan kaldırılır
+  function kapa(yumusak=false){
     if(!acik) return;
     acik.kapandi=true; acik=null; sozSustur();
     konusmaOlay.yaz=null; konusmaOlay.bit=null;
     kokEl.classList.remove('ekran-sorgu');
+    const D=dunya(), birak=()=>{ if(!acik&&D===dunya()) D?.kisi.kapat(); };
+    if(yumusak) setTimeout(birak,1250); else birak();
   }
   return {sorguAc,kapa};
 }

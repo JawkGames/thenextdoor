@@ -1,5 +1,5 @@
 // Konuşma: ses yok; ağız oynar, alt yazı harf harf açılır.
-import {poz} from '../cizim/rig/poz.js';
+import {poz} from './poz.js';
 import {agizTablosu} from '../dil/index.js';
 import {cizelgeKur} from './agiz-cizelgesi.js';
 

@@ -1,3 +1,4 @@
+import {govde} from '../kadro.js';
 import {elde,yerde,gecis,dusus,yanimda,yum} from './sahne.js';
 import {yonu} from './rol.js';
 import {V,D,pi,nokta,lerp,kaldigi,kivilcim,nefes,yumruk,sarsinti,yangin,lamba,rast} from './arac.js';
@@ -105,7 +106,7 @@ export const SON_HALKALAR=[
       h.kapi('kahve',t=>1.45*(1-0*t));
       // Camiye koşar
       salih.git([[9.5,-10.2],[7.6,-10.5],[4.6,-13.6],[.5,-17.6],[0,-20.6],[0,-25],[0,-30.95]],'yarali',{yon:pi,hiz:1.05});const tm=salih.an;
-      const imam=h.rol('imam',{x:.12,z:-33.0,yon:0,klip:'dur2'}),K1=[-.24,1.90,-31.42],yv=[tm+.3,tm+.62,tm+.94,tm+1.9,tm+2.2,tm+2.5,tm+3.6,tm+4.2];
+      const imam=h.rol('abdullah',{ad:'imam',x:.12,z:-33.0,yon:0,klip:'dur2'}),K1=[-.24,1.90,-31.42],yv=[tm+.3,tm+.62,tm+.94,tm+1.9,tm+2.2,tm+2.5,tm+3.6,tm+4.2];
       yumruk(h,salih,'R',K1,[0,1],yv,{t0:tm-.1,t1:tm+4.6,tur:'kapi-omuz',guc:.8});salih.el('L',[.30,1.78,-31.36],tm+1.1,tm+6.2,{gir:.4,cik:.5,kutup:[.7,-.6,0]}).kavra('L',tm+1.2,tm+6.2,{guc:.9,ac:true});
       h.kapi('cami',(sr=>(t,i)=>(i?1:-1)*sr(t))(sarsinti(yv,.012)));
       // İçeride imam: elinde mum, sürgünün başında
@@ -259,7 +260,7 @@ export const SON_HALKALAR=[
       h.perde=t=>t<by-1?0:t<fo+.5?yum(by-1.0,by+.25,t):1-yum(fo+.5,fo+1.5,t);h.foto=t=>t<by+.35?0:1-yum(F1-.7,F1,t);h.yikik=t=>t>by+.5;h.duman=t=>t<by?1:.5*(1-yum(D0,D1-.6,t));
       h.yaricap=t=>[-14.4,-9.2,t<D0?120:t<D1?.01+58*(1-yum(D0,D1,t))**1.6:0,t<D1-.7?1:2];
       // 1943: elinde fener ve liste olan biri
-      const kim=vaka.kadin?'nine':vaka.id==='riza'?'baba':'karalti',iz=vaka.iz,k=h.rol(kim,{ad:'katil',x:-11.95,z:-8.95,yon:-D,klip:'dur2',ton:vaka.kadin?0x5a5560:kim==='baba'?0x6c6c66:undefined});k.islak=true;k.gorun([D1-.5,1e9]);
+      const [kim,ton]=govde(vaka.id),iz=vaka.iz,k=h.rol(kim,{ad:'katil',x:-11.95,z:-8.95,yon:-D,klip:'dur2',ton});k.islak=true;k.gorun([D1-.5,1e9]);
       k.kadar(K0+2.6,'dur2').don([-9.4,-6.9],{hiz:1.3}).git([[-10.5,-7.9],[-9.2,-6.8],[-7.7,-5.7]],'yuru',{dur:false});const K1=k.an;
       tasiFener(h,k,D1-.6);const kg=elde(k,'R',{kay:[.03,.03,.02],don:[-.4,.2,1.2]});h.esya('kagit',[[D1-.6,kg]],{son:K0+3.4,boy:.9});
       k.el('R',yanimda(k,{ileri:.30,yan:-.06,yuk:1.26}),D1-.6,K0+2.3,{gir:.1,cik:.6,kutup:[-.7,-.6,0]}).kavra('R',D1-.6,K0+3.4,{guc:.8}).bak((t,s)=>yanimda(k,{ileri:.36,yan:-.06,yuk:1.20})(t,s),D1-.6,K0+1.9);

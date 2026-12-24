@@ -7,6 +7,7 @@ import {HIKAYELER} from '../src/koy3d/gecmis/hikayeler/liste.js';
 import {SOHBET,okuma} from '../src/koy3d/giris/sohbet.js';
 import {sevincKadrosu,sevincYaz} from '../src/koy3d/giris/sevinc.js';
 import {ofkeKadrosu,ofkeYaz} from '../src/koy3d/giris/ofke.js';
+import {anilarinKadrosu} from '../src/koy3d/kadro.js';
 import kisiler from '../src/dil/tr/kisiler.js';
 
 // Menüdeki her hikâye aynı kurallara uyar: iz ize bağlanır, kimse sıçramaz, yazı okunur, son karar iki yola ayrılır.
@@ -41,6 +42,9 @@ describe('3D Köy hikâyeleri',()=>{
       if(d.tur==='kupe'&&m.halkalar[i].id==='laf')continue;
       expect(Math.hypot(p.x-d.yer[0],p.y-d.yer[1],p.z-d.yer[2]),`${film[i].id} → ${d.id}`).toBeLessThan(.08);
     }
+  });
+  it('filmlerdeki herkes yüklenen kadrodadır',()=>{
+    const k=anilarinKadrosu();for(const {film} of hazir)for(const f of film)for(const r of f.roller)expect(k,f.id+' '+r.ad).toContain(r.model);
   });
   it('görünen kimse sıçramaz',()=>{
     const hata=[];
@@ -88,7 +92,7 @@ describe('davanın kapandığı gece',()=>{
     for(const [yaz,kadro,dava] of geceler){
       const k=kadro(dava),h=sahte(yaz,dava).h;for(const a of k)expect(govdeler.has(a),a).toBe(true);
       for(const r of h.roller)expect(k,dava.neden+' '+dava.katil+': '+r.model).toContain(r.model);
-      if(dava.olenler.includes('abdullah')&&dava.secilen!=='abdullah')expect(k).not.toContain('imam');
+      if(dava.olenler.includes('abdullah')&&dava.secilen!=='abdullah')expect(k).not.toContain('abdullah');
       expect(h.roller.filter(r=>r.ton===undefined).map(r=>r.model).length,'aynı kişi iki kez').toBe(new Set(h.roller.filter(r=>r.ton===undefined).map(r=>r.model)).size);
     }
   },30000);

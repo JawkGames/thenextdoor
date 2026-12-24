@@ -1,0 +1,6 @@
+import {NodeIO} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {MeshoptDecoder} from 'meshoptimizer';import {dequantize} from '@gltf-transform/functions';import fs from 'fs';
+await MeshoptDecoder.ready;const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'meshopt.decoder':MeshoptDecoder});
+const D='/home/claude/thenextdoor/src/koy3d/gecmis/kisi/';fs.mkdirSync('acik',{recursive:true});
+for(const f of fs.readdirSync(D).filter(f=>f.endsWith('.glb'))){const d=await io.read(D+f);await d.transform(dequantize());for(const e of d.getRoot().listExtensionsUsed())if(/meshopt|quant/i.test(e.extensionName))e.dispose();
+ await io.write('acik/'+f,d);
+ if(f==='aga1.glb'||f==='naciye.glb'){for(const n of d.getRoot().listNodes())if(!/Finger|Toe|Eye|Mouth/.test(n.getName()))console.log(n.getName(),n.getTranslation().map(v=>+v.toFixed(3)).join(),n.getRotation().map(v=>+v.toFixed(3)).join(),n.getScale()[0].toFixed(3));for(const m of d.getRoot().listMeshes())for(const p of m.listPrimitives()){const a=p.getAttribute('POSITION');console.log(m.getName(),p.getMaterial().getName(),p.listSemantics().join(),a.getCount(),a.getMin([]),a.getMax([]));}}}

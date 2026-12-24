@@ -2,21 +2,24 @@ import * as T from 'three';
 import {Halka,sahneKur,elde,yanimda,yum} from '../gecmis/sahne.js';
 import {kameraKur} from '../gecmis/kamera.js';
 import {zaman} from '../gecmis/zaman.js';
-import {koy} from '../../icerik/index.js';
+import {BOY,HALK,govde} from '../kadro.js';
 import {SX,geceMeydaniKur} from './geceMeydani.js';
 
 // Davanın kapandığı gecenin iki filmi (sevinç, öfke) buradaki kadroyu, kalabalığı ve oynatıcıyı paylaşır.
 const V=T.Vector3;
 
-/** Masadaki oyunun köylüleri: hangi gövde, hangi kumaş. Listede olmayan, cinsiyetine göre ortak gövdeyi giyer. */
-const GOVDE={naciye:['naciye'],arif:['arif'],bekir:['bekir'],abdullah:['imam'],dursun:['dursun'],hatice:['nine'],kadir:['aga1'],kazim:['aga3'],mahmut:['aga4'],
-  elif:['naciye',0x9fb0c8],emine:['naciye',0xb79a86],fadime:['naciye',0x9db59a]};
-export const govde=id=>GOVDE[id]??(koy.kisiler[id]?.cinsiyet==='K'?['naciye',0xb0a08c]:['aga2',0x9c9488]);
-const HALK=['arif','bekir','imam','nine','dursun','aga1','aga2','aga3','aga4','hacer'];
-/** O gece ölmüş olan meydanda duramaz. */
-const olmayan=olenler=>new Set(olenler.map(govde).filter(([,ton])=>!ton).map(([a])=>a));
+export {govde};
+/** Meydana çıkanlar. Olmayanın yerine evde kalanlardan biri geçer; kimse kalmadıysa yeri boştur. Elinde iş olan yerler önce dolar. */
+const isli=is=>is==='sus'||is in ELDEKI;
+export function meydandakiler(liste,olenler=[],haric=[]){
+  const yok=new Set([...haric,...olenler]),yazili=new Set(liste.map(([k])=>k)),yedek=HALK.filter(k=>!yok.has(k)&&!yazili.has(k));
+  const yerine=new Map(liste.filter(([k])=>yok.has(k)).sort((a,b)=>isli(b[3])-isli(a[3])).map(k=>[k,yedek.shift()]));
+  return liste.map(k=>yok.has(k[0])?yerine.get(k)&&[yerine.get(k),...k.slice(1)]:k).filter(Boolean);
+}
 /** Filmin beklediği gövdeler. ozel: kalabalığın dışında rolü olanlar */
-export const geceKadrosu=(ozel,olenler=[])=>{const y=olmayan(olenler);return [...new Set([...ozel,'aga2',...HALK.filter(a=>!y.has(a))])];};
+export const geceKadrosu=(ozel,meydan)=>[...new Set([...ozel,...meydan.map(([k])=>govde(k)[0])])];
+/** Mahkûmu götüren onbaşı Rıza'dır; kendisi suçluysa, suçlanıyorsa ya da öldüyse karakolun eri. */
+export const onbasi=({katil,secilen,olenler=[]})=>[katil,secilen,...olenler].includes('riza')?{kim:'baba',ton:0xc4bda6}:{kim:'riza'};
 
 // Kalabalıktakinin iki kolu. t0'da başlar, son'da iner. f: tempo, e: kişinin payı, y: 'L'/'R' yanı
 const iki=(o,yan,t0,son,yer,{gir=.6,kutup,guc=.4,ac=true})=>{for(const y of ['L','R'])o.el(y,yan(y,yer),t0,son,{gir,cik:.9,kutup:[y==='L'?kutup[0]:-kutup[0],kutup[1],kutup[2]]}).kavra(y,t0,son,{guc,ac});};
@@ -37,13 +40,13 @@ const IS={
 const ELDEKI={mesale:'mesale',sopa:'sopa',dirgen:'dirgen'};
 const ZIPLA={dua:0,sus:0,dirgen:.25,mesale:.4};
 /**
- * liste: [gövde,x,z,iş,kumaş]. haric: kalabalığın dışında rolü olan [gövde,kumaş]'lar. baslar: ilk hareketin anı, son: ellerin indiği an.
+ * liste: [kişi,x,z,iş]. haric: kalabalığın dışında rolü olan kişiler. baslar: ilk hareketin anı, son: ellerin indiği an.
  * odak: x'te duran kimin nereye döndüğü (set içi x). Dönen: roller ve meşalelerin eşya adları.
  */
 export function kalabalikKur(h,{liste,olenler=[],haric=[],baslar,son=1e9,odak,durus=['dur2','dur','dur2'],coskun=.028,kur}){
-  const disi=new Set(haric.filter(([,ton])=>!ton).map(([a])=>a)),yok=olmayan(olenler),mesale=[],roller=[],sira={};
-  liste.filter(([a])=>!disi.has(a)).map(k=>yok.has(k[0])?['aga2',k[1],k[2],k[3],0x8f8a7c]:k).forEach(([kim,x,z,is,ton],i)=>{
-    const o=h.rol(kim,{ad:'h'+i,x:SX+x,z,yon:Math.atan2(odak(x)-x,-z),klip:['dur2','dinle','dur2','tedirgin'][i%4],ton,olcek:.97+.05*((i*37%10)/10)}),f=5.6+(i*13%7)*.33,e=i*1.7,t0=baslar+.25+(i*29%11)*.09;
+  const mesale=[],roller=[],sira={};
+  meydandakiler(liste,olenler,haric).forEach(([kisi,x,z,is],i)=>{
+    const [kim,ton]=govde(kisi),o=h.rol(kim,{ad:'h'+i,x:SX+x,z,yon:Math.atan2(odak(x)-x,-z),klip:['dur2','dinle','dur2','tedirgin'][i%4],ton,olcek:BOY[kisi]??1}),f=5.6+(i*13%7)*.33,e=i*1.7,t0=baslar+.25+(i*29%11)*.09;
     o.dur(90,durus[i%durus.length],{bas:i*1.3%8});
     const yan=(y,fn)=>(t,q)=>{const a=fn(t);return yanimda(o,{ileri:a[0],yan:y==='L'?a[1]:-a[1],yuk:a[2]})(t,q);};
     o.kayY=t=>coskun*yum(t0,t0+.8,t)*(1-yum(son,son+.6,t))*(ZIPLA[is]??1)*Math.abs(Math.sin(t*4.1+e));
