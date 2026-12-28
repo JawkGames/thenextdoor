@@ -17,18 +17,19 @@ export function sorguEkraniKur({katman,dunya,kokEl,ses,ortam}){
     const atla=el('button',{sinif:'dugme sorgu-atla',yazi:T.sorgu.atla,tik:()=>D.kisi.atla()});
     katman.replaceChildren(el('div',{sinif:'sorgu-ekran'},atla,el('div',{sinif:'sorgu-alt'},soru,altyazi),liste));
     kokEl.classList.add('ekran-sorgu');
-    let kuyruk=[], konusuyor=false, bitince=null, hazir=false;
-    const durum={kapandi:false};
+    let kuyruk=[], konusuyor=false, bitince=null, hazir=false, zamanlayici=null;
+    const durum={kapandi:false,temizle:()=>clearTimeout(zamanlayici)};
     acik=durum;
     function sonraki(){
       if(durum.kapandi) return;
+      clearTimeout(zamanlayici); zamanlayici=null;
       const s=kuyruk.shift();
       if(!s){konusuyor=false; listeCiz(); const f=bitince; bitince=null; f?.(); return;}
       konusuyor=true; listeCiz();
       sozSoyle(kisi,s);
     }
     konusmaOlay.yaz=m=>{ if(!durum.kapandi) altyazi.textContent=m; };
-    konusmaOlay.bit=()=>{ if(!durum.kapandi) setTimeout(sonraki,380); };
+    konusmaOlay.bit=()=>{ if(!durum.kapandi){ clearTimeout(zamanlayici); zamanlayici=setTimeout(sonraki,380); } };
     konusmaOlay.basla=null;
     const soyle=(l,sonra)=>{kuyruk.push(...l); bitince=sonra||null; if(!konusuyor) sonraki();};
     // alt yazıya tıklayınca söz hemen biter
@@ -41,7 +42,7 @@ export function sorguEkraniKur({katman,dunya,kokEl,ses,ortam}){
       liste.replaceChildren(...l,...ekDugmeler(konusuyor),
         el('button',{sinif:'dugme ana git',yazi:T.sorgu.git,devre:konusuyor,tik:()=>{
           ses('dugme'); soru.textContent=T.sorgu.git; altyazi.textContent=''; hazir=false; listeCiz();
-          soyle([veda],()=>{ D.kisi.cikis(); kapat(); });
+          soyle([veda],()=>{ altyazi.textContent=''; soru.textContent=''; D.kisi.cikis(()=>{ if(!durum.kapandi) kapat(); }); });
         }}));
       liste.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
     }
@@ -53,14 +54,13 @@ export function sorguEkraniKur({katman,dunya,kokEl,ses,ortam}){
     ortam?.('sorgu-odasi',{gecis:1.5});
     return {yenile:listeCiz};
   }
-  // yumusak: köylü kalkıp çıkarken göz masaya döner; beden arkadan kaldırılır
+  // Veda bitip köylü kapıdan tamamen çıkınca masaya dön. Kesintide beden hemen temizlenir.
   function kapa(yumusak=false){
     if(!acik) return;
-    acik.kapandi=true; acik=null; sozSustur();
+    acik.kapandi=true; acik.temizle(); acik=null; sozSustur();
     konusmaOlay.yaz=null; konusmaOlay.bit=null;
     kokEl.classList.remove('ekran-sorgu');
-    const D=dunya(), birak=()=>{ if(!acik&&D===dunya()) D?.kisi.kapat(); };
-    if(yumusak) setTimeout(birak,1250); else birak();
+    const D=dunya(); if(!yumusak||D?.kisi.acik) D?.kisi.kapat();
   }
   return {sorguAc,kapa};
 }

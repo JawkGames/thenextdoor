@@ -113,3 +113,8 @@ Köy açılırken bu dünya kapanır, dönünce yeniden kurulur. Kâğıtlar, d�
 | `src/platform` | resim yükleme (tembel), ekran, görüntü efektleri |
 | `varliklar` | resimler ve sesler |
 | `masaustu` | Electron penceresi |
+
+## V0.21: fiziki deliller ve doğal sorgu akışı
+- Sabah telgrafından sonra gerçek, o güne ait 3D olay yeri karesi masadaki fotoğraf olarak hazırlanır. Masadaki fotoğraf, telgraf, hüküm dosyası ve gece raporu tıklanabilir nesnelerdir; klavyeyle de seçilir. Fotoğraf aynı sahneyi açar; masaya geri dönülebilir. Bir günün hazırlanmış sahnesi tekrar ziyaretlerde yeniden kurulmamak üzere saklanır.
+- Köylü veda eder, kalkar, sandalye yanından kapıya yürür ve koridora çıkar. Kapı kapanmadan masa açılmaz. Kimlik ve mizaca göre adım temposu, oturuş, bakış, sağ/sol el ve jest ritmi farklıdır.
+- Menüden dönüşte kamera yönü quaternion ile yumuşak döner; önceki ekran ve sorgu korunur. Konuşma sırası/iptal güvenliği, eski ışık kaynaklarının temizliği, düşük grafikte gereksiz HDR tamponlarının kaldırılması ve uyarlanabilir çözünürlük güncellendi.

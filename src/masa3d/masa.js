@@ -2,6 +2,7 @@ import * as T from 'three';
 import {MASA,izgaraKur,cizgiliIzgara,kareTarafi,enYakinKare,yerlesimKur,yerlesimOku,yerlesimYaz,karma} from '../arayuz/masa-duzeni.js';
 import {gorselYolu} from '../platform/gorseller.js';
 import {OX,MY,PX,masadan,masaya} from './olcu.js';
+import {masaBelgeleriKur} from './masa-belgeleri.js';
 
 // Masanın üstü: köylülerin fotoğraf kartları, tepsideki taşlar, ölenlerin kutusu, tebeşir çizgisi. Oyun kuralı bilmez.
 // goster({kisiler, taslar, anahtar, cizgi, tikla(id), tasBirak(tas,id), tasTikla(tas), tarafBildir, rozetTikla(tas,id), bilgi(öğe|null)})
@@ -10,6 +11,7 @@ const V=T.Vector3,pi=Math.PI,KW=303,KH=366,O=1.34,yum=(a,b,u)=>a+(b-a)*u;
 
 export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
   const {registerMat,registerTex,mats:m}=lib,grup=new T.Group();kok.add(grup);
+  const belgeler=masaBelgeleriKur({grup,lib,az});
   const kartlar=new Map(),taslar=new Map(),resim=new Map();
   let D=null,iz=null,kapali=new Set(),yer={},etkin=false,ustunde=null,tut=null,cizim=null,cizgiHedef=0;
 
@@ -59,7 +61,7 @@ export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
   const kareye=(K,id)=>{const c=iz.kareler[yer[id]],[x,z]=masadan(c.x,c.y);K.hp.set(x,MY+.004,z);};
   const taraflar=()=>D.tarafBildir?.(Object.fromEntries(Object.entries(yer).map(([id,i])=>[id,kareTarafi(iz,i)])));
   function goster(o){
-    D=o;etkin=true;const canli=o.kisiler.filter(k=>k.canli),olu=o.kisiler.filter(k=>!k.canli),n=Math.max(o.kisiler.length,1);
+    D=o;etkin=true;belgeler.goster(o.belgeler);const canli=o.kisiler.filter(k=>k.canli),olu=o.kisiler.filter(k=>!k.canli),n=Math.max(o.kisiler.length,1);
     ({iz,kapali}=o.cizgi?cizgiliIzgara(n):{iz:izgaraKur(n),kapali:new Set()});
     yer=yerlesimKur(canli.map(k=>k.id),iz.kareler.length,o.anahtar?yerlesimOku(o.anahtar):{},kapali);
     for(const [id,K] of kartlar)K.g.visible=o.kisiler.some(k=>k.id===id);
@@ -129,6 +131,7 @@ export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
 
   const hedef=new V();
   function update(t,dt){
+    belgeler.update(dt);
     const u=az?1:1-Math.exp(-dt*13),uy=az?1:1-Math.exp(-dt*9);
     if(cizim){
       cizim.t+=dt;const f=T.MathUtils.clamp((cizim.t-.34)/.89,0,1),S=cizim.S;S.hp.set(cx+.016,MY+.012,yum(cz0,cz1,f));if(f>0&&!cizim.ses){cizim.ses=true;ses('tebesir');}
@@ -150,10 +153,10 @@ export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
     }
   }
   return {
-    goster,update,asagi,hareket,yukari,
+    goster,update,asagi,hareket,yukari,belgeler,
     bagla(k,c){kamera=k;tuval=c;},
     /** Sorgu ve kâğıt sırasında masa görünür ama dokunulmaz. */
-    kilitle(){etkin=false;ustunde=null;tut=null;D?.bilgi?.(null);if(tuval)tuval.style.cursor='';},
+    kilitle(){etkin=false;belgeler.sec(null);ustunde=null;tut=null;D?.bilgi?.(null);if(tuval)tuval.style.cursor='';},
     /** Kilidi kaldırır: son gösterilen düzenle sürer */
     ac(){if(D)etkin=true;},
     gizle(v=true){grup.visible=!v;},

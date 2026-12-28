@@ -52,18 +52,19 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
   // --- Kamera ---
   const goz=new V(),bak=new V(),g0=new V(),b0=new V(),g1=new V(),b1=new V(),ilgi=new V(),ilgiH=new V(),fare={x:0,y:0,X:0,Y:0},v=new V();
   let durak=null,gecis=1,gecisSure=1,f0=45,f1=45,fov=45,oyna0=0,oyna=0,ozelKamera=null;
+  const yon0=new T.Quaternion(),yon1=new T.Quaternion(),yon=new T.Quaternion(),aim=new T.Matrix4(),up=new V(0,1,0),geciciGoz=new V();
   const sigdir=d=>{const u=Math.hypot(d.p[0]-d.h[0],d.p[1]-d.h[1],d.p[2]-d.h[2]);return Math.max(d.fov,2*Math.atan(d.en/u/camera.aspect)*180/Math.PI);};
   function git(ad,sure=1.25,o=null){
-    const d=o??DURAK[ad];durak=ad;ozelKamera=null;g0.copy(goz);b0.copy(bak);f0=fov;g1.set(OX+d.p[0],d.p[1],d.p[2]);b1.set(OX+d.h[0],d.h[1],d.h[2]);f1=sigdir(d);oyna0=d.oyna??0;gecisSure=azHareket?0:sure;gecis=gecisSure?0:1;etkinDurak=d;ilgiH.set(0,0,0);oda?.yanda(ad in YAN_DURAK,!gecisSure);
+    const d=o??DURAK[ad];durak=ad;ozelKamera=null;g0.copy(goz);b0.copy(bak);if(camera.position.distanceTo(goz)>8)yon0.setFromRotationMatrix(aim.lookAt(g0,b0,up));else yon0.copy(camera.quaternion);f0=fov;g1.set(OX+d.p[0],d.p[1],d.p[2]);b1.set(OX+d.h[0],d.h[1],d.h[2]);f1=sigdir(d);yon1.setFromRotationMatrix(aim.lookAt(g1,b1,up));oyna0=d.oyna??0;gecisSure=azHareket?0:sure;gecis=gecisSure?0:1;etkinDurak=d;ilgiH.set(0,0,0);ilgi.set(0,0,0);fare.x=fare.X=0;fare.y=fare.Y=0;oda?.yanda(ad in YAN_DURAK,!gecisSure);
     if(gecis===1){goz.copy(g1);bak.copy(b1);fov=f1;}
   }
   let etkinDurak=null;
   function kameraGuncelle(t,dt){
     fare.x+=(fare.X-fare.x)*Math.min(1,dt*3.2);fare.y+=(fare.Y-fare.y)*Math.min(1,dt*3.2);oyna+=(oyna0-oyna)*Math.min(1,dt*2);
     if(ozelKamera){ozelKamera(camera,t,dt,fare);return;}
-    if(gecis<1){gecis=Math.min(1,gecis+dt/gecisSure);const u=yumusak(gecis);goz.lerpVectors(g0,g1,u);bak.lerpVectors(b0,b1,u);fov=f0+(f1-f0)*u;}
+    if(gecis<1){gecis=Math.min(1,gecis+dt/gecisSure);const u=yumusak(gecis);goz.lerpVectors(g0,g1,u);yon.slerpQuaternions(yon0,yon1,u);const uzak=T.MathUtils.lerp(g0.distanceTo(b0),g1.distanceTo(b1),u);bak.set(0,0,-uzak).applyQuaternion(yon).add(goz);fov=f0+(f1-f0)*u;if(gecis===1)bak.copy(b1);}
     else if(etkinDurak){fov=sigdir(etkinDurak);}
-    const k=azHareket?0:1;camera.position.copy(goz);v.copy(bak).sub(goz);const yan=new V(-v.z,0,v.x).normalize();
+    const k=azHareket?0:yumusak(gecis);camera.position.copy(goz);v.copy(bak).sub(goz);const yan=geciciGoz.set(-v.z,0,v.x).normalize();
     camera.position.addScaledVector(yan,oyna*fare.x*k);camera.position.y+=oyna*.45*-fare.y*k+.003*Math.sin(t*.9)*k;
     ilgi.lerp(ilgiH,Math.min(1,dt*2.6));camera.position.addScaledVector(ilgi,.55);v.copy(bak).add(ilgi);
     camera.up.set(0,1,0);camera.lookAt(v);if(Math.abs(camera.fov-fov)>.001){camera.fov=fov;}camera.updateProjectionMatrix();
@@ -78,7 +79,7 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
   const boyut=()=>pipeline.boyutlandir(kap.clientWidth||innerWidth,kap.clientHeight||innerHeight);boyut();dinle(window,'resize',boyut);
   let dokun=null;
   dinle(window,'pointermove',e=>{fare.X=e.clientX/innerWidth*2-1;fare.Y=e.clientY/innerHeight*2-1;});
-  dinle(canvas,'pointerdown',e=>{try{canvas.setPointerCapture(e.pointerId);}catch{/* sahte olay */}dokun?.asagi?.(e);});dinle(canvas,'pointermove',e=>dokun?.hareket?.(e));dinle(canvas,'pointerup',e=>dokun?.yukari?.(e));
+  dinle(canvas,'pointerdown',e=>{if(!ozelKamera&&gecis<.98)return;try{canvas.setPointerCapture(e.pointerId);}catch{/* sahte olay */}dokun?.asagi?.(e);});dinle(canvas,'pointermove',e=>dokun?.hareket?.(e));dinle(canvas,'pointerup',e=>dokun?.yukari?.(e));
   dinle(canvas,'pointercancel',e=>dokun?.yukari?.(e,true));dinle(canvas,'wheel',e=>dokun?.teker?.(e));dinle(canvas,'contextmenu',e=>e.preventDefault());
   dinle(document,'visibilitychange',()=>{acik=!document.hidden;son=0;});
   dinle(canvas,'webglcontextlost',e=>{e.preventDefault();acik=false;D.kayip?.();});
@@ -96,7 +97,7 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
   await hazirla(oda.kok,{paralel:4,ilerle:u=>ilerle(.30+.70*u)});oda.kok.visible=true;ready=true;son=0;
 
   const ortak={scene,lib,uniforms,havuz,kadro,nesneler,atolye,spot,moon,hemi,nefes,hazirla,ses,camera,canvas,oda,her,
-    dokunma(d){dokun=d;},
+    dokunma(d){dokun=d;},fotografCek:pipeline.fotografCek,
     /** Perde kapalıyken hazırlık hızlanır: karede ayrılan süre (ms) */
     butce(v=4){butce=v;},kamera(f){ozelKamera=f;},get fare(){return fare;}};
   const kisi=kisiSahnesi(ortak),olayYeri=olayYeriKur(ortak);
@@ -105,7 +106,7 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
     canvas,camera,oda,masa,kisi,olayYeri,kadro,kayip:null,
     /** Sola bakan masa: null genel görünüş, yoksa aletin dibi (radyo, goruntu, kontrol, kaynak) */
     yanda(ad=null,sure=1){oda.yan.yaklas({radyo:'ses'}[ad]??ad);git(ad??'yan',sure);},
-    git,get durak(){return durak;},
+    git,get durak(){return durak;},get geciste(){return gecis<.98;},
     /** Odadaki bir yerin ekrandaki yüzdesi (menü işaretleri için) */
     ekranda(x,y,z){v.set(OX+x,y,z).project(camera);return {x:(v.x+1)/2,y:(1-v.y)/2,on:v.z<1};},
     /** kip: masa dokunulabilir mi */
@@ -124,7 +125,7 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
     titremeOku(){oda.titreme=goruntu.titreme;},
     ses:null,adim,ciz:()=>pipeline.renderFrame(t),durdur(v=true){acik=!v;son=0;},istatistik:()=>pipeline.getStats(),
     kapat(){
-      acik=false;olay.abort();kademe.kapat();renderer.setAnimationLoop(null);kisi.kapat();olayYeri.temizle();
+      acik=false;olay.abort();kademe.kapat();renderer.setAnimationLoop(null);kisi.temizle();olayYeri.temizle();
       const g=new Set();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isSkinnedMesh)o.skeleton.dispose();if(o.geometry)g.add(o.geometry);o.shadow?.dispose?.();});for(const a of g)a.dispose();
       scene.environment?.dispose?.();hazirlayici.temizle();kadro.temizle();lib.temizle();pipeline.temizle();renderer.forceContextLoss();canvas.remove();
       zaman.dalga.fill(0);zaman.yas[0]=1;zaman.kisiM.fill(0);

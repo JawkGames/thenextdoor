@@ -1,0 +1,31 @@
+name: Three-dimensional game QA
+on:
+  push:
+    branches: [nextdoor-quality, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: node araclar/quality-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nextdoor-3d-qa
+          path: qa-output/
+          if-no-files-found: ignore

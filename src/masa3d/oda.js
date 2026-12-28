@@ -17,7 +17,7 @@ const yum=u=>u*u*(3-2*u);
 export async function odaKur({scene,lib,uniforms,havuz,spot,nefes,ilerle}){
   const {mats:m,registerMat,registerTex,tabelaUret}=lib,r=zar(1943),kok=new T.Group();kok.name='oda';kok.position.x=OX;kok.visible=false;scene.add(kok);
   const modeller=modelAtolyesi({scene:kok,registerMat}),kk=kitKur({scene:kok,modeller,isikHavuz:havuz,duvarlar:[]}),k=kk.kit();
-  const siva=registerMat(m.siva.clone());siva.color.set(0x8f8775);const alt=registerMat(m.icSiva.clone());alt.color.set(0x53604f); // alt yarısı küf yeşili yağlıboya
+  const siva=registerMat(m.siva.clone());siva.color.set(0x9b9382);const alt=registerMat(m.icSiva.clone());alt.color.set(0x566353); // alt yarısı küf yeşili yağlıboya
   const kor=registerMat(new T.MeshBasicMaterial({color:new T.Color(3.2,.85,.16)}));
 
   // --- Kabuk ---
@@ -66,7 +66,7 @@ export async function odaKur({scene,lib,uniforms,havuz,spot,nefes,ilerle}){
   k.box(m.lambri,0,.42,.12,MGEN-.8,.58,.04);
   // Soldaki keçeli tepsi, sağdaki kutu ve kapağı
   const kutuYap=(b,d,ic,kapak=false)=>{const [x0,z0]=masadan(b.x,b.y),w=b.w*PX,l=b.h*PX,x=x0+w/2,z=z0+l/2,h=kapak?.018:.040,q=.014;k.box(ic,x,MY+.004,z,w-.01,.006,l-.01,0,0,0,{pah:0});for(const s of [-1,1]){k.box(d,x+s*(w/2-q/2),MY+h/2,z,q,h,l);k.box(d,x,MY+h/2,z+s*(l/2-q/2),w-2*q,h,q,0,0,0,{yatay:true});}};
-  const kece=registerMat(m.kumas.clone());kece.color.set(0x3f7a4c);const astar=registerMat(m.kumas.clone());astar.color.set(0x8a8174);
+  const kece=registerMat(m.kumas.clone());kece.color.set(0x47684c);const astar=registerMat(m.kumas.clone());astar.color.set(0x8a8174);
   kutuYap(MASA.tepsi,m.dolap,kece);kutuYap(MASA.kutu[0],m.dolap,astar);kutuYap(MASA.kutu[1],m.dolap,astar,true);
   {const [x,z]=masadan(MASA.kutu[0].x+MASA.kutu[0].w/2,(MASA.kutu[1].y+MASA.kutu[1].h+MASA.kutu[0].y)/2);for(const s of [-1,1])k.cyl(m.pirinc,x+s*.14,MY+.012,z,.007,.007,.07,10,0,0,pi/2);}
   // Masanın üstündekiler: gaz lambası, hokka, kalem, evrak iğnesi, tütün tablası
@@ -76,7 +76,7 @@ export async function odaKur({scene,lib,uniforms,havuz,spot,nefes,ilerle}){
     const [hx,hz]=masadan(1395,58);k.torna(m.murekkepCam,hx,MY,hz,[[0,0],[.034,0],[.038,.014],[.034,.048],[.019,.055],[.019,.065],[0,.065]]);k.torna(m.pirinc,hx,MY+.063,hz,[[0,0],[.021,0],[.021,.012],[.010,.020],[0,.020]]);
     const [kx2,kz2]=masadan(1215,45);k.alt(kx2,MY+.009,kz2,.06).cyl(m.masaMese,0,0,0,.0052,.0068,.19,12,0,0,pi/2);k.alt(kx2,MY+.009,kz2,.06).cyl(m.pirinc,.108,0,0,.0012,.0050,.030,10,0,0,-pi/2);
   }
-  {const [dx,dz]=masadan(1440,815),e=k.alt(dx,MY,dz,-.16);e.box(m.kitapKahve,0,.012,0,.30,.022,.21,0,0,0,{pah:.004});e.box(m.kagit,.004,.028,0,.288,.012,.198,0,0,0,{pah:0});e.box(m.kitapBordo,0,.038,0,.30,.009,.21,0,0,0,{pah:.003});e.box(m.kemer,.085,.0435,0,.020,.0035,.214,0,0,0,{pah:0});}
+  {const [dx,dz]=masadan(1510,812),e=k.alt(dx,MY,dz,-.16);e.box(m.kitapKahve,0,.012,0,.25,.022,.18,0,0,0,{pah:.004});e.box(m.kagit,.004,.028,0,.238,.012,.168,0,0,0,{pah:0});e.box(m.kitapBordo,0,.038,0,.25,.009,.18,0,0,0,{pah:.003});e.box(m.kemer,.085,.0435,0,.020,.0035,.184,0,0,0,{pah:0});}
   masaSusu({k,kok,lib,r});
   await nefes();
   // --- Sandalyeler ---
@@ -130,13 +130,13 @@ export async function odaKur({scene,lib,uniforms,havuz,spot,nefes,ilerle}){
       sal=Math.max(0,sal-dt*.10);const a=(.006+.05*sal)*Math.sin(t*1.75),b=(.004+.03*sal)*Math.sin(t*1.41+1);asili.rotation.set(b,0,a);
       // Gölgeli ışık
       yanV+=T.MathUtils.clamp(yanH-yanV,-dt/1.1,dt/1.1);const g=isik*titre,gy=(.45+.55*Math.max(isik,yanV))*titre,u=yum(yanV),us=Math.abs(1-2*u); // us: gölgeli ışık yer değiştirirken söner, ışığını noktasal eşine bırakır
-      spot.color.setHex(0xffc27c);spot.distance=7.5;spot.penumbra=.62;spot.decay=1.55;
-      if(u<.5){spot.intensity=8*g*us;spot.angle=1.16;spot.position.set(OX-Math.sin(a)*AY*-1,H-.18+AY*Math.cos(a)-.02,LZ+Math.sin(b)*AY*-1);spot.target.position.set(OX+.9*a,.2,-.10-.9*b);}
-      else{spot.intensity=5*gy*us;spot.angle=1.12;spot.position.copy(yan.lambaYeri);spot.target.position.copy(yan.lambaHedef);}
+      spot.color.setHex(0xffcc94);spot.distance=7.5;spot.penumbra=.62;spot.decay=1.55;
+      if(u<.5){spot.intensity=9.4*g*us;spot.angle=1.16;spot.position.set(OX-Math.sin(a)*AY*-1,H-.18+AY*Math.cos(a)-.02,LZ+Math.sin(b)*AY*-1);spot.target.position.set(OX+.9*a,.2,-.10-.9*b);}
+      else{spot.intensity=6.0*gy*us;spot.angle=1.12;spot.position.copy(yan.lambaYeri);spot.target.position.copy(yan.lambaHedef);}
       spot.target.updateMatrixWorld();asiliI.intensity=2.6*g*(u<.5?1-us:1);yanI.intensity=1.5*gy*(u<.5?1:1-us);ay2.intensity=1.6;soba.intensity=1.15*(1+.16*Math.sin(t*6.1)+.10*Math.sin(t*14.7));kor.color.setRGB(3.2,.85,.16).multiplyScalar(.9+.14*Math.sin(t*4.3));
       dolgu.position.set(.2-.05*u,2.2-.45*u,1.7+.1*u);dolgu.intensity=(2.4+.9*u)*g*(1-u)+3.3*gy*u;yan.update(t,dt,u,gy);
       asili.userData.amp.material.color.setRGB(5.2*g+.05,3.7*g+.04,1.9*g+.03);asili.userData.ic.material.emissiveIntensity=.9*g;
-      gaz.intensity=.62*(.35+.65*isik)*(1+.10*Math.sin(t*7.3)+.06*Math.sin(t*17));alevE.material.uniforms.power.value=.35+.65*isik;arka.intensity=2.6*g;yuzI.intensity=.75*g;ay.intensity=2.4*(1+.7*(1-isik));
+      gaz.intensity=.62*(.35+.65*isik)*(1+.10*Math.sin(t*7.3)+.06*Math.sin(t*17));alevE.material.uniforms.power.value=.35+.65*isik;arka.intensity=2.6*g;yuzI.intensity=1.45*g;ay.intensity=2.65*(1+.6*(1-isik));
       kapiAc+=(kapiHedef-kapiAc)*Math.min(1,dt*(kapiHedef?2.6:3.6));kapi.rotation.y=-1.62*kapiAc;koridor.intensity=2.2*kapiAc;
     }
   };

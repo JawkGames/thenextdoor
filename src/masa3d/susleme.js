@@ -25,7 +25,7 @@ export function masaSusu({k,kok,lib,r}){
     const [x,z]=yer(1560,66),e=k.alt(x,MY,z,-.10);for(let i=0;i<9;i++)e.box(i%4===2?m.kitapKahve:m.kagit,(r()-.5)*.008,.003+i*.0058,(r()-.5)*.008,.200-r()*.008,.0056,.150-r()*.006,0,(r()-.5)*.06,0,{pah:0});for(const s of [0,1])e.box(m.ip,0,.0535,0,s?.005:.206,.003,s?.156:.005,0,0,0,{pah:0});
   }
   { // Sağ ön: olay yeri fotoğraflarının zarfı, fişek kovanları, iki anahtarlı halka
-    const [x,z]=yer(1300,800),e=k.alt(x,MY,z,.22);e.box(m.kitapKahve,0,.002,0,.150,.004,.205,0,0,0,{pah:0});for(let i=0;i<3;i++)e.box(m.kagit,.018+i*.006,.005+i*.0008,-.062-i*.010,.112,.0008,.085,0,.05*i-.04,0,{pah:0});
+    const [x,z]=yer(1300,800),e=k.alt(x,MY,z,.22);e.box(m.kitapKahve,0,.002,0,.150,.004,.205,0,0,0,{pah:0});
     const [a,b]=yer(1592,900);for(const [i,j,q] of [[0,0,.3],[.026,-.014,1.9],[-.020,-.024,2.8]])k.cyl(m.pirinc,a+i,MY+.0052,b+j,.0050,.0052,.036,14,pi/2,0,q);
     const [c,d]=yer(1590,760);k.halka(m.koyuDemir,c,MY+.0022,d,.022,.0018,pi/2);for(const q of [.5,1.5]){const n=k.alt(c+.022*Math.cos(q),MY+.0035,d+.022*Math.sin(q),-q);n.cyl(m.pasliDemir,.034,0,0,.0026,.0026,.058,8,0,0,pi/2);n.box(m.pasliDemir,.056,0,.006,.010,.003,.012,0,0,0,{pah:0});n.halka(m.pasliDemir,.004,0,0,.0075,.0020,pi/2);}
   }

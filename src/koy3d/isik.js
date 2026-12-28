@@ -50,5 +50,5 @@ export function isikHavuzu(scene,adet=8){
       y.l.intensity=s.intensity*y.k.kat*y.guc*y.k.yakin;
     }
   }
-  return {ekle,guncelle};
+  return {ekle,guncelle,cikar(l){const i=kaynak.findIndex(k=>k.l===l);if(i<0)return;const [k]=kaynak.splice(i,1);if(k.yuva){k.yuva.k=null;k.yuva.guc=0;k.yuva.l.intensity=0;}}};
 }

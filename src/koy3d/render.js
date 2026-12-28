@@ -11,8 +11,8 @@ const CinematicGradeShader={
   uniforms:{
     tDiffuse:{value:null},
     uTime:{value:0},
-    uVignette:{value:0.28},
-    uGrain:{value:0.014}
+    uVignette:{value:0.21},
+    uGrain:{value:0.008}
   },
   vertexShader:`
     varying vec2 vUv;
@@ -36,15 +36,15 @@ const CinematicGradeShader={
 
     void main(){
       vec4 c = texture2D(tDiffuse, vUv);
-      float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+      float lum = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
       // Hafif sinematik renk ayrımı: gölgelerde serin gece, aydınlıklarda sıcak kehribar
-      vec3 coolShadow = vec3(0.94, 0.99, 1.05);
-      vec3 warmHigh = vec3(1.04, 1.00, 0.94);
+      vec3 coolShadow = vec3(0.95, 1.00, 1.035);
+      vec3 warmHigh = vec3(1.035, 1.00, 0.96);
       c.rgb *= mix(coolShadow, warmHigh, smoothstep(0.15, 0.78, lum));
 
       float d = distance(vUv, vec2(0.5));
       float vig = mix(1.0, 1.0 - smoothstep(0.36, 0.92, d), uVignette);
-      c.rgb = mix(vec3(lum),c.rgb,.91)*vig;
+      c.rgb = mix(vec3(lum),c.rgb,.94)*vig;
 
       float grain = (gHash(vUv * 960.0 + fract(uTime * 19.3) * 137.0) - 0.5) * uGrain;
       c.rgb = clamp(c.rgb + grain, 0.0, 1.0);
@@ -77,11 +77,11 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
   let carpan=1,ort=16,bekle=2.5,sayac=0;
   const pikselOrani=()=>Math.min(window.devicePixelRatio||1,cfg.olcek)*carpan;
   function sureBildir(ms){
-    if(ms>120)return;
-    ort+=(ms-ort)*.05;bekle-=ms/1000;
+    if(!Number.isFinite(ms)||ms>1000||ms<=0)return;
+    ort+=(Math.min(ms,100)-ort)*.05;bekle-=Math.min(ms,100)/1000;
     if(bekle>0)return;
     const y=ort>23?Math.max(.6,carpan-.12):ort<14.5&&carpan<1?Math.min(1,carpan+.08):carpan;
-    if(y===carpan)return;
+    if(y===carpan){bekle=2.2;return;}
     carpan=y;bekle=y<1?2.2:4;
     boyutlandir(width,height);
   }
@@ -161,7 +161,9 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
     renderer.setSize(width,height);
 
     const samples=desiredSamples(cfg);
-    if(!composer||samples!==activeSamples){
+    if(!cfg.post){
+      if(composer){bloomPass?.dispose();gradePass?.dispose();ortmePass?.dispose();composer.dispose();composer=null;hdrTarget=null;activeSamples=-1;bloomPass=gradePass=ortmePass=null;}
+    }else if(!composer||samples!==activeSamples){
       rebuildComposer(samples);
     }else{
       composer.setPixelRatio(dpr);

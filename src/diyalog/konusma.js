@@ -18,7 +18,7 @@ export function konus(metin,{sure=null}={}){
   soz.metin=metin; soz.cizelge=C; soz.bas=performance.now(); soz.gosterilen='';
   if(konusmaOlay.basla) konusmaOlay.basla();
 }
-export function sus(){soz.cizelge=null; soz.gosterilen='';}
+export function sus(){soz.cizelge=null; soz.gosterilen='';poz.agizAc=0;poz.agizGen=1;}
 /** Menü açılınca söz olduğu harfte bekler, kapanınca oradan sürer */
 export function konusmaDuraklat(v){if(v&&!soz.dur) soz.dur=performance.now(); else if(!v&&soz.dur){soz.bas+=performance.now()-soz.dur; soz.dur=0;}}
 export function sozGuncelle(dt){
