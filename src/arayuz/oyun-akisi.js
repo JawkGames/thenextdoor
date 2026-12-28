@@ -142,9 +142,9 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
   async function masayaHazirla(){
     const s=sonSahne(d),D=dunya();
     if(s&&fotoBelge?.anahtar!==fotoAnahtari(s)){
-      try{const sahne=await D.olayYeri.ac({...s,tohum:d.tohum});if(sahne&&D===dunya()){await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));fotoKaydet(s,sahne);}}
+      let sure;try{const sahne=await Promise.race([D.olayYeri.ac({...s,tohum:d.tohum}),new Promise((_,red)=>{sure=setTimeout(()=>red(new Error('Olay yeri hazırlama süresi aşıldı: '+D.olayYeri.durum)),90000);})]);if(sahne&&D===dunya()){await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));fotoKaydet(s,sahne);}}
       catch(e){console.warn('Olay yeri baskısı hazırlanamadı',e);}
-      finally{if(D===dunya())D.olayYeri.kapat();}
+      finally{clearTimeout(sure);if(D===dunya())D.olayYeri.kapat();}
     }
     masaEkrani();
   }

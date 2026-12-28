@@ -57,25 +57,25 @@ export function hazirlayiciKur({renderer,scene,camera,hedef,kademe,dokular}){
    * kok: sahnenin doğrudan çocuğu ya da tamamı. paralel: aynı anda derlenen gölgelendirici. ilerle(0..1).
    * sahne: ışıkları veren sahne (elde fener için kendi sahnesi).
    */
-  async function hazirla(kok,{paralel=1,ilerle=()=>{},sahne=scene,bak=camera}={}){
+  async function hazirla(kok,{paralel=1,ilerle=()=>{},sahne=scene,bak=camera,hizli=false}={}){
     const nesne=[];kok.traverse(o=>{if(cizilir(o)&&o.material)nesne.push(o);});
     // 1) Gölgelendiriciler
     const is=[],mal=new Set();
     for(const o of nesne)for(const m of mallar(o)){esitle(m);mal.add(m);const k=tur(o,m);if(!derlenen.has(k)){derlenen.add(k);is.push(o);}}
     let n=0;
-    await sirayla(is,paralel,async o=>{await kademe.nefes();await derle(o,sahne,bak);await kademe.nefes();for(const m of mallar(o))renderer.properties.get(m).currentProgram?.getUniforms();ilerle(.55*++n/is.length);});
+    if(hizli){await derle(kok,sahne,bak);ilerle(.55);}else await sirayla(is,paralel,async o=>{await kademe.nefes();await derle(o,sahne,bak);await kademe.nefes();for(const m of mallar(o))renderer.properties.get(m).currentProgram?.getUniforms();ilerle(.55*++n/is.length);});
     // 2) Dokular: indir, çöz, karede bir tane yükle
     const doku=[];for(const m of mal){for(const t of kullanilan(m))if(yuklenir(t)&&!yuklenen.has(t)){yuklenen.add(t);doku.push(t);}await kademe.nefes();}
     let d=0;const pay=new Map();for(const t of doku)pay.set(t.source,(pay.get(t.source)??0)+1); // aynı resmi birden çok doku kullanabilir
     await sirayla(doku,3,async t=>{
       if(dokular.bekler(t))await dokular.indir([t]);
       const r=t.image,agir=(r?.width??0)*(r?.height??0)>=1<<18;
-      if(agir)await kademe.sonraki();else await kademe.nefes();
-      if(r&&t.version>0){renderer.initTexture(t);if(agir)await bosal();const k=pay.get(t.source)-1;pay.set(t.source,k);if(!k)resmiBirak(t);}
+      if(agir&&!hizli)await kademe.sonraki();else await kademe.nefes();
+      if(r&&t.version>0){renderer.initTexture(t);if(agir&&!hizli)await bosal();const k=pay.get(t.source)-1;pay.set(t.source,k);if(!k)resmiBirak(t);}
       ilerle(.55+.3*++d/doku.length);
     });
     // 3) Isıtma: tamponlar, köşe dizileri ve değişken konumları
-    if(sahne===scene){
+    if(sahne===scene&&!hizli){
       isiklar();const soguk=nesne.filter(o=>!isinan.has(o));let i=0;
       while(i<soguk.length){
         await kademe.sonraki();

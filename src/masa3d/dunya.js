@@ -73,7 +73,7 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
   // --- Döngü ---
   let t=0,son=0,acik=true,ready=false,butce=4;const her=new Set();
   function adim(dt){t+=dt;uniforms.uTime.value=t;if(oda){oda.yan.ekranOrani(camera.aspect);oda.update(t,dt);}masa?.update(t,dt);for(const f of her)f(t,dt);kameraGuncelle(t,dt);havuz.guncelle(camera.position,dt);uniforms.uLampPos.value.copy(spot.position);}
-  function kare(ms){const sure=son?ms-son:16,dt=Math.min(.20,sure*.001);son=ms;kademe.kare(ready?butce:18);if(!acik||!ready)return;pipeline.sureBildir(sure);const n=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<n;i++)adim(dt/n);pipeline.renderFrame(t);}
+  function kare(ms){const sure=son?ms-son:16,dt=Math.min(.20,sure*.001);son=ms;kademe.kare(ready?butce:18);if(!acik||!ready||butce>10)return;pipeline.sureBildir(sure);const n=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<n;i++)adim(dt/n);pipeline.renderFrame(t);}
   renderer.setAnimationLoop(kare);
   const olay=new AbortController(),dinle=(h,ad,f)=>h.addEventListener(ad,f,{signal:olay.signal});
   const boyut=()=>pipeline.boyutlandir(kap.clientWidth||innerWidth,kap.clientHeight||innerHeight);boyut();dinle(window,'resize',boyut);
