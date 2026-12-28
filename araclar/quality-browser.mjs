@@ -7,15 +7,15 @@ const server=await createServer({server:{host:'127.0.0.1',port:5199}});await ser
 const browser=await chromium.launch({args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const errors=[];await mkdir('qa-output',{recursive:true});
 try{
- const page=await browser.newPage({viewport:{width:1280,height:720}});page.setDefaultTimeout(60000);
- page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/THREE.WebGLProgram|Shader Error/.test(m.text()))errors.push(m.text());});
+ const page=await browser.newPage({viewport:{width:960,height:540}});page.setDefaultTimeout(60000);
+ page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message);});page.on('console',m=>{if(m.type()==='error'&&/THREE.WebGLProgram|Shader Error/.test(m.text())){errors.push(m.text());console.error(m.text());}if(m.type()==='warning'&&m.text().includes('Olay yeri baskısı'))console.warn(m.text());});
  await page.addInitScript(()=>{localStorage.setItem('koy3d.grafik.v1',JSON.stringify({kalite:'dusuk'}));localStorage.setItem('7d7k-ayar',JSON.stringify({ses:false}));});
  await page.goto('http://127.0.0.1:5199/?tohum=4242',{waitUntil:'domcontentloaded'});
  const shot=ad=>page.screenshot({path:`qa-output/${ad}.png`,timeout:60000});
  await page.locator('.yan-menu').waitFor({timeout:240000});await shot('01-menu');console.log('MENU',await page.evaluate(()=>window.oyun.dunya.istatistik()));
  await page.getByRole('button',{name:/Yeni dava/}).click({force:true});await page.locator('.zorluk-kart').first().click();
- await page.locator('.kagit-ekran .dugme').last().click();await page.locator('.telgraf').waitFor();await page.locator('.kagit-ekran .dugme').first().click();
- const photo=page.locator('[data-belge=foto]');await photo.waitFor({timeout:240000});await page.waitForFunction(()=>!window.oyun.dunya.geciste,{},{timeout:60000});
+ await page.getByRole('button',{name:'Geç',exact:true}).click();await page.locator('.telgraf h2').filter({hasText:'1. GÜN SABAHI'}).waitFor();console.log('MORNING TELEGRAM');await page.getByRole('button',{name:'Masaya geç',exact:true}).click();console.log('OPEN DESK');
+ const photo=page.locator('[data-belge=foto]');try{await photo.waitFor({timeout:240000});}catch(e){console.log('DESK DIAGNOSTIC',await page.evaluate(()=>({text:document.body.innerText.slice(0,1000),ekran:window.oyun?.oyun.ekran(),durak:window.oyun?.dunya.durak,photo:!!document.querySelector('[data-belge=foto]'),olay:window.oyun?.dunya.olayYeri.acik,stats:window.oyun?.dunya.istatistik()})));await shot('failure-desk');throw e;}await page.waitForFunction(()=>!window.oyun.dunya.geciste,{},{timeout:60000});
  assert.equal(await page.evaluate(()=>window.oyun.oyun.ekran()),'masa');
  const pixel=await page.evaluate(()=>{const g=window.oyun.dunya.masa.belgeler.belgeler.get('foto'),c=g.children[0].material.map.image,q=c.getContext('2d'),d=q.getImageData(60,60,520,360).data;let lo=255,hi=0;for(let i=0;i<d.length;i+=4){lo=Math.min(lo,d[i]);hi=Math.max(hi,d[i]);}return {lo,hi,w:c.width,h:c.height};});assert.ok(pixel.hi-pixel.lo>45,JSON.stringify(pixel));console.log('PHOTO PRINT',pixel);await shot('02-desk');
  await photo.click({force:true});await page.locator('.foto-baslik').waitFor({timeout:120000});assert.equal(await page.evaluate(()=>window.oyun.oyun.ekran()),'foto');await shot('03-crime-scene');
