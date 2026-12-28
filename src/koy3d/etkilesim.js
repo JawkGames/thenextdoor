@@ -19,7 +19,7 @@ export function etkilesimKur({camera,world,ses,ui,hintEl,reticleEl}){
       if(dist>item.maxDist)continue;
       const dot=toTarget.normalize().dot(lookDir);
       const minDot=item.minDot??0.65;
-      if(dot<minDot&&dist>1.15)continue;
+      if(dot<(dist<1.15?Math.min(minDot,.25):minDot))continue;
       const score=dot*2.0-dist*0.25;
       if(score>bestScore){
         bestScore=score;
@@ -39,6 +39,7 @@ export function etkilesimKur({camera,world,ses,ui,hintEl,reticleEl}){
   }
 
   function tetikle(){
+    guncelle(); // hızlı kamera dönüşünden önce seçilmiş eski nesne kullanılamaz.
     if(currentAction){
       currentAction.onUse({ses,ui,world});
       guncelle();

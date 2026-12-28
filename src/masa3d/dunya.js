@@ -64,10 +64,10 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
     if(ozelKamera){ozelKamera(camera,t,dt,fare);return;}
     if(gecis<1){gecis=Math.min(1,gecis+dt/gecisSure);const u=yumusak(gecis);goz.lerpVectors(g0,g1,u);yon.slerpQuaternions(yon0,yon1,u);const uzak=T.MathUtils.lerp(g0.distanceTo(b0),g1.distanceTo(b1),u);bak.set(0,0,-uzak).applyQuaternion(yon).add(goz);fov=f0+(f1-f0)*u;if(gecis===1)bak.copy(b1);}
     else if(etkinDurak){fov=sigdir(etkinDurak);}
-    const k=azHareket?0:yumusak(gecis);camera.position.copy(goz);v.copy(bak).sub(goz);const yan=geciciGoz.set(-v.z,0,v.x).normalize();
+    const sabit=durak in YAN_DURAK||durak==='masa';const k=azHareket||sabit?0:yumusak(gecis);camera.position.copy(goz);v.copy(bak).sub(goz);const yan=geciciGoz.set(-v.z,0,v.x).normalize();
     camera.position.addScaledVector(yan,oyna*fare.x*k);camera.position.y+=oyna*.45*-fare.y*k+.003*Math.sin(t*.9)*k;
-    ilgi.lerp(ilgiH,Math.min(1,dt*2.6));camera.position.addScaledVector(ilgi,.55);v.copy(bak).add(ilgi);
-    camera.up.set(0,1,0);camera.lookAt(v);if(Math.abs(camera.fov-fov)>.001){camera.fov=fov;}camera.updateProjectionMatrix();
+    ilgi.lerp(ilgiH,Math.min(1,dt*2.6));if(ilgi.distanceToSquared(ilgiH)<1e-7)ilgi.copy(ilgiH);camera.position.addScaledVector(ilgi,.55);v.copy(bak).add(ilgi);
+    camera.up.set(0,1,0);camera.lookAt(v);if(Math.abs(camera.fov-fov)>.001){camera.fov=fov;}camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
 
   // --- Döngü ---

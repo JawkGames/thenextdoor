@@ -120,7 +120,7 @@ export function olayYeriKur(D){
     const ax=bx+.15,az=bz+.45,k=kitKur({scene:kok,modeller:{koy(){},tak(){}},isikHavuz:havuz,duvarlar:[]}),q=k.kit();q.box(m.masaMese,ax,.44,az,.52,.035,.38,0,.12,0,{yatay:true});for(const x of [-1,1])for(const z of [-1,1])q.box(m.masaMese,ax+x*.21,.21,az+z*.14,.035,.43,.035,0,.12);k.bitir();
     const mum=atolye.yap.mum();mum.position.set(ax-.16,.4875,az-.04);mum.scale.setScalar(1.05);kok.add(mum);M.yan(ax-.16,.605,az-.04,.024,.058,.024,false);M.isik(0xffa04c,3.6,5.2,ax-.12,.80,az+.05,3);
     const n=nesneler.kur(esyaIzi(esya).iz);n.position.set(ax+.06,.459,az+.03);n.rotation.y=.4;kok.add(n);
-    const L=bekleyenler.length;for(const [i,id] of bekleyenler.entries()){const b=await kisiKoy(kok,id,.8),a=(i-(L-1)/2)*.95+(i%2?.12:-.05);b.kok.position.set(ax+a,0,az-.98-.12*(i%2));b.kok.rotation.y=-a*.35;s.kisiler.push({b,e:i*2.3+kisi.length});}
+    const L=bekleyenler.length;for(const [i,id] of bekleyenler.entries()){const b=await kisiKoy(kok,id,.8),a=(i-(L-1)/2)*.95+(i%2?.12:-.05);b.kok.position.set(ax+a,0,az-.98-.12*(i%2));b.kok.rotation.y=-a*.35;s.kisiler.push({b,e:i*2.3+kisi.length,ritim:.84+(karma(id)%31)/100,klip:['yas','tedirgin','dur2'][karma(id)%3]});}
     await hazirla(kok,{paralel:4});D.butce();if(no!==sayac){kok.removeFromParent();return;}
     S=s;gorun(s,true);canvas.style.filter='saturate(.80) contrast(1.04)';
     const hedef=new V(OX+ax,.62,OZ+az),A=new V(OX+ax+1.25,1.62,OZ+az+2.55),B=L?new V(OX+ax+.62,1.28,OZ+az+1.95):new V(OX+ax+.34,1.06,OZ+az+1.28);
@@ -131,7 +131,7 @@ export function olayYeriKur(D){
     for(const i of s.isiklar)i.l.intensity=i.guc*(1+.09*Math.sin(t*8.3+i.e)+.06*Math.sin(t*19.1+i.e));
     if(s.film){
       spot.color.setHex(0xffa657);spot.intensity=5.5*(1+.06*Math.sin(t*11));spot.distance=7;spot.angle=1.0;spot.penumbra=.9;const [bx,bz]=s.Y.beden;spot.position.set(OX+bx+.55,1.75,OZ+bz+1.5);spot.target.position.set(OX+bx+.1,.55,OZ+bz-.2);spot.target.updateMatrixWorld();
-      for(const {b,e} of s.kisiler){ornekle(kadro.h,kadro.h.klip.get('yas'),t+e,b.p);b.p.yon=0;b.pozla(b.p);b.guncelle();b.yuz.uygula(t+e,dt,{cat:.5,bakY:-.1});b.guncelle();}
+      for(const {b,e,ritim,klip} of s.kisiler){ornekle(kadro.h,kadro.h.klip.get(klip)??kadro.h.klip.get('yas'),t*ritim+e,b.p);b.p.yon=0;b.pozla(b.p);b.guncelle();b.yuz.uygula(t+e,dt,{cat:.5,bakY:-.1});b.guncelle();}
       if(!s.son&&s.t>s.sure){s.son=true;s.bitti?.();}
       return;
     }

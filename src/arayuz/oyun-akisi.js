@@ -181,7 +181,7 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
       bulunanP.replaceChildren(...(l.length?[el('b',{yazi:T.foto.bulunanlar+' '}),l.join(' · ')]:[]));
       nav.replaceChildren(
         dugme(yakin?T.foto.uzaklas:T.foto.yakinlas,()=>{sahne.yakinlas(!yakin); panel();}),
-        dugme('Fotoğrafı masaya bırak',()=>karart(()=>masaEkrani()),l.length?'ana':''));
+        dugme('Fotoğrafı masaya bırak',()=>karart(()=>masaEkrani()),'foto-kose'));
     }
     function bul(id){
       const n=s.nesneler.find(x=>x.id===id); if(!n) return;

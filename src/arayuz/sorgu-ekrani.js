@@ -5,6 +5,7 @@ import {konusmaOlay} from '../diyalog/konusma.js';
 import {sozSoyle,sozSustur} from '../ses/soz.js';
 import {el} from './yardim.js';
 import T from '../dil/tr/tek.js';
+import K from '../dil/tr/kisiler.js';
 
 export function sorguEkraniKur({katman,dunya,kokEl,ses,ortam}){
   let acik=null;
@@ -39,7 +40,7 @@ export function sorguEkraniKur({katman,dunya,kokEl,ses,ortam}){
       if(!hazir){liste.replaceChildren(); return;}
       const l=sorular().map(q=>el('button',{sinif:'dugme soru'+(q.soruldu?' soruldu':''),yazi:q.yazi,devre:konusuyor,
         tik:()=>{ ses('dugme'); soru.textContent=q.yazi; altyazi.textContent=''; soyle(q.sor()); }}));
-      liste.replaceChildren(...l,...ekDugmeler(konusuyor),
+      liste.replaceChildren(el('header',{sinif:'sorgu-tutanak-baslik'},el('small',{yazi:'SARIKUYU • SORGU TUTANAĞI'}),el('b',{yazi:K[kisi]?.lakap??K[kisi]?.ad??kisi})),...l,...ekDugmeler(konusuyor),
         el('button',{sinif:'dugme ana git',yazi:T.sorgu.git,devre:konusuyor,tik:()=>{
           ses('dugme'); soru.textContent=T.sorgu.git; altyazi.textContent=''; hazir=false; listeCiz();
           soyle([veda],()=>{ altyazi.textContent=''; soru.textContent=''; D.kisi.cikis(()=>{ if(!durum.kapandi) kapat(); }); });

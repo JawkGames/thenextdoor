@@ -38,7 +38,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,bitti=()=>{},gecis,dava={k
   root.innerHTML=`
     <div class="nisan" aria-hidden="true"></div>
     <div class="kapi" hidden>E &ensp; Kapıyı aç</div>
-    <div class="rehber">W A S D&ensp; Yürü&ensp; ·&ensp; Fare&ensp; Bak&ensp; ·&ensp; E&ensp; Etkileşim&ensp; ·&ensp; F&ensp; Işığı büyüt / küçült&ensp; ·&ensp; R&ensp; Hikâyeyi sürdür&ensp; ·&ensp; J&ensp; Defter</div>
+    <div class="rehber">W A S D&ensp; Yürü&ensp; ·&ensp; Fare&ensp; Bak&ensp; ·&ensp; Tıkla / E&ensp; Etkileşim&ensp; ·&ensp; F&ensp; Işığı büyüt / küçült&ensp; ·&ensp; R&ensp; Hikâyeyi sürdür&ensp; ·&ensp; J&ensp; Defter</div>
     <div class="dur" hidden>
       <div class="dur-kart">
         <small>SARIKUYU&ensp; /&ensp; 1945</small>
@@ -380,12 +380,12 @@ export function koySahnesi({cikis,hikaye,bastan=false,bitti=()=>{},gecis,dava={k
   // Karede hazırlığa ayrılan süre (ms): yükleme perdesinde bol, oyun oynanırken göze batmayacak kadar
   const butce=()=>!ready?16:giris?.durum==='taksi'||giris?.durum==='yukle'?5:3.5;
   function frame(ms){
-    const sure=last?ms-last:16,dt=Math.min(.05,sure*.001);
+    const sure=last?ms-last:16,dt=Math.min(.20,sure*.001);
     last=ms;
     kademe.kare(butce());
     if(!active||!ready)return;
     if(!ilkKare&&last)pipeline.sureBildir(sure);
-    stepSimulation(dt);
+    const adim=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<adim;i++)stepSimulation(dt/adim);
     giris?.onceCiz(pipeline.renderer);
     memory.draw(()=>pipeline.renderFrame(t));
     if(ilkKare){
@@ -413,9 +413,12 @@ export function koySahnesi({cikis,hikaye,bastan=false,bitti=()=>{},gecis,dava={k
       });
       listen(pipeline.canvas,'pointerdown',e=>{ses3d.etkinlestir();if(e.button===2&&locked&&active&&!modalOpen)(giris?.aktif?giris:memory).press('KeyF');});
       listen(pipeline.canvas,'contextmenu',e=>e.preventDefault());
-      listen(pipeline.canvas,'click',()=>{
-        ses3d.etkinlestir();
-        if(!modalOpen)lock();
+      listen(pipeline.canvas,'click',e=>{
+        ses3d.etkinlestir();if(modalOpen||ilkKare||e.button!==0)return;
+        // İlk tıklama fareyi yakalar; sonraki tıklama baktığımız gerçek nesneyi kullanır.
+        if(!locked||!active){lock();return;}
+        if(giris?.aktif){if(giris.durum==='ofis')giris.press('KeyE');return;}
+        if(!memory.press('KeyE'))interact.tetikle();
       });
       listen(resume,'click',()=>{
         ses3d.ayarYenile();
