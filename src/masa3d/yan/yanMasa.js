@@ -111,7 +111,7 @@ export function yanMasaKur({kk,kok,lib,modeller,havuz}){
   });levhaYuz.ciz();
   const zincirler=(ana,y0,n)=>{for(const s of [-1,1])for(let i=0;i<n;i++)koy(new T.TorusGeometry(.0095,.0021,6,14),m.koyuDemir,s*(lw/2-.07),y0+i*.0255,-.010,0,(i%2)*pi/2,0,ana);};
   const bt=registerTex(new T.TextureLoader().load(gorselYolu('arayuz/baslik')),true),koyuTahta=registerMat(m.kapiAhsap.clone());koyuTahta.color.set(0x3a2a1e);
-  koy(new T.BoxGeometry(lw+.05,th,.026),koyuTahta,0,-th/2,-.0145,0,0,0,levha);koy(new T.PlaneGeometry(lw-.02,(lw-.02)*.3175),registerMat(new T.MeshStandardMaterial({map:bt,transparent:true,roughness:.8,emissive:0xffd2a0,emissiveMap:bt,emissiveIntensity:.42,color:0xffe9cc})),0,-th/2,.001,0,0,0,levha).castShadow=false;zincirler(levha,.012,24);
+  koy(new T.BoxGeometry(lw+.05,th,.026),koyuTahta,0,-th/2,-.0145,0,0,0,levha);koy(new T.PlaneGeometry(lw-.02,(lw-.02)*.236),registerMat(new T.MeshStandardMaterial({map:bt,transparent:true,roughness:.8,emissive:0xffe5bf,emissiveMap:bt,emissiveIntensity:.82,color:0xfff2df})),0,-th/2,.001,0,0,0,levha).castShadow=false;zincirler(levha,.012,24);
   alt.position.y=-th-.062;koy(new T.BoxGeometry(lw+.02,lh+.03,.022),m.kapiAhsap,0,-lh/2,-.0125,0,0,0,alt);
   koy(new T.PlaneGeometry(lw-.02,lh),registerMat(new T.MeshStandardMaterial({map:levhaYuz.t,emissiveMap:levhaYuz.t,emissive:0xffe2b0,emissiveIntensity:.34,roughness:.72})),0,-lh/2,.0,0,0,0,alt);zincirler(alt,.018,2);
 

@@ -1,0 +1,13 @@
+import {beforeAll,describe,it,expect,vi} from 'vitest';
+import * as T from 'three';
+import {readFile} from 'node:fs/promises';
+import {hareketYukle} from '../src/koy3d/gecmis/hareket.js';
+import {kisiSahnesi} from '../src/masa3d/kisi.js';
+import {KAPI} from '../src/masa3d/olcu.js';
+let h;
+beforeAll(async()=>{const bytes=await readFile(new URL('../src/koy3d/gecmis/hareket.bin',import.meta.url));h=await hareketYukle('data:application/octet-stream;base64,'+bytes.toString('base64'));},30000);
+function dunya(){const scene=new T.Scene(),camera=new T.PerspectiveCamera(),her=new Set(),kapilar=[],ses=vi.fn(),oda={kapiyi:v=>kapilar.push(v)},kadro={h,yukle:async()=>{},kur(){return {kok:new T.Group(),u:{uKenar:{value:new T.Color()},uTon:{value:1}},K:()=>null,pozla(){},guncelle(){},yasla(){},bak(){},basYeri(p){return p.set(0,1,0)},uzan(){}};}};const kisi=kisiSahnesi({kadro,scene,ses,hazirla:async()=>{},oda,her,camera});let t=0;const ilerle=(n,stop=()=>false)=>{for(let i=0;i<n&&!stop();i++){t+=.05;for(const f of her)f(t,.05);}};return {kisi,scene,kapilar,ses,ilerle,kadro};}
+describe('gerçek hareket arşiviyle sorgu giriş-çıkış durumu',()=>{
+ it('veda sonrası masaya dönüş callback’i ancak kapı kapanıp karakter çıkınca çağrılır',async()=>{const {kisi,scene,ilerle,kapilar}=dunya(),hazir=vi.fn(),bitti=vi.fn();await kisi.ac({kisi:'arif',mizac:'sakin',hazir});ilerle(350,()=>kisi.asama==='oturuyor');expect(hazir).toHaveBeenCalledTimes(1);expect(kisi.asama).toBe('oturuyor');expect(scene.children[0].visible).toBe(true);kisi.cikis(bitti);ilerle(10);expect(kisi.asama).toBe('kalk');expect(bitti).not.toHaveBeenCalled();ilerle(40,()=>kisi.asama==='cikiyor');expect(kisi.asama).toBe('cikiyor');expect(scene.children[0].visible).toBe(true);kisi.dondur(true);const z=scene.children[0].position.z;ilerle(50);expect(scene.children[0].position.z).toBe(z);expect(bitti).not.toHaveBeenCalled();kisi.dondur(false);ilerle(350,()=>!kisi.acik);expect(kisi.acik).toBe(false);expect(scene.children[0].visible).toBe(false);expect(scene.children[0].position.z).toBeLessThan(KAPI.z-.4);expect(kapilar.slice(-2)).toEqual([1,0]);expect(bitti).toHaveBeenCalledTimes(1);ilerle(100);expect(bitti).toHaveBeenCalledTimes(1);});
+ it('yüklenmekte olan bir köylü menüden yeni davaya geçince eski sahneyi geri açamaz',async()=>{const {kisi,kadro,scene,ilerle}=dunya();let coz;kadro.yukle=()=>new Promise(r=>coz=r);const hazir=vi.fn(),p=kisi.ac({kisi:'elif',hazir});kisi.kapat();coz();expect(await p).toBe(false);ilerle(200);expect(kisi.acik).toBe(false);expect(hazir).not.toHaveBeenCalled();expect(scene.children.every(x=>!x.visible)).toBe(true);});
+});

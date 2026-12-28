@@ -8,6 +8,7 @@ import {MASA} from '../arayuz/masa-duzeni.js';
 import {OX,MY,MGEN,MDER,MZ,PX,masadan,KAPI,SANDALYE} from './olcu.js';
 import {yanMasaKur} from './yan/yanMasa.js';
 import {masaSusu} from './susleme.js';
+import {gorselYolu} from '../platform/gorseller.js';
 
 // Müfettişliğin odası, 1943. Sola dönen L masa, sorgu sandalyesi, köylünün girdiği kapı, yağmurlu pencereler, asılı lamba.
 // Menü (soldaki kol, yan/yanMasa.js), masa, sorgu ve gece hep bu odada geçer; yalnız kamera yer değiştirir.
@@ -36,10 +37,8 @@ export async function odaKur({scene,lib,uniforms,havuz,spot,nefes,ilerle}){
   await nefes();
   // --- Pencereler: demirli, arkasında yağmur ve uzakta bir ışık ---
   {
-    const c=document.createElement('canvas');c.width=c.height=512;const q=c.getContext('2d',{willReadFrequently:true}),g=q.createLinearGradient(0,0,0,512);g.addColorStop(0,'#0b131d');g.addColorStop(.6,'#152231');g.addColorStop(1,'#0a0d11');q.fillStyle=g;q.fillRect(0,0,512,512);
-    q.fillStyle='#070b10';q.beginPath();q.moveTo(0,360);for(let i=0;i<=16;i++)q.lineTo(i*32,340-26*Math.sin(i*.8)-14*r());q.lineTo(512,512);q.lineTo(0,512);q.fill();for(const [ex,ey,ew,eh] of [[60,330,130,110],[250,300,150,150],[410,340,120,110]]){q.fillStyle='#0a0f15';q.fillRect(ex,ey,ew,eh);q.beginPath();q.moveTo(ex-12,ey);q.lineTo(ex+ew/2,ey-44);q.lineTo(ex+ew+12,ey);q.fill();}
-    q.fillStyle='rgba(255,176,90,.85)';q.fillRect(300,352,20,28);const e=q.createRadialGradient(310,366,2,310,366,70);e.addColorStop(0,'rgba(255,170,80,.4)');e.addColorStop(1,'rgba(255,170,80,0)');q.fillStyle=e;q.fillRect(230,290,160,160);
-    const cam=registerMat(yagmurluCamMateryali(uniforms)),dis=registerMat(new T.MeshBasicMaterial({map:registerTex(new T.CanvasTexture(c),true),fog:false})),a=m.pencereAhsap;
+    const disDoku=registerTex(new T.TextureLoader().load(gorselYolu('arayuz/sarikuyu-pencere')),true);
+    const cam=registerMat(yagmurluCamMateryali(uniforms)),dis=registerMat(new T.MeshBasicMaterial({map:disDoku,fog:false,toneMapped:false})),a=m.pencereAhsap;
     /** n: duvar düzlemindeki kit, +z odaya bakar */
     const pencere=(n,y,w,h)=>{
       for(const s of [-1,1])n.box(a,s*(w/2+.045),y,.01,.11,h+.2,.12);n.box(a,0,y+h/2+.05,.01,w+.26,.11,.13,0,0,0,{yatay:true});n.box(a,0,y-h/2-.05,.06,w+.34,.07,.26,0,0,0,{yatay:true});
@@ -109,7 +108,7 @@ export async function odaKur({scene,lib,uniforms,havuz,spot,nefes,ilerle}){
   kk.bitir();
   // --- Işıklar ---
   const [lx,lz]=masadan(MASA.lamba.x+18,MASA.lamba.y+66),L=(renk,guc,erim,x,y,z,kat=1)=>{const l=new T.PointLight(renk,guc,erim,1.7);l.position.set(x,y,z);kok.add(l);havuz.ekle(l,null,true,kat);return l;};
-  const gaz=L(0xff9a48,.62,2.4,lx+.03,MY+.34,lz-.02,1),ay=L(0x6f93bd,2.4,4.4,pen.x,1.9,Z0+.55,2),dolgu=L(0xffb878,2.4,6.0,.2,2.2,1.7),arka=L(0xffb070,2.6,4.6,1.5,2.2,-2.1) ,yuzI=L(0xffc490,1.5,2.9,-.62,1.42,.34,2),koridor=L(0x7f9cc0,0,3.2,kx,1.9,Z0-.7,2),
+  const gaz=L(0xff9a48,.62,2.4,lx+.03,MY+.34,lz-.02,1),ay=L(0x6f93bd,2.4,4.4,pen.x,1.9,Z0+.55,2),dolgu=L(0xffd5ac,1.9,6.0,.2,2.2,1.7),arka=L(0xffcda2,2.1,4.6,1.5,2.2,-2.1) ,yuzI=L(0xffdbba,1.5,2.9,-.62,1.42,.34,2),koridor=L(0x7f9cc0,0,3.2,kx,1.9,Z0-.7,2),
     ay2=L(0x6f93bd,1.6,3.2,-W/2+.5,1.95,pen2.z,2),soba=L(0xff7a2c,1.2,2.6,SOBA.x+.42,.62,SOBA.z-.24,2),
     asiliI=L(0xffc27c,0,6.5,0,H-.18-.80-.10,LZ,3),yanI=L(0xffc27c,0,4.6,yan.lambaYeri.x-OX,yan.lambaYeri.y-.06,yan.lambaYeri.z,3); // gölgeli tek ışık hangi masadaysa öbür lambayı bunlar yakar
   const alevE=alev(kok,registerMat,m.akis,uniforms.uTime,lx,MY+.112,lz,.030,.075,.030);
@@ -130,13 +129,13 @@ export async function odaKur({scene,lib,uniforms,havuz,spot,nefes,ilerle}){
       sal=Math.max(0,sal-dt*.10);const a=(.006+.05*sal)*Math.sin(t*1.75),b=(.004+.03*sal)*Math.sin(t*1.41+1);asili.rotation.set(b,0,a);
       // Gölgeli ışık
       yanV+=T.MathUtils.clamp(yanH-yanV,-dt/1.1,dt/1.1);const g=isik*titre,gy=(.45+.55*Math.max(isik,yanV))*titre,u=yum(yanV),us=Math.abs(1-2*u); // us: gölgeli ışık yer değiştirirken söner, ışığını noktasal eşine bırakır
-      spot.color.setHex(0xffcc94);spot.distance=7.5;spot.penumbra=.62;spot.decay=1.55;
+      spot.color.setHex(0xffd4a7);spot.distance=7.5;spot.penumbra=.62;spot.decay=1.55;
       if(u<.5){spot.intensity=9.4*g*us;spot.angle=1.16;spot.position.set(OX-Math.sin(a)*AY*-1,H-.18+AY*Math.cos(a)-.02,LZ+Math.sin(b)*AY*-1);spot.target.position.set(OX+.9*a,.2,-.10-.9*b);}
       else{spot.intensity=6.0*gy*us;spot.angle=1.12;spot.position.copy(yan.lambaYeri);spot.target.position.copy(yan.lambaHedef);}
       spot.target.updateMatrixWorld();asiliI.intensity=2.6*g*(u<.5?1-us:1);yanI.intensity=1.5*gy*(u<.5?1:1-us);ay2.intensity=1.6;soba.intensity=1.15*(1+.16*Math.sin(t*6.1)+.10*Math.sin(t*14.7));kor.color.setRGB(3.2,.85,.16).multiplyScalar(.9+.14*Math.sin(t*4.3));
-      dolgu.position.set(.2-.05*u,2.2-.45*u,1.7+.1*u);dolgu.intensity=(2.4+.9*u)*g*(1-u)+3.3*gy*u;yan.update(t,dt,u,gy);
+      dolgu.position.set(.2-.05*u,2.2-.45*u,1.7+.1*u);dolgu.intensity=(2.4+.9*u)*g*(1-u)+2.8*gy*u;yan.update(t,dt,u,gy);
       asili.userData.amp.material.color.setRGB(5.2*g+.05,3.7*g+.04,1.9*g+.03);asili.userData.ic.material.emissiveIntensity=.9*g;
-      gaz.intensity=.62*(.35+.65*isik)*(1+.10*Math.sin(t*7.3)+.06*Math.sin(t*17));alevE.material.uniforms.power.value=.35+.65*isik;arka.intensity=2.6*g;yuzI.intensity=1.45*g;ay.intensity=2.65*(1+.6*(1-isik));
+      gaz.intensity=.62*(.35+.65*isik)*(1+.10*Math.sin(t*7.3)+.06*Math.sin(t*17));alevE.material.uniforms.power.value=.35+.65*isik;arka.intensity=2.1*g;yuzI.intensity=1.45*g;ay.intensity=2.65*(1+.6*(1-isik));
       kapiAc+=(kapiHedef-kapiAc)*Math.min(1,dt*(kapiHedef?2.6:3.6));kapi.rotation.y=-1.62*kapiAc;koridor.intensity=2.2*kapiAc;
     }
   };

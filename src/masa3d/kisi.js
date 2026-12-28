@@ -57,7 +57,7 @@ export function kisiSahnesi(o){
     hedef.copy(camera.position);hedef.y-=.06;hedef.x+=(.10*Math.sin(t0*.53*s.m.ritim+s.e)+.05*Math.sin(t0*1.7+s.e)*kon)*s.m.bakis;hedef.y+=.05*Math.sin(t0*1.9+s.e)*kon+.03*Math.sin(t0*3.3+s.e)*kon;
     if(s.asama==='yuru'||s.asama==='cikiyor')hedef.y-=.25;
     if(s.gergin>0)hedef.y-=.32*yum(0,.6,s.gergin)*(.5+.5*Math.sin(t0*1.3)); // korkan, gözünü masaya kaçırır
-    if(s.asama!=='cikiyor')b.bak(hedef,s.oturma>.5?w*s.m.bakis:.36);
+    if(s.asama!=='cikiyor')b.bak(hedef,s.oturma>.5?Math.min(1,w*s.m.bakis):.36);
     // Konuşurken bir el masanın kenarından kalkar
     if(kon>.02&&s.oturma>.95){b.basYeri(bas);const f=t0*1.9*s.m.ritim+s.e,yan=s.m.el==='R'?-1:1;hedef.set(bas.x+yan*(.19+.03*Math.sin(f)),bas.y-.40+.055*Math.sin(f*1.3+.5),bas.z+.33+.03*Math.cos(f*.9));b.uzan(s.m.el,hedef,kon*.70*s.m.jest*(.5+.5*Math.sin(t0*.41*s.m.ritim+s.e)),{kutup:new V(yan*.8,-.6,-.1)});}
     b.yuz.uygula(t0+s.e,dt,{agiz:s.asama==='oturuyor'?poz.agizAc:0,gen:poz.agizGen,cat:s.cat,bakX:.05*Math.sin(t0*.7+s.e),bakY:.02*Math.sin(t0*1.1+s.e)});b.guncelle();
