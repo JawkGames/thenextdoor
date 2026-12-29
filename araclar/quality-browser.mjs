@@ -6,6 +6,13 @@ import {mkdir} from 'node:fs/promises';
 import {kartGorunur} from './kart-qa.mjs';
 const server=await createServer({server:{host:'127.0.0.1',port:5199}});await server.listen();
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+// Accept the two deliberate dark strip states and their short CSS transition.
+const darkStrip=bg=>{
+ const m=/^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*([\d.]+)\s*\)$/.exec(bg);
+ if(!m)return false;
+ const [r,g,b,a]=m.slice(1).map(Number);
+ return r>=5&&r<=33&&g>=4&&g<=26&&b>=3&&b<=16&&a>=.75&&a<=.92;
+};
 const errors=[];await mkdir('qa-output',{recursive:true});
 try{
  const page=await browser.newPage({viewport:{width:960,height:540}});page.setDefaultTimeout(60000);
@@ -16,7 +23,7 @@ try{
  const shot=async(ad,bekle=true)=>{if(bekle)await settled();await page.evaluate(()=>{window.oyun?.dunya.durdur(true);window.oyun?.dunya.ciz();});try{return await page.screenshot({path:`qa-output/${ad}.png`,timeout:60000});}finally{await page.evaluate(()=>window.oyun?.dunya.durdur(false));}};
  await page.locator('.yan-menu').waitFor({timeout:240000});await shot('01-menu');console.log('MENU',await page.evaluate(()=>window.oyun.dunya.istatistik()));
  await page.getByRole('button',{name:/Yeni dava/}).click({force:true});await page.locator('.zorluk-kart').first().waitFor();
- const zstyle=await page.locator('.zorluk-kart').first().evaluate(b=>({bg:getComputedStyle(b).backgroundColor,img:getComputedStyle(b).backgroundImage,font:getComputedStyle(b).fontStyle}));assert.ok(zstyle.bg.startsWith('rgba(5, 4, 3,')&&zstyle.img==='none'&&zstyle.font==='italic',JSON.stringify(zstyle));await shot('01a-cinematic-difficulty',false);await page.locator('.zorluk-kart').first().click();
+ const zstyle=await page.locator('.zorluk-kart').first().evaluate(b=>({bg:getComputedStyle(b).backgroundColor,img:getComputedStyle(b).backgroundImage,font:getComputedStyle(b).fontStyle}));assert.ok(darkStrip(zstyle.bg)&&zstyle.img==='none'&&zstyle.font==='italic',JSON.stringify(zstyle));await shot('01a-cinematic-difficulty',false);await page.locator('.zorluk-kart').first().click();
  await page.getByRole('button',{name:'Geç',exact:true}).click();await page.locator('.telgraf h2').filter({hasText:'1. GÜN SABAHI'}).waitFor();console.log('MORNING TELEGRAM');await page.getByRole('button',{name:'Olay yerine bak',exact:true}).click();await page.locator('.foto-baslik').waitFor({timeout:240000});await settled();await shot('01b-first-crime-scene');assert.equal(await page.evaluate(()=>window.oyun.oyun.ekran()),'foto');await page.getByRole('button',{name:'Masaya geç',exact:true}).click();console.log('FIRST SCENE TO DESK');
  const photo=page.locator('[data-belge=foto]');try{await photo.waitFor({timeout:240000});}catch(e){console.log('DESK DIAGNOSTIC',await page.evaluate(()=>({text:document.body.innerText.slice(0,1000),ekran:window.oyun?.oyun.ekran(),durak:window.oyun?.dunya.durak,photo:!!document.querySelector('[data-belge=foto]'),olay:window.oyun?.dunya.olayYeri.acik,olayDurum:window.oyun?.dunya.olayYeri.durum,stats:window.oyun?.dunya.istatistik()})));await shot('failure-desk',false);throw e;}await page.waitForFunction(()=>!window.oyun.dunya.geciste,{},{timeout:60000});
  assert.equal(await page.evaluate(()=>window.oyun.oyun.ekran()),'masa');await kartGorunur(page,'first-desk');
@@ -51,7 +58,7 @@ try{
  const soruDugme=page.locator('.sorgu-sorular .soru').first();
  await page.waitForFunction(()=>!document.querySelector('.sorgu-sorular .soru')?.disabled,{},{timeout:120000});
  const soruStili=await soruDugme.evaluate(b=>({bg:getComputedStyle(b).backgroundColor,img:getComputedStyle(b).backgroundImage,font:getComputedStyle(b).fontStyle,group:getComputedStyle(b.parentElement).backgroundColor,left:b.parentElement.getBoundingClientRect().left/innerWidth}));
- assert.ok(soruStili.bg.startsWith('rgba(5, 4, 3,')&&soruStili.img==='none'&&soruStili.font==='italic'&&soruStili.group==='rgba(0, 0, 0, 0)'&&soruStili.left>.64,JSON.stringify(soruStili));
+ assert.ok(darkStrip(soruStili.bg)&&soruStili.img==='none'&&soruStili.font==='italic'&&soruStili.group==='rgba(0, 0, 0, 0)'&&soruStili.left>.64,JSON.stringify(soruStili));
  await soruDugme.focus();await page.keyboard.press('ArrowDown');assert.ok(await page.evaluate(()=>document.activeElement?.closest('.sorgu-sorular')&&!document.activeElement.classList.contains('soru')||document.activeElement!==document.querySelector('.sorgu-sorular .soru')));
  await shot('05-interrogation');
  await page.setViewportSize({width:390,height:844});await page.waitForTimeout(700);
@@ -68,6 +75,6 @@ try{
  await page.setViewportSize({width:820,height:500});await page.reload({waitUntil:'domcontentloaded'});await page.locator('.yan-menu').waitFor({timeout:240000});
  await page.locator('.yan-menu').getByRole('button',{name:/Devam/}).click({force:true});await page.locator('.masa-ekran').waitFor({timeout:240000});await page.waitForFunction(()=>!window.oyun.dunya.geciste,{},{timeout:120000});await settled();await kartGorunur(page,'saved-case-reopened');await shot('09-saved-case');
  await page.keyboard.press('Escape');await page.locator('.yan-menu').waitFor();await page.waitForFunction(()=>!window.oyun.dunya.geciste);await page.getByRole('button',{name:/Yeni dava/}).click({force:true});
- const dialog=page.getByRole('dialog');await dialog.waitFor();const dstyle=await dialog.locator('.sinema-secim-metin').evaluate(e=>({bg:getComputedStyle(e).backgroundColor,font:getComputedStyle(e).fontStyle}));assert.ok(dstyle.bg.startsWith('rgba(5, 4, 3,')&&dstyle.font==='italic');assert.equal(await dialog.locator('.kagit').count(),0);await shot('10-dark-confirmation',false);await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+ const dialog=page.getByRole('dialog');await dialog.waitFor();const dstyle=await dialog.locator('.sinema-secim-metin').evaluate(e=>({bg:getComputedStyle(e).backgroundColor,font:getComputedStyle(e).fontStyle}));assert.ok(darkStrip(dstyle.bg)&&dstyle.font==='italic');assert.equal(await dialog.locator('.kagit').count(),0);await shot('10-dark-confirmation',false);await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
  assert.deepEqual(errors,[]);console.log('All real browser checks passed.');
 }finally{await browser.close();await server.close();}
