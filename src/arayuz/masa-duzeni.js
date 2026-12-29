@@ -4,7 +4,8 @@ export const MASA={w:1672,h:941,
   lamba:{x:150,y:22},                    // gaz lambasının alevi (ışığın kaynağı)
   alan:{x:212,y:172,w:985,h:742},        // kartların dizildiği boş ahşap
   tepsi:{x:44,y:236,w:108,h:626},        // soldaki keçeli tepsi
-  kutu:[{x:1256,y:428,w:364,h:262},{x:1250,y:142,w:362,h:240}]}; // ölenler: önce kutunun içi, dolunca kapağı
+  kutu:[{x:1250,y:142,w:362,h:240}]}; // ölenler yalnız üst tepside; altı etkileşim alanı
+export const oluKartYeri=i=>{const b=MASA.kutu[0],j=i%8;return {x:b.x+62+(j%4)*(b.w-124)/3,y:b.y+b.h*(j<4?.30:.72),w:70};};
 const KART_ORAN=303/366; // kisi-karti.png
 
 // n kart için kare düzeni: en büyük kartı veren sütun sayısı

@@ -85,7 +85,7 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
   const yeniUi=()=>({tas:null,mod:null,taraflar:null,gece:null,ipucu:null,tesekkur:new Set()});
   function ust(){
     if(!d||d.bitti||ui?.sorguda){ustYaz(null); return;}
-    const sabir=olumSiniri(d)-d.olenler.length;
+    const sabir=Math.max(0,olumSiniri(d)-d.olenler.length);
     ustYaz({gun:sonGunMu(d)?T.masa.sonGun:doldur(T.masa.gun,{gun:d.gun}),hak:sonGunMu(d)?null:d.cagriKalan,sabir,sabirToplam:olumSiniri(d),
       supheli:supheliler(d,koy).length});
   }
@@ -122,7 +122,7 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
     sahneAdi='kagit';
     dunya().odada('kagit',{isik:.55});
     const tg=d.telgraflar[d.telgraflar.length-1];
-    const kalanGun=TEK_AYAR.gunSayisi-d.gun, sabir=olumSiniri(d)-d.olenler.length;
+    const kalanGun=TEK_AYAR.gunSayisi-d.gun, sabir=Math.max(0,olumSiniri(d)-d.olenler.length);
     const kagit=el('div',{sinif:'telgraf'},
       el('h2',{yazi:doldur(T.telgraf.baslik,{gun:tg.gun})}),
       ...telgrafSatirlari(tg).map(s=>el('p',{yazi:s})),
@@ -212,7 +212,7 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
   }
   function ipucu(){
     if(ui.ipucu) return ui.ipucu;
-    if(ui.tas==='kelepce'&&(!d.hedef||oluMu(d,d.hedef))) return T.tas.kelepceHedef;
+    if(ui.tas==='kelepce') return T.tas.kelepceHedef;
     if(ui.tas) return ui.tas==='tebesir'?T.tas.tebesir.bilgi:doldur(T.masa.ipucu.tas,{tas:T.tas[ui.tas].ad});
     if(ui.mod==='hukum') return T.masa.ipucu.hukum;
     if(sonGunMu(d)) return T.masa.ipucu.sonGun;

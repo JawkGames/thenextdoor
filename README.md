@@ -6,10 +6,10 @@ göster ("Bu kimin?"). Eşyanın sahibi katilin sıradaki kapısıdır; onu koru
 
 ## Oynanış
 
-- **Zorluk:** *Acemi* (katil belirgin iz bırakır, köyün sabrı 5 ölüm) ya da *Dedektif* (izler karışık, sabır 3 ölüm).
+- **Zorluk:** *Acemi* (katil belirgin iz bırakır, köyün sabır payı 5 ölüm) ya da *Dedektif* (izler karışık, sabır payı 3 ölüm).
 - **Gün:** telgraf → olay yeri (üç boyutlu, bakınılır ve yakınlaştırılır) → masa (köylü kartları, yetki taşları) → sorgu odası → gece.
 - **Sorgu:** hazır kısa sorular; köylü alt yazıyla ve ağız oynatarak cevap verir. Ses dosyası varsa onunla konuşur.
-- **Yetki taşları:** kelepçe (1. gün), jandarma şapkası (2), arama izni (3), tebeşir (5), büyüteç (6). Masada
+- **Yetki taşları:** kelepçe (1. gün), jandarma şapkası (2), tebeşir (3), büyüteç (4), arama izni (5). Masada
   sürükleyerek ya da tıklayıp kartın üstüne tıklayarak konur.
 - **Defter:** bulunanlar ve olası sahipleri, günün ifadeleri, şüpheliler, temize çıkanlar, ölenler, telgraflar.
 - **Esc / Menü:** göz geri ve sola, masanın sol koluna döner; oyun bıraktığı yerde bekler (aşağıda "Menü").

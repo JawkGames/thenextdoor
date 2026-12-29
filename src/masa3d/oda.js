@@ -66,8 +66,7 @@ export async function odaKur({scene,lib,uniforms,havuz,spot,nefes,ilerle}){
   // Soldaki keçeli tepsi, sağdaki kutu ve kapağı
   const kutuYap=(b,d,ic,kapak=false)=>{const [x0,z0]=masadan(b.x,b.y),w=b.w*PX,l=b.h*PX,x=x0+w/2,z=z0+l/2,h=kapak?.018:.040,q=.014;k.box(ic,x,MY+.004,z,w-.01,.006,l-.01,0,0,0,{pah:0});for(const s of [-1,1]){k.box(d,x+s*(w/2-q/2),MY+h/2,z,q,h,l);k.box(d,x,MY+h/2,z+s*(l/2-q/2),w-2*q,h,q,0,0,0,{yatay:true});}};
   const kece=registerMat(m.kumas.clone());kece.color.set(0x47684c);const astar=registerMat(m.kumas.clone());astar.color.set(0x8a8174);
-  kutuYap(MASA.tepsi,m.dolap,kece);kutuYap(MASA.kutu[0],m.dolap,astar);kutuYap(MASA.kutu[1],m.dolap,astar,true);
-  {const [x,z]=masadan(MASA.kutu[0].x+MASA.kutu[0].w/2,(MASA.kutu[1].y+MASA.kutu[1].h+MASA.kutu[0].y)/2);for(const s of [-1,1])k.cyl(m.pirinc,x+s*.14,MY+.012,z,.007,.007,.07,10,0,0,pi/2);}
+  kutuYap(MASA.tepsi,m.dolap,kece);kutuYap(MASA.kutu[0],m.dolap,astar);
   // Masanın üstündekiler: gaz lambası, hokka, kalem, evrak iğnesi, tütün tablası
   {
     const [lx,lz]=masadan(MASA.lamba.x+18,MASA.lamba.y+66);

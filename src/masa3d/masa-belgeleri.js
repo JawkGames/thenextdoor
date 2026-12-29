@@ -2,13 +2,13 @@ import * as T from 'three';
 import {MY,PX,masadan} from './olcu.js';
 // Gerçek masada, kart/taş alanının dışındaki fiziksel etkileşim noktaları.
 // Sol üst koordinatları değil merkezleri kullanır; fotoğraflar yeni günün gerçek 3D karesidir.
-export const BELGELER={foto:{x:1322,y:803,w:132,h:114,a:-.12},telgraf:{x:1559,y:67,w:180,h:100,a:.10},hukum:{x:1510,y:812,w:190,h:140,a:.16},gece:{x:813,y:73,w:155,h:105,a:-.15}};
+export const BELGELER={foto:{x:1434,y:525,w:298,h:238,a:-.035},telgraf:{x:1434,y:861,w:228,h:102,a:.02},hukum:{x:1347,y:732,w:181,h:126,a:.08},gece:{x:1539,y:732,w:161,h:112,a:-.06}};
 export const belgeKoseleri=ad=>{const {x,y,w,h,a}=BELGELER[ad], [X,Z]=masadan(x,y),c=Math.cos(a),s=Math.sin(a);return [-1,1].flatMap(i=>[-1,1].map(j=>[X+(i*w*c+j*h*s)*PX/2,MY+(ad==='hukum'?.080:.045),Z+(-i*w*s+j*h*c)*PX/2]));};
 export function masaBelgeleriKur({grup,lib,az,nesneler}){
-  const {registerMat,registerTex}=lib;const belgeler=new Map(),c=document.createElement('canvas');c.width=640;c.height=512;
+  const {registerMat,registerTex}=lib;const belgeler=new Map(),c=document.createElement('canvas');c.width=960;c.height=768;
   const t=registerTex(new T.CanvasTexture(c),true),mat=registerMat(new T.MeshBasicMaterial({map:t,toneMapped:false}));t.anisotropy=4;
   const f=BELGELER.foto,geo=new T.PlaneGeometry(f.w*PX,f.h*PX),foto=new T.Mesh(geo,mat),g=new T.Group();const [x,z]=masadan(f.x,f.y);g.position.set(x,MY+.012,z);g.rotation.y=f.a;foto.rotation.x=-Math.PI/2;foto.receiveShadow=true;g.add(foto);grup.add(g);g.visible=false;belgeler.set('foto',g);
-  const q=c.getContext('2d');let imza=null;
+  const q=c.getContext('2d');q.setTransform(1.5,0,0,1.5,0,0);let imza=null;
   function fotoCiz(o){const k=o?.anahtar??null;if(k===imza)return;imza=k;q.fillStyle='#e0d0aa';q.fillRect(0,0,640,512);q.fillStyle='#332b20';q.fillRect(22,22,596,438);if(o?.resim){q.save();q.filter='grayscale(.86) sepia(.23) contrast(1.12)';const w=o.resim.width,h=o.resim.height,s=Math.max(596/w,438/h);q.beginPath();q.rect(22,22,596,438);q.clip();q.drawImage(o.resim,320-w*s/2,241-h*s/2,w*s,h*s);q.restore();}else{q.fillStyle='#b8ab91';q.font='23px serif';q.textAlign='center';q.fillText('FOTOĞRAFI AÇ',320,250);}q.font='bold 22px "Courier Prime",monospace';q.textAlign='center';q.fillStyle='#492e23';q.fillText(o?.etiket??'OLAY YERİ',320,494);t.needsUpdate=true;}
   const {mats:m}=lib;
   const esya=(ad,y=0)=>{const d=BELGELER[ad],[x,z]=masadan(d.x,d.y),gg=new T.Group();gg.position.set(x,MY+y,z);gg.rotation.y=d.a;gg.visible=false;grup.add(gg);belgeler.set(ad,gg);return gg;};

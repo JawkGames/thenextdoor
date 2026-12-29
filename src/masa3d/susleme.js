@@ -1,4 +1,5 @@
 import {MY,masadan} from './olcu.js';
+import {BELGELER} from './masa-belgeleri.js';
 import {cayKur} from './yan/ortak.js';
 
 // Büyük masanın boş kenarlarını dolduran eşya: arka şerit ve sağ ön köşe. Hiçbiri kart alanına, tepsiye, kutulara taşmaz;
@@ -11,9 +12,6 @@ export function masaSusu({k,kok,lib,r}){
   }
   {const [x,z]=yer(545,72);cayKur({k,lib,grup:kok,x,z,y:MY});}
   { // Arka sağ: iple bağlı evrak
-    const [x,z]=yer(1560,66),e=k.alt(x,MY,z,-.10);for(let i=0;i<9;i++)e.box(i%4===2?m.kitapKahve:m.kagit,(r()-.5)*.008,.003+i*.0058,(r()-.5)*.008,.200-r()*.008,.0056,.150-r()*.006,0,(r()-.5)*.06,0,{pah:0});for(const s of [0,1])e.box(m.ip,0,.0535,0,s?.005:.206,.003,s?.156:.005,0,0,0,{pah:0});
-  }
-  { // Olay yeri fotoğrafının altında ince zarf; kalabalık dekorasyon yok.
-    const [x,z]=yer(1300,800),e=k.alt(x,MY,z,.22);e.box(m.kitapKahve,0,.002,0,.150,.004,.205,0,0,0,{pah:0});
+    const {x:xx,y:yy,a}=BELGELER.telgraf,[x,z]=yer(xx,yy),e=k.alt(x,MY,z,a);for(let i=0;i<9;i++)e.box(i%4===2?m.kitapKahve:m.kagit,(r()-.5)*.008,.003+i*.0058,(r()-.5)*.008,.284-r()*.008,.0056,.122-r()*.006,0,(r()-.5)*.06,0,{pah:0});for(const s of [0,1])e.box(m.ip,0,.0535,0,s?.005:.290,.003,s?.128:.005,0,0,0,{pah:0});
   }
 }

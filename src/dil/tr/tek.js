@@ -23,9 +23,9 @@ export default {
   zorluk:{
     baslik:'Nasıl bir katil?',
     acemi:{ad:'Acemi',ozet:'Aceleci bir katil, konuşkan bir köy.',
-      metin:'Katil telaşlı: gittiği eve bıraktığı eşya çoğu zaman tek bir kişiyi gösterir. Köylü birbirinin malını iyi tanır, sorulunca söyler. Günde yedi kişinin ifadesini alırsın. Köy beş ölüye dayanır.'},
+      metin:'Katil telaşlı: gittiği eve bıraktığı eşya çoğu zaman tek bir kişiyi gösterir. Köylü birbirinin malını iyi tanır, sorulunca söyler. Günde yedi kişinin ifadesini alırsın. Yedinci gün hüküm verilir.'},
     dedektif:{ad:'Dedektif',ozet:'Kurnaz bir katil, ağzı sıkı bir köy.',
-      metin:'Katil hesaplı: geride bıraktığı şey çoğu zaman üç beş kişide bulunan sıradan bir şeydir, yanına da başkalarının eşyasını serpiştirir. Köylü az bilir, az söyler. Günde beş kişinin ifadesini alırsın. Üçüncü ölümde köy dağılır.'},
+      metin:'Katil hesaplı: geride bıraktığı şey çoğu zaman üç beş kişide bulunan sıradan bir şeydir, yanına da başkalarının eşyasını serpiştirir. Köylü az bilir, az söyler. Günde beş kişinin ifadesini alırsın. Yedinci gün hüküm verilir.'},
   },
 
   // Açılış: üç kâğıt
@@ -36,7 +36,7 @@ export default {
       satirlar:['Yıllar önce, bir kış gecesi, bu köyde bir ev yandı. Alevler sabaha dek sürdü; bütün köy perdelerin ardından seyretti.','Bir adam yangından çıkıp kapı kapı dolaştı. Yumruğu kanayana dek vurdu. Hiçbir kapı açılmadı.','O kapıların her birinin ardında bir nefes vardı. Tuttular, beklediler, sabahı ettiler.','Şimdi kapıları ben çalıyorum, müfettiş. Her gece bir kapı. Bu sefer açacaklar.','Sıradakini bilmek istersen yere bak: girdiğim her eve, bir sonraki kapının sahibinden bir şey bırakıyorum.','Yetişebilirsen yetiş.'],
       imza:'— o gece dışarıda kalanlardan biri'},
     {tur:'not',baslik:'MÜFETTİŞİN DEFTERİNDEN',
-      satirlar:['Her sabah olay yerinin fotoğrafı gelir. Yere düşenleri bul.','Köylüleri çağır, bulduğunu göster: “Bu kimin?” Sahibi, katilin sıradaki kapısıdır.','Onu koru. Kelepçe tepside duruyor; öbür yetkiler günü geldikçe gelecek.','Katil kapıda kaldığı her gece bir açık verir. Defter, katil olamayacakları kendiliğinden temize çıkarır.','Son gün savcı gelir. O güne dek bir ad ver.','Köyün sabrı sınırlı: {sinir}. ölümde herkes yükünü sarar, köy dağılır.']},
+      satirlar:['Her sabah olay yerinin fotoğrafı gelir. Yere düşenleri bul.','Köylüleri çağır, bulduğunu göster: “Bu kimin?” Sahibi, katilin sıradaki kapısıdır.','Onu koru. Kelepçe tepside duruyor; öbür yetkiler günü geldikçe gelecek.','Katil kapıda kaldığı her gece bir açık verir. Defter, katil olamayacakları kendiliğinden temize çıkarır.','Son gün savcı gelir. O güne dek bir ad ver.','Köyün sabrı sınırlı. Yedi günün sonunda katili bulamazsan köy dağılabilir.']},
   ],
 
   masa:{
@@ -63,14 +63,14 @@ export default {
   },
 
   tas:{
-    kelepce:{ad:'Kelepçe',bilgi:'Bugün ifadesini aldığın birini gece karakolda tutar. Katilse o gece kimse ölmez. Önce sıradaki kurbanı bulmalısın; sıradakine takılmaz.'},
+    kelepce:{ad:'Kelepçe',bilgi:'Bugün ifadesini aldığın birini gece karakolda tutar. Katilse o gece kimse ölmez. Sıradaki kurbanı bilmen gerekmez; bilinen masum hedefe takılmaz.'},
     sapka:{ad:'Jandarma şapkası',bilgi:'Bir kapıya nöbetçi diker. Katil o evdeyse çıkamaz. Sıradaki kurban o evdeyse kapı çalınır; nöbetçi gelenin kadın mı erkek mi olduğunu görür. Nöbetten sonra bir gece dinlenir.'},
     'arama-izni':{ad:'Arama izni',bilgi:'Bir ev aranır. Katilin evinden ölülerden kalanlar çıkar. Kullanınca bir gün beklenir.'},
     tebesir:{ad:'Tebeşir',bilgi:'Köyü ikiye böler. Gece kimse karşıya geçemez: katil ancak kendi yakasındakine gidebilir.'},
     buyutec:{ad:'Büyüteç',bilgi:'Bir kişinin parmak izi olay yerindekilerle karşılaştırılır. Tutarsa iş biter. Kullanınca bir gün beklenir.'},
     kilitli:'{gun}. gün gelecek.', sonGun:'Son gün: gece yok.',
     dinleniyor:{sapka:'Nöbetçi dinleniyor',diger:'Bekleniyor'}, dinlenmeBilgi:'{tas}: {gun}. gün yeniden kullanılır.',
-    kelepceHedef:'Kelepçe: önce sıradaki kurbanı bul (olay yerinde eşyası çıkan, "oraya hiç gitmedim" diyen).',
+    kelepceHedef:'Kelepçe: bugün sorguladığın bir şüphelinin kartına bırak.',
     yeni:{
       sapka:'Karakoldan bir nöbetçi emrinize verildi. Şapka tepsinizde.',
       'arama-izni':'Savcılık günde bir ev için arama izni gönderdi.',
@@ -100,7 +100,7 @@ export default {
     temizlenen:'Defter temize çıkardı: {liste}.',
     kalan:'Kalan şüpheli: {n}.',
     kalanGun:{cok:'Savcının gelmesine {n} gün.',son:'Savcı bugün geliyor. Gece yok.'},
-    sabir:'Köy {n} ölüm daha kaldırmaz.',
+    sabir:'Köyün kalan sabır payı: {n}. Soruşturma yedinci güne dek sürer.',
   },
 
   foto:{

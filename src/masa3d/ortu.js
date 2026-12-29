@@ -3,7 +3,9 @@ import * as T from 'three';
 // Gerçek pozdaki, giyinik iskelet geometrisini örtünün kendi koordinatlarına al.
 // Bir defa hesaplanır; açma animasyonunda tekrar skinning/ray taraması yapılmaz.
 export function bedenYuzeyi(yat,aglar){
-  yat.updateWorldMatrix(true,true);
+  // SkinnedMesh.updateMatrixWorld updates bindMatrixInverse as well. Updating only
+  // updateWorldMatrix leaves a stale bind transform when the corpse is reparented.
+  yat.updateWorldMatrix(true,false);yat.updateMatrixWorld(true);
   const ters=yat.matrixWorld.clone().invert(),p=new T.Vector3(),donus=new T.Matrix4(),kutu=new T.Box3(),yuzler=[];
   for(const ag of aglar){
     const {geometry:g}=ag,konum=g.getAttribute('position');if(!konum)continue;
@@ -63,9 +65,10 @@ export function ortuKur(yat,beden,mat){
   // Per-victim material instance: keep only the part physically uncovered by the folding cloth.
   // This also guarantees that shoes, buttons and clothing cannot penetrate a low-poly fold.
   const duzlem=new T.Plane(),yerel=new T.Plane(new T.Vector3(0,0,-1),z0);
+  const gorunur=new Map(beden.aglar.map(o=>[o,o.visible]));
   for(const o of beden.aglar){o.material.clippingPlanes=[duzlem];o.material.clipShadows=true;o.material.needsUpdate=true;}
   function ac(t){
-    t=T.MathUtils.clamp(t,0,1);let kenar=Infinity;
+    t=T.MathUtils.clamp(t,0,1);for(const o of beden.aglar)o.visible=t>0&&gorunur.get(o);let kenar=Infinity;
     for(let i=0;i<n*3;i++)p.array[i]=T.MathUtils.lerp(A[i],B[i],t);
     for(let i=2;i<p.array.length;i+=3)kenar=Math.min(kenar,p.array[i]);
     yerel.constant=kenar+.006;duzlem.copy(yerel).applyMatrix4(yat.matrixWorld);p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();

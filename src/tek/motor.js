@@ -25,12 +25,12 @@ import {ESYA} from './esyalar.js';
 export const TEK_SURUM=2;
 export const TEK_AYAR=Object.freeze({
   gunSayisi:7,          // son gün gece yok: hüküm verilir
-  // Taşların geldiği gün. Büyüteç (2), nöbetçi (4) ve tebeşir (5) istendi; öbürleri dengeyle ayarlandı (araclar/denge.js).
-  taslar:{kelepce:1,buyutec:2,'arama-izni':3,sapka:4,tebesir:5},
+  // Taşların açılma sırası tepsideki fiziksel konumlarına da uygulanır.
+  taslar:{kelepce:1,sapka:2,tebesir:3,buyutec:4,'arama-izni':5},
   zorluk:{
     // cagri: günde kaç köylü çağrılır · sasirtma: olay yerinde imzadan başka kaç eşya olur
     // belirginImza: imzanın tek kişide bulunan bir eşya olma olasılığı · bilgi: köylülerin birbirinin malını tanıma çarpanı
-    // olumSiniri: köyde bu kadar kişi ölünce (ilk kurban dahil) köy dağılır, oyun kaybedilir
+    // olumSiniri: sabır göstergesi ve son gün kararsızlık sonucu; dava erken kesilmez.
     // bilen / yonlendiren: (varsa) köylünün bir eşyanın sahibini bilme ve "onu şu bilir" diye yönlendirme olasılığı
     acemi:{cagri:7,sasirtma:1,belirginImza:.85,bilgi:.85,olumSiniri:5,bilen:.40,yonlendiren:.25},
     dedektif:{cagri:5,sasirtma:2,belirginImza:.25,bilgi:.7,olumSiniri:3},
@@ -262,7 +262,7 @@ export function hamleOlur(d,tas,kisi,koy){
   if(d.bitti||!TASLAR.includes(tas)||tas==='tebesir'||!tasAcikMi(d,tas)) return false;
   if(!koy.kisiler[kisi]||olu(d,kisi)||kurtuldu(d,kisi)) return false;
   if(tas==='kelepce'&&!d.cagrilan.includes(kisi)) return false;
-  if(tas==='kelepce'&&(!d.hedef||olu(d,d.hedef)||kisi===d.hedef)) return false;      // önce sıradaki bulunmalı; sıradakine takılmaz
+  if(tas==='kelepce'&&d.hedef===kisi) return false; // bilinen masum hedefe değil; hedefi bilmek şart değildir
   if(tas==='kelepce'&&d.hamleler.sapka===kisi) return false;
   if(tas==='sapka'&&d.hamleler.kelepce===kisi) return false;
   return true;
@@ -344,7 +344,7 @@ export function tekGece(d,koy){
     satirlar.push({tur:'sahne',kisi:saldiri,olum:!!g.olum});
   }
   if(g.parmak) yeni={...yeni,bitti:{kazandi:true,neden:'parmak',gun,katil}};
-  else if(yeni.olenler.length>=olumSiniri(d)) yeni={...yeni,bitti:{kazandi:false,neden:'dagildi',gun,katil}};
+
   const temizlenen=once.filter(k=>!kalan.has(k)&&k!==g.olum&&k!==saldiri);
   return {...yeni,telgraflar:[...yeni.telgraflar,{gun,satirlar,temizlenen,kalan:supheliler(yeni,koy).length}]};
 }
@@ -359,7 +359,7 @@ export function tekHukum(d,kisi,koy){
 // Son gün hüküm vermeden biterse katil kaçar.
 export function tekBitir(d,koy){
   bittiMi(d);
-  return {...d,bitti:{kazandi:false,neden:'kacti',gun:d.gun,katil:tekGercek(d,koy).katil}};
+  return {...d,bitti:{kazandi:false,neden:d.olenler.length>=olumSiniri(d)?'dagildi':'kacti',gun:d.gun,katil:tekGercek(d,koy).katil}};
 }
 // Oyun sonu özeti: katil, listesi, kim öldü, kim kurtuldu.
 export function tekOzet(d,koy){

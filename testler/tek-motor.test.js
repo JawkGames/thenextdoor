@@ -191,6 +191,7 @@ describe('fotoğraf, çağırma ve sorular',()=>{
 describe('taşlar',()=>{
   it('taşlar gününde açılır; son gün hiçbiri açık değildir',()=>{
     const d=bas(2);
+    expect(TASLAR).toEqual(['kelepce','sapka','tebesir','buyutec','arama-izni']);expect(TEK_AYAR.taslar).toEqual({kelepce:1,sapka:2,tebesir:3,buyutec:4,'arama-izni':5});
     for(const t of TASLAR) for(let g=1;g<=7;g++) expect(tasAcikMi(gunYap(d,g),t)).toBe(g>=TEK_AYAR.taslar[t]&&g<7);
   });
   it('kelepçe yalnız bugün çağrılana; kelepçe ile şapka aynı kişiye olmaz; ölüye ve korunana taş konmaz',()=>{
@@ -198,7 +199,7 @@ describe('taşlar',()=>{
     const a=masum(d), b=masum(d,[a]), h=masum(d,[a,b]);
     expect(hamleOlur(d,'kelepce',a,koy)).toBe(false);
     d=tekCagir(d,a,koy);
-    expect(hamleOlur(d,'kelepce',a,koy)).toBe(false);      // sıradaki bulunmadan kelepçe yok
+    expect(hamleOlur(d,'kelepce',a,koy)).toBe(true);       // hedef bilinmeden kullanılabilir
     d={...tekCagir(d,h,koy),hedef:h};
     expect(hamleOlur(d,'kelepce',h,koy)).toBe(false);      // sıradakine kelepçe takılmaz
     expect(hamleOlur(d,'kelepce',a,koy)).toBe(true);
@@ -320,15 +321,8 @@ describe('gece',()=>{
     for(const k of supheliler(y,koy)) expect(ayri[k]).toBe('sag');
     expect(supheliler(y,koy)).toContain(katil);
   });
-  it('köyün sabrı: ölüm sınırına varılınca köy dağılır, oyun kaybedilir',()=>{
-    for(const z of ZORLUKLAR){
-      let d=bas(3,z);
-      const sinir=olumSiniri(d);
-      while(!d.bitti) d=tekGece(d,koy);
-      expect(d.bitti).toMatchObject({kazandi:false,neden:'dagildi'});
-      expect(d.olenler).toHaveLength(sinir);
-      expect(d.gun).toBe(sinir);
-    }
+  it('korumasız altı gece bile davayı erken bitirmez; yedinci gün karar verilebilir',()=>{
+    for(const z of ZORLUKLAR){let d=bas(3,z);for(let gun=1;gun<7;gun++){d=tekGece(d,koy);expect(d.bitti).toBeNull();expect(d.gun).toBe(gun+1);}expect(d.olenler).toHaveLength(7);expect(d.olenler.length).toBeGreaterThanOrEqual(olumSiniri(d));expect(tekHukum(d,tekGercek(d,koy).katil,koy).bitti.kazandi).toBe(true);expect(tekBitir(d,koy).bitti.neden).toBe('dagildi');}
   });
   it('son gün gece olmaz: hüküm verilmezse katil kaçar',()=>{
     const d=gunYap(bas(2),7);

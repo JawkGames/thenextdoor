@@ -313,7 +313,7 @@ button.defter-satir.secili{background:rgba(226,194,122,.35)}
 
 /* ---- masa: kartlar ve taşlar üç boyutludur; burada yalnız üstteki ipucu ve sağ alttaki düğmeler durur ---- */
 .masa-ekran{position:absolute;inset:0;pointer-events:none}
-.masa-ust{position:absolute;left:20%;right:24%;top:calc(env(safe-area-inset-top) + 50px);display:flex;flex-direction:column;align-items:center;gap:6px}
+.masa-ust{position:absolute;left:20%;right:24%;top:calc(env(safe-area-inset-top) + 38px);display:flex;flex-direction:column;align-items:center;gap:6px}
 .masa-ust p{margin:0;font-size:clamp(13px,1.05vw,20px);text-shadow:0 1px 6px #000,0 0 14px #000}
 .masa-alt{position:absolute;right:calc(env(safe-area-inset-right) + 1.2%);bottom:calc(env(safe-area-inset-bottom) + 1.5%);width:clamp(190px,21vw,360px);display:flex;flex-direction:column;gap:6px;align-items:stretch}
 .masa-alt .dugme{font-size:clamp(12px,1vw,18px);min-height:36px;padding:6px 10px}
@@ -394,7 +394,7 @@ button.defter-satir.secili{background:rgba(226,194,122,.35)}
 .gece-ekran p.gorun{opacity:1}
 
 /* masa */
-.masa-ipucu{background:rgba(8,6,4,.62);padding:6px 14px;border-radius:2px;text-align:center}
+.masa-ipucu{background:rgba(8,6,4,.65);padding:3px 9px;border-radius:2px;text-align:center;line-height:1.2}.masa-ust .masa-ipucu{font-size:clamp(11px,.85vw,15px)}
 .masa-alt .gece-gec{order:-1}
 
 /* sorgu */

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {MASA,izgaraKur,cizgiliIzgara,kareTarafi,enYakinKare,yerlesimKur,yerlesimOku,yerlesimYaz,karma} from '../arayuz/masa-duzeni.js';
+import {MASA,izgaraKur,cizgiliIzgara,kareTarafi,enYakinKare,yerlesimKur,yerlesimOku,yerlesimYaz,karma,oluKartYeri} from '../arayuz/masa-duzeni.js';
 import {gorselYolu} from '../platform/gorseller.js';
 import {OX,MY,PX,masadan,masaya} from './olcu.js';
 import {masaBelgeleriKur} from './masa-belgeleri.js';
@@ -9,6 +9,13 @@ import {masaBelgeleriKur} from './masa-belgeleri.js';
 // Kart sürüklenip bırakılınca en yakın kareye oturur; taş ya karta sürüklenir ya da tıklanıp kart seçilir.
 const V=T.Vector3,pi=Math.PI,KW=303,KH=366,O=1.34,yum=(a,b,u)=>a+(b-a)*u;
 
+// Gerçek 3D eşyada kilitli görünüm: metin/doku ve ışık sonrasında gri ton.
+// Yalnız tepsi örneğinin materyalini etkiler; başka sahnedeki aynı eşya renkli kalır.
+export function tasGriMat(mat){
+  const durum={value:1},once=mat.onBeforeCompile.bind(mat),anahtar=mat.customProgramCacheKey();
+  mat.onBeforeCompile=shader=>{once(shader);shader.uniforms.uTasEtkin=durum;shader.fragmentShader='uniform float uTasEtkin;\n'+shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight=mix(vec3(dot(outgoingLight,vec3(.2126,.7152,.0722)))*.62,outgoingLight,uTasEtkin);\n#include <opaque_fragment>');};
+  mat.customProgramCacheKey=()=>anahtar+'-tas-gri-v1';mat.userData.tasEtkin=durum;return mat;
+}
 export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
   const {registerMat,registerTex,mats:m}=lib,grup=new T.Group();kok.add(grup);
   const belgeler=masaBelgeleriKur({grup,lib,az,nesneler});
@@ -43,7 +50,7 @@ export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
   function tasAl(ad){
     if(!taslar.has(ad)){
       const g=new T.Group(),n=nesneler.tas(ad),ic=new T.Group();ic.add(n);g.add(ic);grup.add(g);const mal=[];
-      n.traverse(o=>{if(!o.isMesh)return;o.material=registerMat(o.material.clone());o.material.userData.renk=o.material.color.clone();mal.push(o.material);o.castShadow=!o.material.transparent;o.receiveShadow=true;});
+      n.traverse(o=>{if(!o.isMesh)return;o.material=registerMat(tasGriMat(o.material.clone()));o.material.userData.renk=o.material.color.clone();mal.push(o.material);o.castShadow=!o.material.transparent;o.receiveShadow=true;});
       const b=new T.Box3().setFromObject(n),s=b.getSize(new V());const isabet=new T.Mesh(new T.BoxGeometry(Math.max(.11,s.x),Math.max(.05,s.y),Math.max(.11,s.z)),new T.MeshBasicMaterial({visible:false}));isabet.position.y=s.y/2;ic.add(isabet);
       const c=document.createElement('canvas');c.width=320;c.height=56;const t=registerTex(new T.CanvasTexture(c),true),et=new T.Mesh(new T.PlaneGeometry(.132,.0231),registerMat(new T.MeshStandardMaterial({map:t,roughness:.9})));et.rotation.x=-pi/2;et.visible=false;grup.add(et);
       const sigma=Math.min(1,(MASA.tepsi.w*PX*.90)/s.x,(MASA.tepsi.h/5*PX*.84)/s.z);
@@ -73,11 +80,11 @@ export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
       K.gen=iz.w*PX;
       if(k.canli){if(tut?.K!==K)kareye(K,k.id);K.olu=false;}
     }
-    olu.forEach((k,i)=>{const K=kartlar.get(k.id),b=MASA.kutu[Math.min(1,Math.floor(i/8))],j=i%8,[x,z]=masadan(b.x+62+(j%4)*(b.w-124)/3,b.y+b.h*(j<4?.30:.72));K.olu=true;K.gen=86*PX;K.hp.set(x,MY+.014+j*.0016,z);K.ry=(karma(k.id)-.5)*.42;});
+    olu.forEach((k,i)=>{const K=kartlar.get(k.id),y=oluKartYeri(i),[x,z]=masadan(y.x,y.y);K.olu=true;K.gen=y.w*PX;K.hp.set(x,MY+.014+i*.001,z);K.ry=(karma(k.id)-.5)*.12;});
     const pay=MASA.tepsi.h/Math.max(o.taslar.length,1);
     o.taslar.forEach((t,i)=>{
       const S=tasAl(t.ad);S.k=t;const [x,z]=masadan(MASA.tepsi.x+MASA.tepsi.w/2,MASA.tepsi.y+pay*(i+.5));S.ev=new V(x,MY+.008,z);if(tut?.S!==S&&cizim?.S!==S)S.hp.copy(S.ev);S.isabet.userData.tas=t.ad;
-      for(const a of S.mal)a.color.copy(a.userData.renk).multiplyScalar(t.etkin?1.25:.30);
+      for(const a of S.mal){a.color.copy(a.userData.renk).multiplyScalar(t.etkin?1.15:.85);a.userData.tasEtkin.value=t.etkin?1:0;}
       S.et.visible=Boolean(t.etiket);if(t.etiket){S.et.position.set(x,MY+.030,z+pay*PX*.40);if(S.etiket!==t.etiket){S.etiket=t.etiket;const c=S.c.getContext('2d');c.fillStyle='#17110b';c.fillRect(0,0,320,56);c.fillStyle='#e8d9b0';let b=30;do c.font=`700 ${b}px "Courier New",monospace`;while(c.measureText(t.etiket).width>308&&--b>12);c.textAlign='center';c.textBaseline='middle';c.fillText(t.etiket,160,30);S.t.needsUpdate=true;}}
     });
     cizgiHedef=o.cizgi?1:0;if(!cizim)cizgiCiz(cizgiHedef);taraflar();

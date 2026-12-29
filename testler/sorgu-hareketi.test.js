@@ -6,7 +6,7 @@ import {Rol} from '../src/koy3d/gecmis/rol.js';
 import {sorguMizaci,cikisNoktalari,SANDALYE_POZ} from '../src/masa3d/sorgu-hareketi.js';
 import {BELGELER,belgeKoseleri} from '../src/masa3d/masa-belgeleri.js';
 import {OX,KAPI} from '../src/masa3d/olcu.js';
-import {MASA} from '../src/arayuz/masa-duzeni.js';
+import {MASA,oluKartYeri} from '../src/arayuz/masa-duzeni.js';
 const m=['korkak','saf','sakin','ofkeli','sert','gururlu','kurnaz','dedikoducu'];
 describe('sorgu hareketi ve masa belgeleri',()=>{
  it('24 köylünün farklı, tekrarlanabilir giriş temposu ve jestleri vardır',()=>{
@@ -18,5 +18,10 @@ describe('sorgu hareketi ve masa belgeleri',()=>{
  },30000);
  it('fotoğraf, telgraf, hüküm ve gece raporu kartların ve kutuların alanına taşmaz',()=>{
  for(const [ad,b] of Object.entries(BELGELER)){const k=belgeKoseleri(ad);expect(k.length).toBe(4);expect(k.flat().every(Number.isFinite)).toBe(true);expect(b.x-b.w/2).toBeGreaterThan(0);expect(b.x+b.w/2).toBeLessThan(MASA.w);expect(b.y-b.h/2).toBeGreaterThanOrEqual(0);expect(b.y+b.h/2).toBeLessThan(MASA.h);expect(b.y+b.h/2<=MASA.alan.y||b.x-b.w/2>=MASA.alan.x+MASA.alan.w).toBe(true);}
+ });
+ it('tek üst tepsi yedi ölüyü ve altında dört büyük etkileşimi çakıştırmadan barındırır',()=>{
+  expect(MASA.kutu).toHaveLength(1);const k=MASA.kutu[0];for(let i=0;i<7;i++){const p=oluKartYeri(i);expect(p.x-p.w/2).toBeGreaterThan(k.x);expect(p.x+p.w/2).toBeLessThan(k.x+k.w);expect(p.y-p.w*.61).toBeGreaterThan(k.y);expect(p.y+p.w*.61).toBeLessThan(k.y+k.h);}
+  const a=Object.values(BELGELER);for(const b of a)expect(b.y-b.h/2).toBeGreaterThan(k.y+k.h);for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j];expect(Math.abs(p.x-q.x)>(p.w+q.w)/2||Math.abs(p.y-q.y)>(p.h+q.h)/2).toBe(true);}
+  expect(BELGELER.foto.w).toBeGreaterThan(250);
  });
 });

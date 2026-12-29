@@ -23,7 +23,7 @@ try{
  const hb=page.locator('[data-belge=hukum]');await hb.click();await page.getByRole('button',{name:/Vazgeç/}).click();await photo.waitFor();await settled();
  await photo.click({force:true});await page.locator('.foto-baslik').waitFor({timeout:120000});await settled();assert.equal(await page.evaluate(()=>window.oyun.oyun.ekran()),'foto');await shot('03-crime-scene');console.log('CRIME SCENE OPEN');
  // Gerçek örtü tıklaması: sahnenin en üst geometrisi görünür, sonra baş açılır.
- const cover=await page.evaluate(()=>window.oyun.oyun.foto().ortununEkrani?.());if(cover){await page.mouse.click(cover.x*960,cover.y*540);await page.waitForFunction(()=>window.oyun.oyun.foto().ortuDurumu?.()===1,{},{timeout:60000});await shot('03b-cover-open');console.log('COVER OPEN');}
+ const cover=await page.evaluate(()=>window.oyun.oyun.foto().ortununEkrani?.());assert.ok(cover&&cover.x>0&&cover.x<1&&cover.y>0&&cover.y<1,JSON.stringify(cover));console.log('COVER POSITION',cover);if(cover){await page.mouse.click(cover.x*960,cover.y*540);await page.waitForFunction(()=>window.oyun.oyun.foto().ortuDurumu?.()===1,{},{timeout:60000});await shot('03b-cover-open');console.log('COVER OPEN');await page.waitForTimeout(4500);}
  // A physical clue is picked from its actual projected position. Do not inject a game action.
  const clues=await page.evaluate(()=>{const O=window.oyun.oyun,d=O.durum(),foto=O.foto();return d.sahneler.at(-1).nesneler.map(n=>({id:n.id,...foto.ekranda(n.id)})).filter(p=>p.x>.06&&p.x<.94&&p.y>.14&&p.y<.80);});console.log('CLUE POSITIONS',clues);
  for(const p of clues){await page.mouse.click(p.x*960,p.y*540);if(await page.evaluate(()=>window.oyun.oyun.durum().bulunan.length>0))break;}
