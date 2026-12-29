@@ -12,10 +12,10 @@ export const TERZI={
   bektas:P(-.07,-.14,-.07,-.07,[.87,.85,.79]),
   cemil:P(.08,-.035,.01,.045,[.92,.86,.79]),
   dursun:P(.10,.16,.07,.13,[.78,.85,.85]),
-  elif:P(-.07,-.15,-.095,-.06,[1,.96,.92],null,O('#cbbcac','cicek',-.09,.045,-.09,'#77534c')),
-  emine:P(-.025,-.03,.025,-.025,[.91,.92,.83],null,O('#a28442','yaprak',-.06,-.015,.045,'#d0ba83')),
-  fadime:P(.025,.10,.08,.06,[.88,.91,1],null,O('#4c6370','kenar',-.035,-.04,-.025,'#c4ac91')),
-  gulsum:P(-.045,-.075,-.045,-.035,[.86,.92,.99],null,O('#333e42','duz',-.105,.025,.07,'#736c5c')),
+  elif:P(-.07,-.15,-.095,-.06,[1,.96,.92]),
+  emine:{...P(-.025,-.03,.025,-.025,[.91,.92,.83]),yazma:O('#a28442','yaprak',0,0,0,'#d0ba83')},
+  fadime:P(.025,.10,.08,.06,[.88,.91,1]),
+  gulsum:P(-.045,-.075,-.045,-.035,[.86,.92,.99]),
   halil:P(.08,.02,.03,.015,[.92,.88,.82]),
   hasan:P(-.035,-.12,-.085,-.055,[.86,.89,.78]),
   hatice:P(.005,.18,.16,.145,[.96,.84,.92],null,O('#6a485a','dal',.055,-.055,.09,'#b6a08b')),
@@ -63,9 +63,12 @@ function baslikGeo(bas,eski,tip){
   function nokta(x,y,z){const i=ps.length/3;ps.push(x,y,z);const f=t=>1-Math.abs(((t%2)+2)%2-1);uv.push((hucre[0]+.08+.84*f(x/.21+.5+z*.2))*.25,(hucre[1]+.08+.84*f((y+z*.65)/.22+.5))*.25);return i;}
   function halka(liste,dalga=.014){const off=ps.length/3;for(let j=0;j<liste.length;j++){const [y,w,d,tilt=0]=liste[j];for(let i=0;i<N;i++){const a=i/N*2*Math.PI,k=1+dalga*Math.cos(a*8+j*.54);nokta(Math.sin(a)*rx*w*k,y+tilt*Math.sin(a)+.0014*Math.sin(6*a+j),cz+Math.cos(a)*rz*d*k);}}for(let j=0;j<liste.length-1;j++)for(let i=0;i<N;i++){const a=off+j*N+i,b=off+j*N+(i+1)%N,c=a+N,d=b+N;ix.push(a,b,c,b,d,c);}}
   if(tip==='kasket'){
-    halka([[base,1.01,1.02],[base+.018,1.11,1.08],[base+.036,1.13,1.08],[maxY-.012,.97,.93],[maxY+.005,.58,.58],[maxY+.011,.035,.035]],.015);
+    halka([[base,1.01,1.02],[base+.011,1.06,1.06],[base+.024,1.12,1.12],[base+.038,1.15,1.14],[maxY-.009,1.04,.99],[maxY+.009,.56,.57],[maxY+.013,.035,.035]],.009);
     // Ön siperlik: ince kalınlık, hafif aşağı eğimli ve yuvarlatılmış dış uç.
-    const o=ps.length/3,M=24;for(let j=0;j<3;j++)for(let i=0;i<=M;i++){const a=-Math.PI*.52+i/M*Math.PI*1.04,f=j/2;const x=Math.sin(a)*rx*(.97+.20*f),z=cz+Math.cos(a)*rz*(.84+.55*f);nokta(x,base+.005-.009*f+.004*Math.abs(Math.sin(a)),z);}for(let j=0;j<2;j++)for(let i=0;i<M;i++){const a=o+j*(M+1)+i,b=a+1,c=a+M+1,d=c+1;ix.push(a,c,b,b,c,d);}
+    const o=ps.length/3,M=32,Q=5;for(let side=0;side<2;side++)for(let j=0;j<=Q;j++)for(let i=0;i<=M;i++){const a=-Math.PI*.47+i/M*Math.PI*.94,f=j/Q,u=Math.cos(a);
+      const x=Math.sin(a)*rx*(.99+.19*f),z=cz+u*rz*(.91+.63*f);nokta(x,base+.004-.016*f*u+.008*Math.abs(Math.sin(a))-.003*side,z);}
+    const stride=(Q+1)*(M+1);for(let side=0;side<2;side++)for(let j=0;j<Q;j++)for(let i=0;i<M;i++){const a=o+side*stride+j*(M+1)+i,b=a+1,c=a+M+1,d=c+1;if(!side)ix.push(a,c,b,b,c,d);else ix.push(a,b,c,b,d,c);}
+    for(let i=0;i<M;i++){const a=o+Q*(M+1)+i,b=a+1,c=a+stride,d=c+1;ix.push(a,b,c,b,d,c);}
   }else if(tip==='kalpak'){
     halka([[base,1.00,1.04],[base+.014,1.10,1.07],[maxY-.004,1.10,1.06],[maxY+.027,1.04,1.00],[maxY+.044,.88,.85],[maxY+.052,.24,.24],[maxY+.052,.01,.01]],.018);
   }else{
@@ -83,7 +86,7 @@ function baslikGeo(bas,eski,tip){
 function disYuzey(g,govde=false){
   const a=g.attributes.position,ix=g.index?.array??Array.from({length:a.count},(_,i)=>i),v=veri(g).map(p=>new V(...p)),uc=[];
   for(let i=0;i<ix.length;i+=3){const A=v[ix[i]],B=v[ix[i+1]],C=v[ix[i+2]];uc.push({A,B,C,alt:Math.min(A.y,B.y,C.y),ust:Math.max(A.y,B.y,C.y)});}
-  const ray=new T.Ray(),hit=new V(),yon=new V();return (p,cz,pay)=>{const x=p.x,z=p.z-cz,k=Math.hypot(x,z);if(k<.0001)return;yon.set(x/k,0,z/k);ray.origin.set(0,p.y,cz);ray.direction.copy(yon);let r=govde?Infinity:0;for(const t of uc)if(p.y>=t.alt&&p.y<=t.ust&&ray.intersectTriangle(t.A,t.B,t.C,false,hit)){const h=hit.distanceTo(ray.origin);if(govde){if(h>.045&&Math.abs(hit.x)<.34)r=Math.min(r,h);}else r=Math.max(r,h);}if(Number.isFinite(r)&&r>0&&k<r+pay){p.x=yon.x*(r+pay);p.z=cz+yon.z*(r+pay);}};
+  const ray=new T.Ray(),hit=new V(),yon=new V();return (p,cz,pay,fit=0)=>{const x=p.x,z=p.z-cz,k=Math.hypot(x,z);if(k<.0001)return;yon.set(x/k,0,z/k);ray.origin.set(0,p.y,cz);ray.direction.copy(yon);let r=govde?Infinity:0;for(const t of uc)if(p.y>=t.alt&&p.y<=t.ust&&ray.intersectTriangle(t.A,t.B,t.C,false,hit)){const h=hit.distanceTo(ray.origin);if(govde){if(h>.045&&Math.abs(hit.x)<.34)r=Math.min(r,h);}else r=Math.max(r,h);}if(Number.isFinite(r)&&r>0){const R=Math.max(r+pay,T.MathUtils.lerp(k,r+pay,fit));p.x=yon.x*R;p.z=cz+yon.z*R;}};
 }
 function anaOrtuParcasi(g){
   const a=veri(g),n=a.length,k=Array.from({length:n},(_,i)=>i),f=i=>k[i]===i?i:(k[i]=f(k[i])),es=new Map();for(let i=0;i<n;i++){const key=a[i].map(x=>Math.round(x*10000)).join(',');if(es.has(key))k[f(i)]=f(es.get(key));else es.set(key,i);}const ix=g.index.array;for(let i=0;i<ix.length;i+=3){k[f(ix[i])]=f(ix[i+1]);k[f(ix[i+2])]=f(ix[i+1]);}const m=new Map();for(let i=0;i<n;i++){const r=f(i);m.set(r,(m.get(r)??0)+1);}const ana=[...m].sort((a,b)=>b[1]-a[1])[0][0];return a.map((_,i)=>f(i)===ana);
@@ -96,18 +99,19 @@ function ortuKalibi(ag,bas,govde,p){
     const yuz=1-sm(.050,.13,Math.abs(x)),k=1+p.gevsek*ust*(1-yuz*.8)+p.yan*alt*yan,uc=1-sm(.57,.68,y),on=sm(.075,.145,z);
     if(ana[i]){
       // Main headscarf ends near the neck; no starched, horizontal shoulder wings.
-      const hem=1-sm(.60,.81,y),yukari=hem*(.034+Math.max(0,p.uzun)*.27),kisa=1-hem*yan*(.07+Math.max(0,-p.gevsek)*.20);
-      v.set(x*k*kisa+Math.sign(x||1)*kat*yan,y+yukari+p.uzun*alt*.16,cz+r*(1+p.gevsek*ust*.75+p.yan*alt*.12)+kat*Math.cos(ac));
+      const hem=1-sm(.60,.81,y),yukari=hem*(.026+Math.max(0,p.uzun)*.18),kisa=1-hem*yan*.15;
+      const dar=1-.075*sm(.73,.90,y)-.10*hem;
+      v.set((x*k*kisa+Math.sign(x||1)*kat*yan)*dar,y+yukari+p.uzun*alt*.10,cz+(r*(1+p.gevsek*ust*.75+p.yan*alt*.12)+kat*Math.cos(ac))*dar);
     }else{
       // Two sewn tie ends remain free and differ in length / overlap.
-      const uz=p.uzun*alt*(x<0?.74:1.18);v.set(x*(1-.12*uc)+(p.yan*.18)*uc*on,y+uz,cz+r+kat*Math.cos(ac));
+      const uz=p.uzun*alt*(x<0?.70:1.05);v.set(x*(.86-.10*uc)+(p.yan*.12)*uc*on,y+uz+.045,cz+r*.91+kat*Math.cos(ac));
     }
-    if(v.y>.68)yuzDis(v,cz,.007);if(v.y<.81)govdeDis(v,0,.015);
+    if(v.y>.68)yuzDis(v,cz,.014,ana[i]?sm(.69,.79,v.y)*.30*(1-sm(.87,.93,v.y)):0);if(v.y<.81)govdeDis(v,0,.009);
     v.toArray(xyz,i*3);uv[i*2]=ac/(2*Math.PI)*1.55+.5;uv[i*2+1]=(1-y)*2.45;eskiN.set([n.getX(i),n.getY(i),n.getZ(i)],i*3);
   }
   // Smooth the local displacement, not the original pattern's seams or silhouette.
   const ix=g.index.array,komsu=Array.from({length:a.count},()=>new Set());for(let i=0;i<ix.length;i+=3)for(let j=0;j<3;j++){const k=ix[i+j];komsu[k].add(ix[i+(j+1)%3]);komsu[k].add(ix[i+(j+2)%3]);}
-  const yumusak=new Float32Array(xyz);for(let i=0;i<a.count;i++){if(!ana[i]||a.getY(i)>.82||!komsu[i].size)continue;const y=a.getY(i),pay=.42*(1-sm(.69,.82,y));let dx=0,dy=0,dz=0,k=0;for(const j of komsu[i])if(ana[j]){dx+=xyz[j*3]-a.getX(j);dy+=xyz[j*3+1]-a.getY(j);dz+=xyz[j*3+2]-a.getZ(j);k++;}if(!k)continue;v.set(T.MathUtils.lerp(xyz[i*3],a.getX(i)+dx/k,pay),T.MathUtils.lerp(xyz[i*3+1],a.getY(i)+dy/k,pay),T.MathUtils.lerp(xyz[i*3+2],a.getZ(i)+dz/k,pay));if(v.y>.68)yuzDis(v,cz,.007);if(v.y<.81)govdeDis(v,0,.015);v.toArray(yumusak,i*3);}
+  const yumusak=new Float32Array(xyz);for(let i=0;i<a.count;i++){if(!ana[i]||a.getY(i)>.82||!komsu[i].size)continue;const y=a.getY(i),pay=.42*(1-sm(.69,.82,y));let dx=0,dy=0,dz=0,k=0;for(const j of komsu[i])if(ana[j]){dx+=xyz[j*3]-a.getX(j);dy+=xyz[j*3+1]-a.getY(j);dz+=xyz[j*3+2]-a.getZ(j);k++;}if(!k)continue;v.set(T.MathUtils.lerp(xyz[i*3],a.getX(i)+dx/k,pay),T.MathUtils.lerp(xyz[i*3+1],a.getY(i)+dy/k,pay),T.MathUtils.lerp(xyz[i*3+2],a.getZ(i)+dz/k,pay));if(v.y>.68)yuzDis(v,cz,.014,ana[i]?sm(.69,.79,v.y)*.30*(1-sm(.87,.93,v.y)):0);if(v.y<.81)govdeDis(v,0,.009);v.toArray(yumusak,i*3);}
   xyz.set(yumusak);
   g.setAttribute('position',new T.BufferAttribute(xyz,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.deleteAttribute('normal');g.computeVertexNormals();const yeni=g.attributes.normal;for(let i=0;i<a.count;i++){v.fromBufferAttribute(yeni,i).lerp(new V().fromArray(eskiN,i*3),.42).normalize();yeni.setXYZ(i,v.x,v.y,v.z);}yeni.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();
 }
@@ -133,10 +137,32 @@ function kumasDoku(p,anisotropy){
   x.globalAlpha=1;const im=x.getImageData(0,0,w,w);for(let i=0;i<im.data.length;i+=4){rnd=(rnd*1664525+1013904223)>>>0;const v=(rnd/4294967296-.5)*9;for(let j=0;j<3;j++)im.data[i+j]=im.data[i+j]+v;}x.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=anisotropy;t.flipY=false;return t;
 }
 
+// A young woman may carry a folded yazma without wearing it on her head. The
+// yellow clue remains attached to Emine's jacket; the original scanned hair is intact.
+function yazmaCebi(govde,eski){
+  const pos=[],uv=[],ix=[],N=12,M=6,dis=disYuzey(govde.geometry,true),v=new V();
+  for(let j=0;j<=M;j++)for(let i=0;i<=N;i++){
+    const t=j/M,k=i/N;
+    v.set(.115+(k-.5)*.068,.532+t*(.052+.010*k),.15+.004*Math.sin(k*Math.PI*3));
+    dis(v,0,.009);pos.push(v.x,v.y,v.z);uv.push(k,t);
+  }
+  for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;ix.push(a,b,c,b,d,c);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+  const n=pos.length/3,si=new Uint16Array(n*4),sw=new Float32Array(n*4),i=eski.skeleton.bones.findIndex(b=>b.name.replace(/ /g,'_')==='Bip01_Spine2');
+  for(let j=0;j<n;j++){si[j*4]=Math.max(0,i);sw[j*4]=1;}g.setAttribute('skinIndex',new T.Uint16BufferAttribute(si,4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(sw,4));g.computeBoundingBox();g.computeBoundingSphere();return g;
+}
+function kumasMalzeme(o,p,anisotropy){
+  const t=kumasDoku(p,anisotropy),m=o.material;m.name='ortu';m.map=t;m.normalMap=null;m.roughnessMap=null;m.metalnessMap=null;m.metalness=0;m.roughness=.94;m.color.setScalar(1);m.side=T.DoubleSide;return t;
+}
+
 /** Called once on each loaded model before it is cloned for all scenes. */
 export function terziUygula(scene,ad,anisotropy=8){
   const p=TERZI[ad];if(!p)return [];const aglar=[];scene.traverse(o=>{if(o.isSkinnedMesh)aglar.push(o);});const bas=aglar.find(m=>m.material.name==='bas'),govde=aglar.find(m=>m.material.name==='govde'),aks=aglar.find(m=>m.material.name==='aks');if(govde)govdeUygula(govde,p);if(ad==='naciye'&&bas)yuzDolgunlastir(bas);
   if(p.baslik&&aks&&bas){const eski=aks.geometry;aks.geometry=baslikGeo(veri(bas.geometry),aks,p.baslik);eski.dispose();aks.material.side=T.DoubleSide;}
-  if(p.ortu&&bas){const o=aglar.find(m=>m.material.name==='ortu')??aks;if(o){ortuKalibi(o,bas,govde,p.ortu);const t=kumasDoku(p.ortu,anisotropy),m=o.material;m.name='ortu';m.map=t;m.normalMap=null;m.roughnessMap=null;m.metalnessMap=null;m.metalness=0;m.roughness=.94;m.color.setScalar(1);m.side=T.DoubleSide;return [t];}}
+  const ortu=aglar.find(m=>m.material.name==='ortu')??(p.ortu?aks:null);
+  if(p.ortu&&bas&&ortu){ortuKalibi(ortu,bas,govde,p.ortu);return [kumasMalzeme(ortu,p.ortu,anisotropy)];}
+  if(ortu){if(p.yazma&&govde){const eski=ortu.geometry;ortu.geometry=yazmaCebi(govde,ortu);eski.dispose();return [kumasMalzeme(ortu,p.yazma,anisotropy)];}
+    ortu.removeFromParent();ortu.geometry.dispose();ortu.material.dispose();
+  }
   return [];
 }

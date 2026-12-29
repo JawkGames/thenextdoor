@@ -120,3 +120,9 @@ Köy açılırken bu dünya kapanır, dönünce yeniden kurulur. Kâğıtlar, d�
 - Köylü veda eder, kalkar, sandalye yanından kapıya yürür ve koridora çıkar. Kapı kapanmadan masa açılmaz. Kimlik ve mizaca göre adım temposu, oturuş, bakış, sağ/sol el ve jest ritmi farklıdır.
 - Menüden dönüşte kamera yönü quaternion ile yumuşak döner; önceki ekran ve sorgu korunur. Konuşma sırası/iptal güvenliği, eski ışık kaynaklarının temizliği, düşük grafikte gereksiz HDR tamponlarının kaldırılması ve uyarlanabilir çözünürlük güncellendi.
 - Logo ve pencere dışındaki Sarıkuyu manzarası bu sürüm için özgün yapay zekâ görselleridir; mevcut harita, portreler ve karakter modelleri korunur.
+
+## V0.24: görünür deliller, kıyafet ayrımı ve akıcı örtü
+
+- Olay yerindeki gerçek deliller kamera tarafına, örtünün fiziksel sınırlarından ve birbirlerinden ayrı, görünür zemin bölgelerine yerleştirilir. Üç büyük delil aynı mekâna düştüğünde güvenli kombinasyon aranır.
+- Örtünün açılması GPU üzerinde iki uç şekil arasında geçiş yapar; her karede yeniden ağ ve normal hesaplanmaz.
+- Genç kadınların özgün saçları görünür, yaşlı kadınların başörtüleri yeniden oturtulur; arma kullanılmadan siperlikli kasket modellenir ve portreler güncellenir.

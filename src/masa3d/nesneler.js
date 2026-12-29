@@ -84,7 +84,7 @@ export function nesneAtolyesi(lib,atolye){
     masrapa:()=>{const g=grup(),m=M('pasliDemir',{...metal,color:R(1.3,1.32,1.35)}),k=new T.Group();g.add(k);const o=new T.Mesh(new T.LatheGeometry(V2([[0,.002],[.040,.002],[.042,.006],[.042,.088],[.045,.091],[.040,.091],[.039,.008],[0,.006]]),30),m);k.add(o);const s=new T.Mesh(new T.TorusGeometry(.027,.0036,8,20,pi*1.1),m);s.position.set(.040,.046,0);s.rotation.z=-pi*.55;k.add(s);k.rotation.z=pi/2;k.position.set(.045,.043,0);return bitir(g);},
     cakmak:()=>{const g=grup(),p=M('pirinc',metal);g.koy(worldBoxGeo(.042,.013,.052,{tile:.2,pah:.003}),M('mermer',{roughness:.22,color:R(1.1,1.05,1.12)}),0,.007,.006);g.koy(worldBoxGeo(.043,.014,.016,{tile:.2,pah:.002}),p,0,.007,-.028);g.koy(new T.CylinderGeometry(.006,.006,.012,14),M('koyuDemir'),.010,.010,-.042,0,0,pi/2);for(const x of [-.0212,.0212])g.koy(new T.BoxGeometry(.0012,.0135,.053),p,x,.007,.006);return bitir(g);},
     muhur:()=>{const g=grup();const o=yap.muhur();o.rotation.z=pi/2;o.position.y=.0135;g.add(o);return g;},
-    kasket:()=>kasket(M('kumas',{color:R(2.5,2.45,2.4)})),
+    kasket:()=>sivilKasket(M('kumas',{color:R(2.5,2.45,2.4)})),
     sini:()=>{const g=grup(),m=M('pirinc',{color:0xb4603a,roughness:.40,metalness:.88});torna(g,m,[[0,.004],[.19,.004],[.205,.010],[.222,.026],[.228,.027],[.224,.022],[.208,.004],[.19,0],[0,0]],0,0,0,0,0,0,56);for(const r of [.06,.12,.17])g.koy(new T.TorusGeometry(r,.0013,6,56),m,0,.0048,0,pi/2);return bitir(g);},
     'mavi-boncuk':()=>{const g=grup(),c=(k)=>M('murekkepCam',{color:k,roughness:.12});g.koy(new T.SphereGeometry(.013,22,16),c(0x1238a0),0,.0115,0).scale.set(1,.88,1);const e=(r,k,y)=>g.koy(new T.CylinderGeometry(r,r,.0016,20),c(k),0,y,0);e(.0068,0xe8e8e4,.0226);e(.0046,0x4aa3d8,.0232);e(.0023,0x050812,.0238);g.boru([[.012,.012,0],[.03,.004,.012],[.055,.003,-.004]],.0009,M('ip'),12,5);return bitir(g);},
     gugum:()=>{const g=grup(),m=M('pirinc',{color:0xb4603a,roughness:.44,metalness:.86}),k=new T.Group();g.add(k);const o=new T.Mesh(new T.LatheGeometry(V2([[0,0],[.060,0],[.066,.01],[.092,.07],[.088,.12],[.05,.175],[.034,.21],[.040,.26],[.052,.275],[.046,.275],[.030,.24],[.028,.20],[.05,.16],[.08,.11],[.05,.012],[0,.01]]),36),m);k.add(o);const s=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[.04,.262,0],[.10,.25,0],[.118,.18,0],[.09,.10,0]].map(a=>new T.Vector3(...a))),20,.0062,8),m);k.add(s);k.rotation.z=pi/2+.10;k.rotation.y=.4;k.position.set(.13,.09,0);return bitir(g);},
@@ -107,14 +107,40 @@ export function nesneAtolyesi(lib,atolye){
   const BOY={'mavi-boncuk':2.1,'asker-dugmesi':2.3,duduk:1.55,'tespih-tanesi':1.9,'bos-kovan':1.7,bilezik:1.45,'gozluk-cami':1.6,'cep-saati':1.6,cakmak:1.6,muhur:1.9,anahtar:1.35,muska:1.35,'gobek-makasi':1.3,'tutun-kirintisi':1.35,'boya-kirintisi':1.3,'kuru-ot':1.3,'kirmizi-yun-ipi':1.3,'boz-yun':1.5,'kece-tuyu':1.5,'sari-yazma-parcasi':1.5,'mor-oya':1.6,mektup:1.3,'defter-yapragi':1.25,cingirak:1.15};
 
   // --- Müfettişin taşları ---
-  function kasket(mal,siper=true){
+  function sivilKasket(mal,siper=true){
     const g=grup();torna(g,mal,[[0,.092],[.06,.090],[.112,.078],[.134,.060],[.128,.046],[.104,.040],[.098,.030],[.098,0],[.094,0],[.094,.034]].reverse(),0,0,0,0,0,0,40);torna(g,M('kemer',{color:0x3a261c}),[[.0995,.002],[.1005,.004],[.1005,.024],[.0995,.026]],0,0,0,0,0,0,40);
     if(siper){const s=new T.Shape();s.absarc(0,0,.100,-.95,pi+.95,false);const geo=new T.RingGeometry(.092,.155,36,3,pi*1.14,pi*.72),p=geo.attributes.position;for(let i=0;i<p.count;i++){const r=Math.hypot(p.getX(i),p.getY(i));p.setZ(i,-(r-.092)*.34);}geo.computeVertexNormals();const m=M('kemer',{color:0x2a1c16,roughness:.42,side:T.DoubleSide});g.koy(geo,m,0,.012,0,-pi/2);}
     g.koy(new T.SphereGeometry(.007,10,8),mal,0,.093,0);return bitir(g);
   }
+  function kasket(mal,siper=true){
+    const g=grup(),N=64;
+    // Oval crown of a period peaked cap: raised front, low rear, rolled overhang.
+    // Separate band and downward-curved leather peak, without badges or emblems.
+    const halkalar=(rows)=>{const xyz=[],uv=[],ix=[];
+      rows.forEach(([y,x,z,egim=0],j)=>{for(let i=0;i<=N;i++){const a=i/N*2*pi;xyz.push(Math.sin(a)*x,y+Math.cos(a)*egim,Math.cos(a)*z);uv.push(i/N,j/(rows.length-1));}});
+      for(let j=0;j<rows.length-1;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;ix.push(a,b,c,b,d,c);}
+      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();return geo;
+    };
+    const deri=M('kemer',{color:0x3b424a,roughness:.35,metalness:.02,side:T.DoubleSide}),band=M('kumas',{color:0x434b56,roughness:.9,side:T.DoubleSide});
+    g.koy(halkalar([[.040,.090,.108],[.047,.094,.114,.004],[.057,.110,.128,.013],[.076,.126,.145,.022],[.088,.126,.145,.021],[.094,.109,.130,.017],[.096,.064,.079,.007],[.095,0,0]]),mal);
+    g.koy(halkalar([[.010,.091,.108],[.014,.095,.112],[.022,.095,.112],[.024,.096,.113],[.026,.095,.112],[.028,.096,.113],[.030,.095,.112],[.032,.096,.113],[.034,.095,.112],[.036,.096,.113],[.040,.095,.112],[.047,.090,.108,.004],[.040,.086,.103],[.012,.086,.103],[.010,.091,.108]]),band);
+    g.koy(halkalar([[.008,.092,.109],[.010,.097,.114],[.023,.097,.114],[.026,.094,.111]]),deri);
+    if(siper){
+      const xyz=[],uv=[],ix=[],U=42,V=9,Q=(U+1)*(V+1);
+      for(let k=0;k<2;k++)for(let j=0;j<=V;j++)for(let i=0;i<=U;i++){
+        const a=-pi*.49+pi*.98*i/U,t=j/V,c=Math.cos(a);
+        xyz.push(Math.sin(a)*(.091+.035*t),.020-.017*t+.003*(1-c)-.003*k,(.112+.061*t)*c);uv.push(i/U,t);
+      }
+      for(let k=0;k<2;k++)for(let j=0;j<V;j++)for(let i=0;i<U;i++){const a=k*Q+j*(U+1)+i,b=a+1,c=a+U+1,d=c+1;if(!k)ix.push(a,c,b,b,c,d);else ix.push(a,b,c,b,d,c);}
+      for(let i=0;i<U;i++){const a=V*(U+1)+i,b=a+1,c=a+Q,d=c+1;ix.push(a,b,c,b,d,c);}
+      for(let j=0;j<V;j++)for(const i of [0,U]){const a=j*(U+1)+i,b=a+U+1,c=a+Q,d=b+Q;ix.push(a,b,c,b,d,c);}
+      const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();g.koy(geo,deri);
+    }
+    return bitir(g);
+  }
   const tas={
     kelepce(){const g=grup(),m=M('pasliDemir',{...metal,roughness:.36,color:R(1.55,1.58,1.65)});for(const s of [-1,1]){g.koy(new T.TorusGeometry(.036,.0062,10,38),m,s*.062,.0066,s*.008,pi/2);g.koy(worldBoxGeo(.030,.015,.022,{tile:.2,pah:.004}),m,s*.034,.0085,s*.004);g.koy(new T.CylinderGeometry(.0026,.0026,.002,10),M('komur'),s*.034,.0168,s*.004);}for(let i=0;i<4;i++)g.koy(new T.TorusGeometry(.0078,.0022,7,16),m,-.0165+i*.011,.0078,0,i%2?pi/2:.35,0,0).scale.set(1.25,1,1);return bitir(g);},
-    sapka(){const g=kasket(M('kumas',{color:R(2.6,2.35,1.35)}));const p=M('pirinc');g.koy(new T.CylinderGeometry(.013,.013,.004,20),p,0,.056,.124,pi/2-.5);return g;},
+    sapka:()=>kasket(M('kumas',{color:0x505b69,roughness:.9,side:T.DoubleSide})),
     'arama-izni'(){const g=yazili('arama',.15,.205,(c,w,h)=>{c.fillStyle=c.strokeStyle='#241c18';c.textAlign='center';c.font='700 34px "Courier Prime",monospace';c.fillText('T.C.',w/2,66);c.font='700 42px "Courier Prime",monospace';c.fillText('ARAMA İZNİ',w/2,122);c.lineWidth=3;c.beginPath();c.moveTo(60,146);c.lineTo(w-60,146);c.stroke();c.textAlign='left';c.font='25px "Courier Prime",monospace';['Sarıkuyu köyünde bir','hanenin aranmasına','Cumhuriyet Savcılığınca','izin verilmiştir.','Günde bir ev.'].forEach((s,i)=>c.fillText(s,56,206+i*44));c.save();c.translate(w*.66,h*.80);c.rotate(-.2);c.globalAlpha=.8;c.strokeStyle=c.fillStyle='#8a1f1a';c.lineWidth=8;c.beginPath();c.arc(0,0,72,0,7);c.stroke();c.lineWidth=3;c.beginPath();c.arc(0,0,58,0,7);c.stroke();c.textAlign='center';c.font='700 27px "Courier Prime",monospace';c.fillText('SAVCILIK',0,8);c.restore();},{kivrim:.006});return g;},
     buyutec(){const g=grup();g.koy(new T.TorusGeometry(.045,.0056,12,40),M('pirinc'),0,.009,-.045,pi/2);g.koy(new T.CylinderGeometry(.044,.044,.004,36),M('sirCam',{opacity:.30}),0,.009,-.045);g.koy(new T.CylinderGeometry(.0068,.0068,.020,14),M('pirinc'),0,.009,.012,pi/2);torna(g,M('masaMese'),[[0,0],[.0080,.001],[.0100,.014],[.0088,.045],[.0118,.082],[.0080,.096],[0,.098]],0,.0105,.020,pi/2);return bitir(g);},
     tebesir(){const g=grup();const o=g.koy(new T.CylinderGeometry(.0088,.0100,.085,16),M('mermer',{color:R(.80,.79,.74),roughness:1,map:null,normalMap:null,roughnessMap:null}),0,.010,0,pi/2);o.rotation.z=.0;g.koy(new T.CylinderGeometry(.0078,.0090,.004,16),M('mermer',{color:R(.86,.85,.80),roughness:1,map:null,normalMap:null,roughnessMap:null}),0,.010,.0435,pi/2);return bitir(g);}

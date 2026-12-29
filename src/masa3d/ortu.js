@@ -12,7 +12,7 @@ export function bedenYuzeyi(yat,aglar){
     ag.updateWorldMatrix(true,false);if(ag.isSkinnedMesh)ag.skeleton.update();
     donus.multiplyMatrices(ters,ag.matrixWorld);const a=new Float32Array(konum.count*3);
     for(let i=0;i<konum.count;i++){ag.getVertexPosition(i,p).applyMatrix4(donus);p.toArray(a,3*i);kutu.expandByPoint(p);}
-    yuzler.push({a,index:g.index?.array??null});
+    yuzler.push({a,index:g.index?.array??null,ag});
   }
   return {kutu,yuzler};
 }
@@ -49,6 +49,54 @@ export function ortuYuzeyi({kutu,yuzler},nx=64,nz=96){
   return {nx,nz,x0,x1,z0,z1,dx,dz,taban,son,yuk};
 }
 
+// Cesedin pozu değişmez. Örtünün açılabileceği sınırdaki üçgenleri bir
+// kere, kendi dünya pozlarıyla dondur. Çizilecek baş ağları başlangıçta da
+// görünürdür (klip düzlemi onları tamamen saklar), böylece ilk tıklama yeni
+// bir iskelet, vertex tamponu veya gölge malzemesi yüklemek zorunda kalmaz.
+function basAglariniDondur(yat,yuzler,sinir,duzlem){
+  const sonuc=[],ters=yat.matrixWorld.clone().invert();
+  const a0=new T.Vector3(),a1=new T.Vector3(),n0=new T.Vector3(),M=new T.Matrix4(),N=new T.Matrix3();
+  for(const {a,index,ag} of yuzler){
+    const g=ag.geometry,m=ag.material,gorunur=ag.visible;
+    m.clippingPlanes=[duzlem];m.clipShadows=true;m.needsUpdate=true;
+    ag.visible=false;if(!gorunur)continue;
+    const pos=g.getAttribute('position'),norm=g.getAttribute('normal'),kimlik=new Map(),iYeni=[],Eski=[];
+    const ekle=i=>{if(!kimlik.has(i)){kimlik.set(i,Eski.length);Eski.push(i);}return kimlik.get(i);};
+    const adet=index?.length??a.length/3;
+    for(let k=0;k+2<adet;k+=3){
+      const A=index?index[k]:k,B=index?index[k+1]:k+1,C=index?index[k+2]:k+2;
+      if(Math.min(a[A*3+2],a[B*3+2],a[C*3+2])>sinir)continue;
+      iYeni.push(ekle(A),ekle(B),ekle(C));
+    }
+    if(!Eski.length)continue;
+    const geo=new T.BufferGeometry(),pYeni=new Float32Array(Eski.length*3),nYeni=new Float32Array(Eski.length*3);
+    N.getNormalMatrix(M.multiplyMatrices(ters,ag.matrixWorld));
+    for(let k=0;k<Eski.length;k++){
+      const i=Eski[k];pYeni.set(a.subarray(i*3,i*3+3),k*3);
+      if(!norm)continue;
+      n0.fromBufferAttribute(norm,i);
+      if(ag.isSkinnedMesh){
+        // GPU'daki deri matrisinin doğrultu kısmını aynı ağırlıklarla uygula.
+        a0.fromBufferAttribute(pos,i);a1.copy(a0).add(n0);
+        ag.applyBoneTransform(i,a0);ag.applyBoneTransform(i,a1);n0.copy(a1).sub(a0);
+      }
+      n0.applyNormalMatrix(N).toArray(nYeni,k*3);
+    }
+    geo.setAttribute('position',new T.BufferAttribute(pYeni,3));
+    if(norm)geo.setAttribute('normal',new T.BufferAttribute(nYeni,3));
+    for(const [ad,oz] of Object.entries(g.attributes)){
+      if(!/^uv[0-9]*$|^color$/.test(ad))continue;
+      const d=new Float32Array(Eski.length*oz.itemSize);
+      for(let k=0;k<Eski.length;k++)for(let j=0;j<oz.itemSize;j++)d[k*oz.itemSize+j]=oz.getComponent(Eski[k],j);
+      geo.setAttribute(ad,new T.BufferAttribute(d,oz.itemSize));
+    }
+    geo.setIndex(iYeni);if(!norm)geo.computeVertexNormals();geo.computeBoundingSphere();
+    const bas=new T.Mesh(geo,m);bas.castShadow=ag.castShadow;bas.receiveShadow=ag.receiveShadow;
+    bas.name='ortu-bas';yat.add(bas);sonuc.push(bas);
+  }
+  return sonuc;
+}
+
 export function ortuKur(yat,beden,mat){
   const veri=bedenYuzeyi(yat,beden.aglar),v=ortuYuzeyi(veri),{nx,nz,x0,x1,z0,z1,dx,dz,yuk}=v;
   const L=z1-z0,W=x1-x0,g=new T.PlaneGeometry(W,L,nx,nz);g.rotateX(-Math.PI/2);
@@ -61,17 +109,27 @@ export function ortuKur(yat,beden,mat){
     const geri=z<kat?kat+(kat-z)*.19:z,katY=z<kat?.018+.045*Math.sin(Math.PI*(kat-z)/(kat-z0)):0;
     B.set([x,yuk(x,geri)+katY,geri],3*k);uv.setXY(k,uv.getX(k)*W*1.4,uv.getY(k)*L*1.4);
   }
+  // İki uç pozun normalleri ve sınırları bir defa hazırlanır. Aradaki
+  // şekli WebGL morph target'ı taşır; animasyon döngüsü artık tampon yazmaz,
+  // yüz normallerini ya da bounding sphere'i yeniden hesaplamaz.
+  p.array.set(A);g.computeVertexNormals();
+  const nA=g.getAttribute('normal').array.slice();
+  p.array.set(B);g.computeVertexNormals();
+  const nB=g.getAttribute('normal').array.slice();
+  p.array.set(A);g.getAttribute('normal').array.set(nA);
+  g.morphAttributes.position=[new T.BufferAttribute(B,3)];
+  g.morphAttributes.normal=[new T.BufferAttribute(nB,3)];
+  g.computeBoundingBox();g.computeBoundingSphere();
   const ag=new T.Mesh(g,mat);ag.castShadow=ag.receiveShadow=true;ag.frustumCulled=false;
-  // Per-victim material instance: keep only the part physically uncovered by the folding cloth.
-  // This also guarantees that shoes, buttons and clothing cannot penetrate a low-poly fold.
   const duzlem=new T.Plane(),yerel=new T.Plane(new T.Vector3(0,0,-1),z0);
-  const gorunur=new Map(beden.aglar.map(o=>[o,o.visible]));
-  for(const o of beden.aglar){o.material.clippingPlanes=[duzlem];o.material.clipShadows=true;o.material.needsUpdate=true;}
+  // Z her satırda aynı. Maksimum katlanmada bile açılmayacak gövdeyi çizme.
+  const satirA=[],satirB=[];
+  for(let j=0;j<=nz;j++){const k=3*j*(nx+1)+2;satirA.push(A[k]);satirB.push(B[k]);}
+  const basAglar=basAglariniDondur(yat,veri.yuzler,Math.min(...satirB)+.012,duzlem);
   function ac(t){
-    t=T.MathUtils.clamp(t,0,1);for(const o of beden.aglar)o.visible=t>0&&gorunur.get(o);let kenar=Infinity;
-    for(let i=0;i<n*3;i++)p.array[i]=T.MathUtils.lerp(A[i],B[i],t);
-    for(let i=2;i<p.array.length;i+=3)kenar=Math.min(kenar,p.array[i]);
-    yerel.constant=kenar+.006;duzlem.copy(yerel).applyMatrix4(yat.matrixWorld);p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+    t=T.MathUtils.clamp(t,0,1);ag.morphTargetInfluences[0]=t;let kenar=Infinity;
+    for(let j=0;j<satirA.length;j++)kenar=Math.min(kenar,T.MathUtils.lerp(satirA[j],satirB[j],t));
+    yerel.constant=kenar+.006;duzlem.copy(yerel).applyMatrix4(yat.matrixWorld);
   }
-  ac(0);return {ag,ac};
+  ac(0);return {ag,ac,basAglar};
 }
