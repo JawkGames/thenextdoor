@@ -126,3 +126,8 @@ Köy açılırken bu dünya kapanır, dönünce yeniden kurulur. Kâğıtlar, d�
 - Olay yerindeki gerçek deliller kamera tarafına, örtünün fiziksel sınırlarından ve birbirlerinden ayrı, görünür zemin bölgelerine yerleştirilir. Üç büyük delil aynı mekâna düştüğünde güvenli kombinasyon aranır.
 - Örtünün açılması GPU üzerinde iki uç şekil arasında geçiş yapar; her karede yeniden ağ ve normal hesaplanmaz.
 - Genç kadınların özgün saçları görünür, yaşlı kadınların başörtüleri yeniden oturtulur; arma kullanılmadan siperlikli kasket modellenir ve portreler güncellenir.
+
+## V0.25: doğal sorgu ve kademeli görüntü ayarları
+
+* Görüntü ayarlarında kalite seçimi önizlenir; **Uygula** demeden kayıt ve görüntü değişmez. Dört seviye korunur. Gölgeler, sis/yağmur, HDR, doku filtreleri ve çözünürlük ayrı karelere yayılarak değişir; ilerleme görünür. Büyük ekranlarda HDR çoklu örnekleme ve piksel sayısı GPU bellek bütçesine göre sınırlanır.
+* Sorgu sırasında köylüler mizacına ve kendi iskelet ölçülerine göre ellerini dizine veya kucağına yerleştirir. Kollar sabit destekli, yüz ve nefes hareketlidir. Kapıda bekleme ile oturma süresi kısaltıldı; kamera girişte yüze döner, oturunca normal sorgu çerçevesini korur. Boşluk ve O kısayolları korunur.

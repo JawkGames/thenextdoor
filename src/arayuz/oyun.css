@@ -518,3 +518,11 @@ button.defter-satir.secili{background:rgba(226,194,122,.35)}
 .dugme.foto-kose{border:1px solid #957d56!important;border-image:none!important;background:#dfd1b0!important;color:#382c1c;box-shadow:2px 4px 9px #0009;transform:rotate(-1deg);font-style:italic;text-shadow:none}
 .dugme.foto-kose:hover{color:#713322!important;transform:translateY(-2px) rotate(-1deg)}.dugme.foto-kose::before{display:none}
 @media(max-width:700px){.sorgu-sorular:not(:empty){padding:8px 10px}.sorgu-tutanak-baslik{padding-bottom:5px}.sorgu-tutanak-baslik small{font-size:9px}}
+
+.yan-alet.goruntu .yan-geri{left:calc(50% + 84px)}
+.dugme.yan-uygula{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 2.4%);left:calc(50% - 84px);transform:translateX(-50%);min-width:140px;pointer-events:auto}
+.dugme.yan-uygula:disabled{opacity:.45;cursor:default}
+.yan-kalite-bilgi{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 9%);left:50%;transform:translateX(-50%);background:#120b06b8;color:#e6d0aa;font-size:clamp(11px,1.1vw,15px);white-space:nowrap;padding:.22em .6em;pointer-events:none}
+.yan-kalite-bilgi:empty{display:none}
+.kalite-gecis-bilgi{position:fixed;z-index:1000;top:calc(env(safe-area-inset-top) + 8px);right:12px;padding:.45em .8em;background:#160f0bd9;color:#ead3a7;border:1px solid #917143;border-radius:4px;font:12px "Courier Prime",monospace;pointer-events:none;box-shadow:0 2px 8px #0008}
+.kalite-gecis-bilgi[hidden]{display:none}

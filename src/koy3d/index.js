@@ -76,9 +76,11 @@ export function koySahnesi({cikis,hikaye,bastan=false,bitti=()=>{},gecis,dava={k
               </select>
             </label>
           </div>
+          <button type="button" data-eylem="uygula">Uygula</button>
         </div>
       </div>
     </div>
+    <div class="kalite-gecis-bilgi" role="status" hidden></div>
     <div class="yukle">Sarıkuyu’ya giriliyor…</div>
   `;
 
@@ -90,6 +92,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,bitti=()=>{},gecis,dava={k
   const resume=root.querySelector('[data-eylem="devam"]');
   const exit=root.querySelector('[data-eylem="menu"]');
   const presetBtns=[...root.querySelectorAll('[data-preset]')];
+  const uygula=root.querySelector('[data-eylem="uygula"]'),kaliteBilgi=root.querySelector('.kalite-gecis-bilgi');
   const chkShadow=root.querySelector('[data-ayar="fenerGolge"]');
   const chkPost=root.querySelector('[data-ayar="post"]');
   const chkRain=root.querySelector('[data-ayar="yagmur"]');
@@ -229,23 +232,25 @@ export function koySahnesi({cikis,hikaye,bastan=false,bitti=()=>{},gecis,dava={k
     reticleEl:reticle
   });
 
+  let secim={...cfg},onayli={...cfg};
   function syncSettingsUI(){
-    for(const b of presetBtns){
-      b.classList.toggle('secili',b.dataset.preset===cfg.kalite);
-    }
-    chkShadow.checked=Boolean(cfg.fenerGolge);
-    chkPost.checked=Boolean(cfg.post);
-    chkRain.checked=Boolean(cfg.yagmur);
-    selScale.value=String(cfg.olcek);
+    for(const b of presetBtns)b.classList.toggle('secili',b.dataset.preset===secim.kalite);
+    chkShadow.checked=Boolean(secim.fenerGolge);
+    chkPost.checked=Boolean(secim.post);
+    chkRain.checked=Boolean(secim.yagmur);
+    selScale.value=String(secim.olcek);
+    uygula.disabled=JSON.stringify(secim)===JSON.stringify(onayli);
   }
-
+  function sec(nextCfg){secim={...nextCfg};syncSettingsUI();}
   function applyConfig(nextCfg){
-    cfg=ayarlariYaz(nextCfg);
-    pipeline.kaliteUygula(cfg);
-    atmos.setLampLightUpdate(true,cfg);
+    onayli=ayarlariYaz(nextCfg);secim={...onayli};
+    pipeline.kaliteUygula(onayli,c=>{cfg=c;atmos.setLampLightUpdate(true,cfg);});
     syncSettingsUI();
   }
-
+  function kaliteBilgiYaz(){
+    const g=pipeline.kaliteGecisi;kaliteBilgi.hidden=!g;
+    if(g){const metin=g.ad+' · %'+Math.round(g.ilerleme*100);if(kaliteBilgi.textContent!==metin)kaliteBilgi.textContent=metin;}
+  }
   syncSettingsUI();
 
   let yukseklik=1.64,kot=0;
@@ -256,6 +261,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,bitti=()=>{},gecis,dava={k
 
   function lock(){
     active=true;
+    secim={...onayli};syncSettingsUI();
     pause.hidden=true;
     if(!modalOpen)pipeline.canvas.requestPointerLock?.()?.catch(()=>{});
   }
@@ -385,6 +391,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,bitti=()=>{},gecis,dava={k
     kademe.kare(butce());
     if(!active||!ready)return;
     if(!ilkKare&&last)pipeline.sureBildir(sure);
+    pipeline.kaliteAdim();kaliteBilgiYaz();
     const adim=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<adim;i++)stepSimulation(dt/adim);
     giris?.onceCiz(pipeline.renderer);
     memory.draw(()=>pipeline.renderFrame(t));
@@ -429,12 +436,13 @@ export function koySahnesi({cikis,hikaye,bastan=false,bitti=()=>{},gecis,dava={k
       listen(window,'blur',stop);
 
       for(const b of presetBtns){
-        listen(b,'click',()=>applyConfig(presetUygula(b.dataset.preset)));
+        listen(b,'click',()=>sec(presetUygula(b.dataset.preset)));
       }
-      listen(chkShadow,'change',()=>applyConfig({...cfg,kalite:'ozel',fenerGolge:chkShadow.checked}));
-      listen(chkPost,'change',()=>applyConfig({...cfg,kalite:'ozel',post:chkPost.checked}));
-      listen(chkRain,'change',()=>applyConfig({...cfg,kalite:'ozel',yagmur:chkRain.checked}));
-      listen(selScale,'change',()=>applyConfig({...cfg,kalite:'ozel',olcek:Number(selScale.value)}));
+      listen(chkShadow,'change',()=>sec({...secim,kalite:'ozel',fenerGolge:chkShadow.checked}));
+      listen(chkPost,'change',()=>sec({...secim,kalite:'ozel',post:chkPost.checked}));
+      listen(chkRain,'change',()=>sec({...secim,kalite:'ozel',yagmur:chkRain.checked}));
+      listen(selScale,'change',()=>sec({...secim,kalite:'ozel',olcek:Number(selScale.value)}));
+      listen(uygula,'click',()=>applyConfig(secim));
 
       listen(window,'keydown',e=>{
         if(ilkKare)return;

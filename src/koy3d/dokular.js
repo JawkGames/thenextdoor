@@ -624,16 +624,18 @@ export function dokuKutuphanesi(loader,baslangicAniso=16){
     tabelaUret,
     pbr:pbrFromCanvas,
     /** Yüklü dokunun süzgeci yerinde değişir; resim yeniden gönderilmez. */
-    anisotropyUygula(aniso,renderer){
-      currentAniso=aniso;
+    *anisotropyParca(aniso,renderer){
+      currentAniso=aniso;let adet=0;
       const gl=renderer.getContext(),ek=renderer.extensions.get('EXT_texture_filter_anisotropic'),n=Math.min(aniso,renderer.capabilities.getMaxAnisotropy());
       for(const t of textures){
         if(t.anisotropy===aniso)continue;
         t.anisotropy=aniso;
         const g=ek&&renderer.properties.has(t)?renderer.properties.get(t).__webglTexture:null;
         if(g){renderer.state.bindTexture(gl.TEXTURE_2D,g);gl.texParameterf(gl.TEXTURE_2D,ek.TEXTURE_MAX_ANISOTROPY_EXT,n);}
+        if(++adet>=12){adet=0;yield;}
       }
     },
+    anisotropyUygula(aniso,renderer){for(const _ of this.anisotropyParca(aniso,renderer)){void _;}},
     temizle(){
       for(const t of textures)t.dispose();
       for(const m of materials)m.dispose();

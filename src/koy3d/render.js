@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {goruntu} from '../platform/goruntu.js';
+import {kaliteGecisiKur} from './kalite-gecis.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -72,12 +73,13 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
   let gradePass=null;
   let ortmePass=null;
   let activeSamples=-1;
+  let kaliteDinle=()=>{};
 
   // Kare süresi uzarsa çözünürlük kademe kademe iner, rahatlayınca geri çıkar; ayrıntı ve ışık değişmez.
   let carpan=1,ort=16,bekle=2.5,sayac=0;
-  const pikselOrani=()=>Math.min(window.devicePixelRatio||1,cfg.olcek)*carpan;
+  const pikselOrani=()=>Math.min(cfg.olcek,Math.sqrt(3600000/(width*height)))*carpan;
   function sureBildir(ms){
-    if(!Number.isFinite(ms)||ms>1000||ms<=0)return;
+    if(gecis.durum||!Number.isFinite(ms)||ms>1000||ms<=0)return;
     ort+=(Math.min(ms,100)-ort)*.05;bekle-=Math.min(ms,100)/1000;
     if(bekle>0)return;
     const y=ort>23?Math.max(.6,carpan-.12):ort<14.5&&carpan<1?Math.min(1,carpan+.08):carpan;
@@ -88,18 +90,15 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
 
   function desiredSamples(c){
     if(!renderer.capabilities.isWebGL2)return 0;
-    return (c.kalite==='ultra'||c.kalite==='yuksek')?4:0;
+    // Four-sample HDR is expensive on 2K/4K displays; retain a full-size
+    // image instead of allocating hundreds of MB of extra multisample buffers.
+    if(!['ultra','yuksek'].includes(c.kalite))return 0;
+    const pixels=width*height*pikselOrani()**2;
+    return Math.min(renderer.capabilities.maxSamples||0,pixels<1200000?4:pixels<2600000?2:0);
   }
 
   function rebuildComposer(samples){
-    if(composer){
-      bloomPass?.dispose?.();
-      gradePass?.dispose?.();
-      ortmePass?.dispose();
-      ortmePass=null;
-      composer.dispose();
-    }
-    hdrTarget?.dispose();
+    composerKapat();
 
     const dpr=pikselOrani();
     hdrTarget=new T.WebGLRenderTarget(
@@ -109,8 +108,8 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
     );
 
     composer=new EffectComposer(renderer,hdrTarget);
-    composer.setPixelRatio(dpr);
     composer.setSize(width,height);
+    composer.setPixelRatio(dpr);
 
     const worldPass=new RenderPass(scene,camera);
     composer.addPass(worldPass);
@@ -145,56 +144,55 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
     const dpr=pikselOrani();
     camera.aspect=width/height;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(width,height);
+    const size=renderer.getSize(new T.Vector2());
+    if(renderer.getPixelRatio()!==dpr)renderer.setPixelRatio(dpr);
+    if(size.x!==width||size.y!==height)renderer.setSize(width,height);
     if(composer){
       composer.setPixelRatio(dpr);
-      composer.setSize(width,height);
-      bloomPass.resolution.set(width,height);
+      if(size.x!==width||size.y!==height)composer.setSize(width,height);
+      bloomPass.resolution.set(width*dpr,height*dpr);
     }
   }
 
-  function kaliteUygula(yeniCfg){
-    cfg={...yeniCfg};
-    const dpr=pikselOrani();
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(width,height);
-
-    const samples=desiredSamples(cfg);
-    if(!cfg.post){
-      if(composer){bloomPass?.dispose();gradePass?.dispose();ortmePass?.dispose();composer.dispose();composer=null;hdrTarget=null;activeSamples=-1;bloomPass=gradePass=ortmePass=null;}
-    }else if(!composer||samples!==activeSamples){
-      rebuildComposer(samples);
-    }else{
-      composer.setPixelRatio(dpr);
-      composer.setSize(width,height);
-      bloomPass.resolution.set(width,height);
+  function composerKapat(){
+    if(!composer)return;
+    for(const pass of composer.passes)pass.dispose?.();composer.dispose();
+    composer=null;hdrTarget=null;activeSamples=-1;bloomPass=gradePass=ortmePass=null;
+  }
+  function golgeBoyutu(light,boyut){
+    if(light.shadow.mapSize.x===boyut)return;
+    light.shadow.mapSize.set(boyut,boyut);light.shadow.map?.dispose();light.shadow.map=null;
+    light.shadow.needsUpdate=true;
+  }
+  function msaa(samples){
+    if(!composer||samples===activeSamples)return;
+    for(const hedef of [composer.renderTarget1,composer.renderTarget2]){
+      hedef.dispose();hedef.samples=samples;
     }
-
-    // Ay gölge çözünürlüğü değiştiyse güncelle
-    if(moon.shadow.mapSize.x!==cfg.golgeBoyut){
-      moon.shadow.mapSize.set(cfg.golgeBoyut,cfg.golgeBoyut);
-      if(moon.shadow.map){
-        moon.shadow.map.dispose();
-        moon.shadow.map=null;
-      }
-      moon.shadow.needsUpdate=true;
-    }
-
-    // El feneri gölgesi ayarı
-    const lampShadowChanged=lamp.light.castShadow!==cfg.fenerGolge||lamp.light.shadow.mapSize.x!==cfg.fenerGolgeBoyut;
+    activeSamples=samples;
+  }
+  function uygula(k,v,son){
+    cfg[k]=v;
+    if(k==='golgeBoyut')golgeBoyutu(moon,v);
+    else if(k==='fenerGolgeBoyut')golgeBoyutu(lamp.light,v);
+    else if(k==='fenerGolge'){lamp.light.castShadow=v;if(v)lamp.light.shadow.needsUpdate=true;}
+    else if(k==='olcek')boyutlandir(width,height);
+    else if(k==='post'){if(v&&!composer)rebuildComposer(0);else if(!v)composerKapat();}
+    if(son){cfg={...son};msaa(desiredSamples(cfg));}
+    kaliteDinle({...cfg},k);
+  }
+  const gecis=kaliteGecisiKur({oku:()=>({...cfg}),uygula,
+    doku:v=>dokuLib.anisotropyParca(v,renderer),bitir:()=>{bekle=2.5;ort=16;}});
+  function kaliteUygula(yeniCfg,dinle=()=>{}){
+    kaliteDinle=dinle;
+    gecis.basla(yeniCfg);
+  }
+  // Initial creation is behind the existing loading curtain. Later changes are phased.
+  function ilkKalite(){
+    renderer.setPixelRatio(pikselOrani());renderer.setSize(width,height);
+    if(cfg.post)rebuildComposer(desiredSamples(cfg));
+    golgeBoyutu(moon,cfg.golgeBoyut);golgeBoyutu(lamp.light,cfg.fenerGolgeBoyut);
     lamp.light.castShadow=cfg.fenerGolge;
-    if(lamp.light.shadow.mapSize.x!==cfg.fenerGolgeBoyut){
-      lamp.light.shadow.mapSize.set(cfg.fenerGolgeBoyut,cfg.fenerGolgeBoyut);
-      if(lamp.light.shadow.map){
-        lamp.light.shadow.map.dispose();
-        lamp.light.shadow.map=null;
-      }
-    }
-    if(lampShadowChanged&&cfg.fenerGolge){
-      lamp.light.shadow.needsUpdate=true;
-    }
-
     dokuLib.anisotropyUygula(cfg.anisotropy,renderer);
   }
 
@@ -244,21 +242,18 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
       dpr:renderer.getPixelRatio(),
       post:Boolean(cfg.post),
       quality:cfg.kalite,
+      transition:gecis.durum,
       moonShadow:moon.shadow.mapSize.x,
       lanternShadow:lamp.light.castShadow?lamp.light.shadow.mapSize.x:0
     };
   }
 
   function temizle(){
-    bloomPass?.dispose?.();
-    gradePass?.dispose?.();
-    ortmePass?.dispose();
-    composer?.dispose();
-    hdrTarget?.dispose();
+    composerKapat();
     renderer.dispose();
   }
 
-  kaliteUygula(cfg);
+  ilkKalite();
 
   return {
     renderer,
@@ -267,6 +262,8 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
     canvas:renderer.domElement,
     boyutlandir,
     kaliteUygula,
+    kaliteAdim:()=>gecis.kare(),
+    get kaliteGecisi(){return gecis.durum;},
     renderFrame,
     sureBildir,
     fotografCek,
