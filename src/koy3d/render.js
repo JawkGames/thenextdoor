@@ -55,7 +55,10 @@ const CinematicGradeShader={
 };
 
 export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar}){
-  const renderer=new T.WebGLRenderer({antialias:!baslangicAyar.post,powerPreference:'high-performance'});
+  // All quality levels use one stable shader/target topology. LOW still
+  // skips every expensive effect; keeping the target format fixed avoids
+  // recompiling every wall, prop and character when activating HDR.
+  const renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
   renderer.debug.checkShaderErrors=Boolean(import.meta.env?.DEV); // her programda ekran kartını bekletir
   renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -73,6 +76,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
   let gradePass=null;
   let ortmePass=null;
   let activeSamples=-1;
+  const fenerOto=lamp.light.shadow.autoUpdate;
   let kaliteDinle=()=>{};
 
   // Kare süresi uzarsa çözünürlük kademe kademe iner, rahatlayınca geri çıkar; ayrıntı ve ışık değişmez.
@@ -100,7 +104,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
     // Four-sample HDR is expensive on 2K/4K displays; retain a full-size
     // image instead of allocating hundreds of MB of extra multisample buffers.
     if(!['ultra','yuksek'].includes(c.kalite))return 0;
-    const pixels=width*height*pikselOrani()**2;
+    const pixels=width*height*renderer.getPixelRatio()**2;
     return Math.min(renderer.capabilities.maxSamples||0,pixels<1200000?4:pixels<2600000?2:0);
   }
 
@@ -182,14 +186,25 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
     cfg[k]=v;
     if(k==='golgeBoyut')golgeBoyutu(moon,v);
     else if(k==='fenerGolgeBoyut')golgeBoyutu(lamp.light,v);
-    else if(k==='fenerGolge'){lamp.light.castShadow=v;if(v)lamp.light.shadow.needsUpdate=true;}
+    else if(k==='fenerGolge')fenerGolgeUygula(v);
     else if(k==='olcek')boyutlandir(width,height);
-    else if(k==='post'){if(v&&!composer)rebuildComposer(0);else if(!v)composerKapat();}
+    else if(k==='post')ortmePass.enabled=v;
+    else if(k==='postBloom')bloomPass.enabled=v;
+    else if(k==='postGrade')gradePass.enabled=v;
     if(son){cfg={...son};msaa(desiredSamples(cfg));}
     kaliteDinle({...cfg},k);
   }
+  function fenerGolgeUygula(v){
+    // Keep the number of shadow-casting lights constant; the shadow shader
+    // is compiled during the existing loading screen. LOW does not update or
+    // contribute dynamic spot shadows.
+    lamp.light.castShadow=true;
+    lamp.light.shadow.intensity=v?1:0;
+    lamp.light.shadow.autoUpdate=v&&fenerOto;
+    lamp.light.shadow.needsUpdate=Boolean(v);
+  }
   const gecis=kaliteGecisiKur({oku:()=>({...cfg}),uygula,
-    doku:v=>dokuLib.anisotropyParca(v,renderer),bitir:()=>{bekle=2.5;ort=16;}});
+    doku:v=>dokuLib.anisotropyParca(v,renderer),bitir:()=>{bekle=2.5;ort=16;carpan=Math.min(1,renderer.getPixelRatio()/Math.min(cfg.olcek,Math.sqrt(3600000/(width*height))));}});
   function kaliteUygula(yeniCfg,dinle=()=>{}){
     kaliteDinle=dinle;
     gecis.basla(yeniCfg);
@@ -197,17 +212,18 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
   // Initial creation is behind the existing loading curtain. Later changes are phased.
   function ilkKalite(){
     renderer.setPixelRatio(pikselOrani());renderer.setSize(width,height);
-    if(cfg.post)rebuildComposer(desiredSamples(cfg));
+    rebuildComposer(desiredSamples(cfg));
+    ortmePass.enabled=bloomPass.enabled=gradePass.enabled=Boolean(cfg.post);
     golgeBoyutu(moon,cfg.golgeBoyut);golgeBoyutu(lamp.light,cfg.fenerGolgeBoyut);
-    lamp.light.castShadow=cfg.fenerGolge;
+    fenerGolgeUygula(cfg.fenerGolge);
     dokuLib.anisotropyUygula(cfg.anisotropy,renderer);
   }
 
   function renderFrame(t){
     renderer.info.reset();renderer.toneMappingExposure=1.08*goruntu.parlaklik;
     // Fener gölgesi bir kare arayla yenilenir: göz fark etmez, gölge çizimi yarıya iner
-    if(lamp.light.shadow.autoUpdate===false&&lamp.golgeAcik)lamp.light.shadow.needsUpdate=(++sayac&1)===1;
-    if(cfg.post&&composer){
+    if(cfg.fenerGolge&&lamp.light.shadow.autoUpdate===false&&lamp.golgeAcik)lamp.light.shadow.needsUpdate=(++sayac&1)===1;
+    if(composer){
       gradePass.uniforms.uTime.value=t;
       composer.render();
     }else{
@@ -251,7 +267,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
       quality:cfg.kalite,
       transition:gecis.durum,
       moonShadow:moon.shadow.mapSize.x,
-      lanternShadow:lamp.light.castShadow?lamp.light.shadow.mapSize.x:0
+      lanternShadow:cfg.fenerGolge?lamp.light.shadow.mapSize.x:0
     };
   }
 
@@ -265,7 +281,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
   return {
     renderer,
     /** Dünyanın çizildiği hedef: gölgelendirici bu hedefin renk uzayına göre derlenir. */
-    hedef:()=>cfg.post?hdrTarget:null,
+    hedef:()=>hdrTarget,
     canvas:renderer.domElement,
     boyutlandir,
     kaliteUygula,

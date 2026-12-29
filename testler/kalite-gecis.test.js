@@ -10,6 +10,7 @@ describe('grafik kademeli geçiş',()=>{
  it('düşük → ultra: önce gölge, ayrı karelerde HDR ve dokular, sonra çözünürlük',()=>{
   const r=kur('dusuk'),h=presetUygula('ultra');r.g.basla(h);expect(r.iz).toEqual([]);r.adim();expect(r.iz).toEqual([]);r.bitir();
   expect(r.iz.slice(0,3).map(a=>a.k)).toEqual(['golgeBoyut','fenerGolgeBoyut','fenerGolge']);
+  expect(r.iz.filter(a=>['post','postBloom','postGrade'].includes(a.k)).map(a=>a.k)).toEqual(['post','postBloom','postGrade']);
   expect(r.iz.filter(a=>a.k==='olcek').map(a=>a.v)).toEqual([1.25,1.5,1.75,2]);
   expect(r.iz.every((a,i)=>i===0||a.frame-r.iz[i-1].frame>=3)).toBe(true);
   expect(r.c).toEqual(h);expect(r.son).toEqual(h);

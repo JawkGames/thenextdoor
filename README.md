@@ -129,5 +129,5 @@ Köy açılırken bu dünya kapanır, dönünce yeniden kurulur. Kâğıtlar, d�
 
 ## V0.25: doğal sorgu ve kademeli görüntü ayarları
 
-* Görüntü ayarlarında kalite seçimi önizlenir; **Uygula** demeden kayıt ve görüntü değişmez. Dört seviye korunur. Gölgeler, sis/yağmur, HDR, doku filtreleri ve çözünürlük ayrı karelere yayılarak değişir; ilerleme görünür. Büyük ekranlarda HDR çoklu örnekleme ve piksel sayısı GPU bellek bütçesine göre sınırlanır.
+* Görüntü ayarlarında kalite seçimi önizlenir; **Uygula** demeden kayıt ve görüntü değişmez. Dört seviye korunur. Gölgeler, sis/yağmur, ortam örtmesi, parlama, renk tonlama, doku filtreleri ve çözünürlük ayrı karelere yayılarak değişir; sahne gölgelendiricileri tek biçimde korunur, düşük ayarda dinamik gölge ve efektler kapalıdır; ilerleme görünür. Büyük ekranlarda HDR çoklu örnekleme ve piksel sayısı GPU bellek bütçesine göre sınırlanır.
 * Sorgu sırasında köylüler mizacına ve kendi iskelet ölçülerine göre ellerini dizine veya kucağına yerleştirir. Kollar sabit destekli, yüz ve nefes hareketlidir. Kapıda bekleme ile oturma süresi kısaltıldı; kamera girişte yüze döner, oturunca normal sorgu çerçevesini korur. Boşluk ve O kısayolları korunur.

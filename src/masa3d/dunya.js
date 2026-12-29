@@ -50,7 +50,7 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
   const lamp={scene:new T.Scene(),camera:new T.PerspectiveCamera(),light:spot,golgeAcik:true},havuz=isikHavuzu(scene,9);
   const pipeline=renderSistemiKur({scene,camera,lamp,moon,dokuLib:lib,baslangicAyar:cfg}),{renderer,canvas}=pipeline;renderer.localClippingEnabled=true;canvas.className='masa3d';const kaliteBilgi=document.createElement('div');kaliteBilgi.className='kalite-gecis-bilgi';kaliteBilgi.setAttribute('role','status');kaliteBilgi.hidden=true;kap.append(canvas,kaliteBilgi);
   scene.environment=ortamHaritasiUret(renderer,.55);scene.environmentIntensity=.42;
-  spot.shadow.autoUpdate=true;moon.shadow.autoUpdate=false;
+  moon.shadow.autoUpdate=false;
   const hazirlayici=hazirlayiciKur({renderer,scene,camera,hedef:pipeline.hedef,kademe,dokular:loader}),{hazirla}=hazirlayici;
 
   // --- Kamera ---

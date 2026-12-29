@@ -11,7 +11,13 @@ export function kaliteGecisiKur({oku,uygula,doku,bitir,bekleme=5}){
     ekle('Fener ışığı','fenerGolge',hedef.fenerGolge);
     ekle('Sis','sisKatman',hedef.sisKatman);
     ekle('Yağmur','yagmur',hedef.yagmur);
-    ekle('Görüntü ışıkları','post',hedef.post);
+    if(eski.post!==hedef.post||eski.postBloom!==undefined||eski.postGrade!==undefined){
+      // Stable offscreen pipeline: three independent effects, never a
+      // different world shader program just because effects are toggled.
+      sira.push({ad:'Görüntü ışıkları',k:'post',v:hedef.post});
+      sira.push({ad:'Parlama',k:'postBloom',v:hedef.post});
+      sira.push({ad:'Renk tonlama',k:'postGrade',v:hedef.post});
+    }
     // Şeffaflık / HDR targets stay small until the next phases resize them.
     if(yarimDoku||eski.anisotropy!==hedef.anisotropy)sira.push({ad:'Doku süzme',k:'anisotropy',v:hedef.anisotropy,doku:true});
     const d=hedef.olcek-eski.olcek,n=Math.ceil(Math.abs(d)/.25);
