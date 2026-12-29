@@ -391,7 +391,7 @@ export function koySahnesi({cikis,hikaye,bastan=false,bitti=()=>{},gecis,dava={k
     kademe.kare(butce());
     if(!active||!ready)return;
     if(!ilkKare&&last)pipeline.sureBildir(sure);
-    pipeline.kaliteAdim();kaliteBilgiYaz();
+    pipeline.kaliteAdim(sure);kaliteBilgiYaz();
     const adim=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<adim;i++)stepSimulation(dt/adim);
     giris?.onceCiz(pipeline.renderer);
     memory.draw(()=>pipeline.renderFrame(t));

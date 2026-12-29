@@ -82,7 +82,7 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
   // --- Döngü ---
   let t=0,son=0,acik=true,ready=false,butce=4;const her=new Set();
   function adim(dt){t+=dt;uniforms.uTime.value=t;if(oda){oda.yan.ekranOrani(camera.aspect);oda.update(t,dt);}masa?.update(t,dt);for(const f of her)f(t,dt);kameraGuncelle(t,dt);havuz.guncelle(camera.position,dt);uniforms.uLampPos.value.copy(spot.position);}
-  function kare(ms){const sure=son?ms-son:16,dt=Math.min(.20,sure*.001);son=ms;kademe.kare(ready?butce:18);if(!acik||!ready||butce>10)return;pipeline.sureBildir(sure);pipeline.kaliteAdim();const g=pipeline.kaliteGecisi;kaliteBilgi.hidden=!g;if(g){const metin=g.ad+' · %'+Math.round(g.ilerleme*100);if(kaliteBilgi.textContent!==metin)kaliteBilgi.textContent=metin;}const n=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<n;i++)adim(dt/n);pipeline.renderFrame(t);}
+  function kare(ms){const sure=son?ms-son:16,dt=Math.min(.20,sure*.001);son=ms;kademe.kare(ready?butce:18);if(!acik||!ready||butce>10)return;pipeline.sureBildir(sure);pipeline.kaliteAdim(sure);const g=pipeline.kaliteGecisi;kaliteBilgi.hidden=!g;if(g){const metin=g.ad+' · %'+Math.round(g.ilerleme*100);if(kaliteBilgi.textContent!==metin)kaliteBilgi.textContent=metin;}const n=Math.max(1,Math.ceil(dt/.05));for(let i=0;i<n;i++)adim(dt/n);pipeline.renderFrame(t);}
   renderer.setAnimationLoop(kare);
   const olay=new AbortController(),dinle=(h,ad,f)=>h.addEventListener(ad,f,{signal:olay.signal});
   const boyut=()=>pipeline.boyutlandir(kap.clientWidth||innerWidth,kap.clientHeight||innerHeight);boyut();dinle(window,'resize',boyut);
@@ -132,7 +132,8 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
     },
     kalite(ad){ayarlariYaz(presetUygula(ad));pipeline.kaliteUygula(oku(),c=>{cfg=c;});},get kaliteAdi(){return pipeline.kaliteGecisi?.hedef??cfg.kalite;},get kaliteGecisi(){return pipeline.kaliteGecisi;},
     titremeOku(){oda.titreme=goruntu.titreme;},
-    ses:null,adim,ciz:()=>pipeline.renderFrame(t),durdur(v=true){acik=!v;son=0;},istatistik:()=>pipeline.getStats(),
+    ses:null,adim,ciz:()=>pipeline.renderFrame(t),
+    kaliteTestAdim:import.meta.env.DEV?ms=>{pipeline.sureBildir(ms);return pipeline.kaliteAdim(ms);}:undefined,durdur(v=true){acik=!v;son=0;},istatistik:()=>pipeline.getStats(),
     kapat(){
       acik=false;olay.abort();kademe.kapat();renderer.setAnimationLoop(null);kisi.temizle();olayYeri.temizle();
       const g=new Set();scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isSkinnedMesh)o.skeleton.dispose();if(o.geometry)g.add(o.geometry);o.shadow?.dispose?.();});for(const a of g)a.dispose();

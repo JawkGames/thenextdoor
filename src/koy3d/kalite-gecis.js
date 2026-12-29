@@ -20,9 +20,11 @@ export function kaliteGecisiKur({oku,uygula,doku,bitir,bekleme=5}){
     sira.push({ad:'Son ayarlar',k:'kalite',v:hedef.kalite,son:true});
     toplam=sira.length;etiket='Hazırlanıyor';
   }
-  function kare(){
+  function kare(ms=16.7){
     if(!hedef)return false;
-    if(bekle-->0)return false;
+    // On a slow GPU, five already slow frames must not multiply the delay.
+    // Always keep at least one real frame between allocations.
+    if(bekle>0){bekle-=Math.max(1,Math.floor(ms/16.7));return false;}
     const a=sira[0];etiket=a.ad;
     if(a.doku){
       a.is??=doku(a.v);

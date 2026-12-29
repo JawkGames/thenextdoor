@@ -79,8 +79,15 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
   let carpan=1,ort=16,bekle=2.5,sayac=0;
   const pikselOrani=()=>Math.min(cfg.olcek,Math.sqrt(3600000/(width*height)))*carpan;
   function sureBildir(ms){
-    if(gecis.durum||!Number.isFinite(ms)||ms>1000||ms<=0)return;
-    ort+=(Math.min(ms,100)-ort)*.05;bekle-=Math.min(ms,100)/1000;
+    if(!Number.isFinite(ms)||ms<=0)return;
+    ort+=(Math.min(ms,100)-ort)*.05;
+    if(gecis.durum){
+      // Honor the existing adaptive resolution budget while moving up. Change
+      // the multiplier only here; the queued resolution stage does allocation.
+      if(ort>35)carpan=Math.max(.6,carpan-.035);
+      return;
+    }
+    if(ms>1000)return;bekle-=Math.min(ms,100)/1000;
     if(bekle>0)return;
     const y=ort>23?Math.max(.6,carpan-.12):ort<14.5&&carpan<1?Math.min(1,carpan+.08):carpan;
     if(y===carpan){bekle=2.2;return;}
@@ -262,7 +269,7 @@ export function renderSistemiKur({scene,camera,lamp,moon,dokuLib,baslangicAyar})
     canvas:renderer.domElement,
     boyutlandir,
     kaliteUygula,
-    kaliteAdim:()=>gecis.kare(),
+    kaliteAdim:ms=>gecis.kare(ms),
     get kaliteGecisi(){return gecis.durum;},
     renderFrame,
     sureBildir,
