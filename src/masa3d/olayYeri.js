@@ -23,7 +23,7 @@ export function olayYeriKur(D){
   let S=null,P=null,sayac=0,durum='beklemede';const ciftler=new Map(),raycaster=new T.Raycaster(),fare=new T.Vector2();
   const cift=a=>{if(!ciftler.has(a)){const c=registerMat(a.clone());c.side=T.DoubleSide;ciftler.set(a,c);}return ciftler.get(a);};
   const gokMat=registerMat(new T.MeshBasicMaterial({color:0xffffff,fog:false}));
-  const halkaMat=registerMat(new T.MeshBasicMaterial({color:0xe0c4a0,transparent:true,opacity:.48,side:T.DoubleSide,depthWrite:false,depthTest:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,toneMapped:false}));
+  const halkaMat=registerMat(new T.MeshBasicMaterial({color:0xb8a587,transparent:true,opacity:.32,side:T.DoubleSide,depthWrite:false,depthTest:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,toneMapped:false}));
 
   /** Mekânı kurar; ışık ve kamera çağıranındır. gece: kayıp filmi */
   async function mekanKur(id,gece){

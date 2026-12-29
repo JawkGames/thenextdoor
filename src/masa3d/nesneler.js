@@ -48,11 +48,11 @@ export function nesneAtolyesi(lib,atolye){
       // impression of depth. Every detail belongs to the print itself.
       c.fillStyle='rgba(24,15,8,.93)';c.fill(form);c.save();c.clip(form);
       const g=c.createLinearGradient(-w*.11,-h*.15,w*.11,h*.18);
-      g.addColorStop(0,'rgba(127,97,58,.78)');g.addColorStop(.36,'rgba(66,43,24,.55)');g.addColorStop(.67,'rgba(29,19,12,.90)');g.addColorStop(1,'rgba(13,9,5,.88)');
+      g.addColorStop(0,'rgba(56,39,23,.78)');g.addColorStop(.36,'rgba(41,28,16,.60)');g.addColorStop(.67,'rgba(23,15,8,.90)');g.addColorStop(1,'rgba(11,7,4,.88)');
       c.fillStyle=g;c.fillRect(-w*.13,-h*.30,w*.26,h*.57);
-      c.translate(-w*.004,-h*.004);c.strokeStyle='rgba(167,137,89,.52)';c.lineWidth=w*.009;c.stroke(form);c.restore();
+      c.translate(-w*.004,-h*.004);c.strokeStyle='rgba(78,56,32,.40)';c.lineWidth=w*.005;c.stroke(form);c.restore();
       if(topuk){c.globalCompositeOperation='destination-out';c.fillStyle='rgba(0,0,0,.58)';for(let i=-5;i<4;i++)c.fillRect(-w*.09,-h*.10+i*h*.032,w*.18,h*.009);c.globalCompositeOperation='source-over';}
-      else{c.save();c.clip(form);c.strokeStyle='rgba(137,104,65,.42)';c.lineWidth=w*.0035;
+      else{c.save();c.clip(form);c.strokeStyle='rgba(64,44,25,.34)';c.lineWidth=w*.0025;
         for(let i=0;i<5;i++){c.beginPath();c.moveTo(-w*.075,-h*.15+i*h*.044);c.quadraticCurveTo(0,-h*.12+i*h*.044,w*.075,-h*.15+i*h*.044);c.stroke();}c.restore();}
       if(civi){c.fillStyle='rgba(6,4,2,.9)';for(let i=0;i<7;i++){c.beginPath();c.arc(w*.05*Math.cos(i),-h*.10+h*.1*Math.sin(i*1.9),w*.008,0,7);c.fill();}}
       c.restore();
