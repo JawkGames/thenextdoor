@@ -4,6 +4,7 @@ import {sirayla} from '../yukleme/kademe.js';
 import {resimCoz} from '../yukleme/resim.js';
 import {hareketYukle} from './hareket.js';
 import {bedenKur} from './beden.js';
+import {terziUygula} from './terzi.js';
 import hareketUrl from './hareket.bin?url';
 import lisans from './ROCKETBOX-LICENSE.txt?url';
 import aksRenk from './kisi/aks_renk.webp?url';
@@ -73,6 +74,7 @@ export function kadroKur({anisotropy=8}={}){
         if(/^(govde|aks|ortu)$/.test(m.name))m.side=T.DoubleSide;
         m.normalScale?.setScalar(1.15);
       });
+      for(const t of terziUygula(g.scene,ad,anisotropy))dokular.add(t);
       kaynak.set(ad,g);
     })());
     return istek.get(ad);

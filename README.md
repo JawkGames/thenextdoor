@@ -92,7 +92,7 @@ Köy açılırken bu dünya kapanır, dönünce yeniden kurulur. Kâğıtlar, d�
 - `oda.js` oda ve ışıklar, `masa.js` kartlar ve taşlar, `kisi.js` + `yuz.js` kapıdan girip oturan ve konuşan köylü,
   `olayYeri.js` olay yeri ile kayıp filmi, `mekanlar.js` köyün evleri (yeni mekân = yeni satır), `nesneler.js` yere düşen izlerin modelleri.
 - **Köylüler** (`src/koy3d/kadro.js`): kart fotoğrafı, sorgu, gece kalabalığı, geçmiş filmleri ve panolar aynı gövdeyi kullanır.
-  Gövdeler `araclar/kisi-uret/` ile Microsoft Rocketbox kişilerinden üretilir; `basdegis.py` bir kişinin başını başka gövdeye takar.
+  Gövdeler `araclar/kisi-uret/` ile Microsoft Rocketbox kişilerinden üretilir; `basdegis.py` bir kişinin başını başka gövdeye takar. `gecmis/terzi.js` tüm 24 köylünün kalıbını, dönem başlıklarını ve örtüleri ortak yükleme sırasında uygular; pozları ve kimlikleri korur. `araclar/quality-cast.mjs` gerçek 24 karakteri ve örtü uyumunu denetler.
   Biz `ben` (uzun palto), arkadaşımız `selim` (1936, önlüklü) ve `selim45` (kazaklı).
 - Poly Haven modeli eklemek: `node araclar/model-kucult.mjs <gltf klasörü> src/koy3d/model <ad:boy>` ve `src/arayuz/kaynaklar.js` listesine adı.
 - **Vesikalıklar** (`varliklar/gorsel/portre`): `npm run dev` açıkken `/araclar/vesikalik.html` oyunun kendi kişilerini çeker.

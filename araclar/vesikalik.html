@@ -5,7 +5,7 @@ import * as T from 'three';
 import '/src/koy3d/sis.js';
 import {zaman} from '/src/koy3d/gecmis/zaman.js';
 import {kadroKur} from '/src/koy3d/gecmis/kisiler.js';
-import {GOVDE} from '/src/koy3d/kadro.js';
+import {GOVDE,BOY} from '/src/koy3d/kadro.js';
 import {pozKur,ornekle} from '/src/koy3d/gecmis/hareket.js';
 import {ortamHaritasiUret,dokuKutuphanesi} from '/src/koy3d/dokular.js';
 import {dokuYukleyici} from '/src/koy3d/yukleme/doku.js';
@@ -19,7 +19,7 @@ const ana=new T.SpotLight(0xffe9cf,26,8,.6,.7,1.6);ana.position.set(-1.15,2.45,1
 const dolgu=new T.PointLight(0xcfd8e6,2.6,8,1.5);dolgu.position.set(1.5,1.6,1.7);const arka=new T.PointLight(0xffe2bd,3.2,4,1.6);arka.position.set(.75,2.1,-.35);s.add(ana,ana.target,dolgu,arka);
 const kam=new T.PerspectiveCamera(15.5,W/H,.05,20),c=Object.assign(document.createElement('canvas'),{width:W,height:H}),q=c.getContext('2d',{willReadFrequently:true}),bas=new T.Vector3();
 async function cek(id){
-  const [ad,ton]=GOVDE[id];await kadro.yukle([ad]);const b=kadro.kur(ad,{ton});b.u.uKenar.value.setScalar(0);b.u.uTon.value=1;s.add(b.kok);
+  const [ad,ton]=GOVDE[id];await kadro.yukle([ad]);const b=kadro.kur(ad,{ton,olcek:BOY[id]??1});b.u.uKenar.value.setScalar(0);b.u.uTon.value=1;s.add(b.kok);
   const p=pozKur(kadro.h);ornekle(kadro.h,kadro.h.klip.get('dur'),0,p);p.yon=0;b.pozla(p);b.guncelle();b.basYeri(bas);
   kam.position.set(bas.x*.6,bas.y+.03,2.35);kam.lookAt(bas.x,bas.y+.005,0);b.bak(new T.Vector3().copy(kam.position),1);b.guncelle();r.render(s,kam);
   q.drawImage(r.domElement,0,0,W,H);s.remove(b.kok);
