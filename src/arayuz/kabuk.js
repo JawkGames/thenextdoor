@@ -197,6 +197,11 @@ export function kabukKur(){
     menu.ac({yeni:()=>{ kapat(); zorlukEkrani(); },don:()=>{ kapat(); surdur(); }});
   }
   addEventListener('keydown',e=>{
+    if(e.code!=='Space'||menu.acik||!D||yonetici.ad||kokEl.querySelector('.perde')||karartma.classList.contains('kapali')||$('defter').getAttribute('aria-hidden')!=='true')return;
+    if(!['sorgu','masa'].includes(oyun.ekran())||!['kapida','yuru','otur','kalk','cikiyor','koridor'].includes(D.kisi.asama))return;
+    e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)D.kisi.atla();
+  },true);
+  addEventListener('keydown',e=>{
     if(e.key!=='Escape'||e.repeat||menu.acik||!D||yonetici.ad||kokEl.querySelector('.perde')||karartma.classList.contains('kapali')||$('defter').getAttribute('aria-hidden')!=='true') return;
     if(zorlukta){ e.preventDefault(); ses('dugme'); menuEkrani(); } else if(oyun.ekran()){ e.preventDefault(); oyunMenusu(); }
   });

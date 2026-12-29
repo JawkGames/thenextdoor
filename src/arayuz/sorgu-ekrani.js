@@ -15,7 +15,7 @@ export function sorguEkraniKur({katman,dunya,kokEl,ses,ortam}){
     const altyazi=el('p',{sinif:'altyazi sorgu-altyazi',ozellik:{'aria-live':'polite'}});
     const soru=el('p',{sinif:'altyazi soru-yazi'});
     const liste=el('div',{sinif:'sorgu-sorular'});
-    const atla=el('button',{sinif:'dugme sorgu-atla',yazi:T.sorgu.atla,tik:()=>D.kisi.atla()});
+    const atla=el('button',{sinif:'dugme sorgu-atla',yazi:T.sorgu.atla+' (Boşluk)',ozellik:{'aria-keyshortcuts':'Space'},tik:()=>D.kisi.atla()});
     katman.replaceChildren(el('div',{sinif:'sorgu-ekran'},atla,el('div',{sinif:'sorgu-alt'},soru,altyazi),liste));
     kokEl.classList.add('ekran-sorgu');
     let kuyruk=[], konusuyor=false, bitince=null, hazir=false, zamanlayici=null;

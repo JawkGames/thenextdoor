@@ -76,8 +76,13 @@ export function kisiSahnesi(o){
       const cikisRol=new Rol(h,kisi,{x:OX+SANDALYE_POZ.x,z:-.33,yon:0,klip:'dur',olcek:BOY[kisi]??1});cikisRol.git(cikisNoktalari(OX,KAPI),'yuru',{hiz:m.hiz*.94,yon:Math.PI});
       S={b,rol,cikisRol,h,m,varis,rt:0,asama:'kapida',t:0,adimNo:0,oturma:0,klip:m.durus,durus:m.durus,klipT:m.faz,gec:1,klipE:null,klipET:0,konus:0,gergin:0,cat:{ofkeli:.9,sert:.7,gururlu:.5,kurnaz:.35}[mizac]??.1,e:m.faz,hazir:cb};b.kok.visible=false;oda.kapiyi(0);return true;
     },
-    /** Girişi geç: doğrudan sandalyede */
-    atla(){if(!S||!['kapida','yuru','otur'].includes(S.asama))return;S.b.kok.visible=true;S.rt=S.varis+1;S.asama='oturuyor';S.t=0;oda.kapiyi(0);S.hazir?.();},
+    /** Boşluk: giriş atlanırsa doğrudan sandalye; çıkış atlanırsa kapı kapanır. */
+    atla(){
+      if(!S||donuk)return false;const s=S;
+      if(ayriliyor()){s.b.kok.visible=false;S=null;oda.kapiyi(0);const f=s.masaya;s.masaya=null;f?.();s.bitti?.();cikisBitti();return true;}
+      if(!['kapida','yuru','otur'].includes(s.asama))return false;
+      s.b.kok.visible=true;s.rt=s.varis+1;s.asama='oturuyor';s.t=0;oda.kapiyi(0);s.hazir?.();return true;
+    },
     kork(sure=5){if(S)S.gergin=sure;},
     cikis(bitti,masaya){if(!S||S.asama!=='oturuyor'){masaya?.();bitti?.();return false;}S.asama='kalk';S.t=0;S.bitti=bitti;S.masaya=masaya;ses('kart-al',{siddet:.6});return true;},
     /** Menü açıkken köylü olduğu yerde bekler */

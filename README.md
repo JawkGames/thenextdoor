@@ -12,6 +12,7 @@ göster ("Bu kimin?"). Eşyanın sahibi katilin sıradaki kapısıdır; onu koru
 - **Yetki taşları:** kelepçe (1. gün), jandarma şapkası (2), tebeşir (3), büyüteç (4), arama izni (5). Masada
   sürükleyerek ya da tıklayıp kartın üstüne tıklayarak konur.
 - **Defter:** bulunanlar ve olası sahipleri, günün ifadeleri, şüpheliler, temize çıkanlar, ölenler, telgraflar.
+- **Boşluk:** sorguya geliş veya gidiş animasyonunu atlar.
 - **Esc / Menü:** göz geri ve sola, masanın sol koluna döner; oyun bıraktığı yerde bekler (aşağıda "Menü").
 - **O:** her ekranda tam ekranı açar/kapatır. Tam ekranda Esc menüyü açar (Chrome ve Edge; öbürlerinde tam ekrandan çıkarır).
 - **Son:** hüküm kâğıdı, kayıpların sahneleri, yangının hikâyesi, pencere kalabalığı ve döküm.

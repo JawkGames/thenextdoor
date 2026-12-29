@@ -128,7 +128,8 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
       ...telgrafSatirlari(tg).map(s=>el('p',{yazi:s})),
       ...yeniTaslar().map(t=>el('p',{sinif:'yeni-tas',yazi:T.tas.yeni[t]})),
       el('p',{sinif:'telgraf-son',yazi:(kalanGun>0?doldur(T.telgraf.kalanGun.cok,{n:kalanGun}):T.telgraf.kalanGun.son)+' '+doldur(T.telgraf.sabir,{n:sabir})}));
-    const ileri=dugme(T.foto.masaya,()=>karart(masayaHazirla),'ana');
+    const s=sonSahne(d),yeniFoto=!!s&&s.gun===d.gun&&fotoBelge?.anahtar!==fotoAnahtari(s);
+    const ileri=dugme(yeniFoto?'Olay yerine bak':T.foto.masaya,()=>karart(yeniFoto?()=>fotografEkrani(true):masayaHazirla),'ana');
     katman.replaceChildren(el('div',{sinif:'kagit-ekran belir'},kagit,el('div',{sinif:'dugme-sira'},ileri)));
     ses('telgraf'); setTimeout(()=>ses('damga'),500);
     ileri.focus({preventScroll:true});
@@ -149,7 +150,7 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
     masaEkrani();
   }
   /* ---------- olay yeri fotoğrafı ---------- */
-  async function fotografEkrani(){
+  async function fotografEkrani(ilk=false){
     ekranTemizle();
     const s=sonSahne(d); if(!s) return masaEkrani();
     const bulSet=()=>new Set(bulunanlar(d).map(n=>n.id));
@@ -181,7 +182,7 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
       bulunanP.replaceChildren(...(l.length?[el('b',{yazi:T.foto.bulunanlar+' '}),l.join(' · ')]:[]));
       nav.replaceChildren(
         dugme(yakin?T.foto.uzaklas:T.foto.yakinlas,()=>{sahne.yakinlas(!yakin); panel();}),
-        dugme('Fotoğrafı masaya bırak',()=>karart(()=>masaEkrani()),'foto-kose'));
+        dugme(ilk?T.foto.masaya:'Fotoğrafı masaya bırak',()=>karart(()=>masaEkrani()),'foto-kose'));
     }
     function bul(id){
       const n=s.nesneler.find(x=>x.id===id); if(!n) return;
