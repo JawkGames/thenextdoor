@@ -167,10 +167,10 @@ button{font:inherit}
 .foto-ust{text-align:center;pointer-events:none}
 .foto-baslik{display:inline-block;margin:0;padding:6px 12px;background:rgba(6,6,5,.72);color:var(--yazi);font-size:15px;letter-spacing:.02em}
 .foto-alan{flex:1;min-height:120px}
-.foto-alt{pointer-events:auto;display:flex;flex-direction:column;gap:8px;align-items:center;background:linear-gradient(to top,rgba(4,4,3,.9) 60%,rgba(4,4,3,0));padding:18px 4px 0;margin:0 -12px;padding-left:12px;padding-right:12px}
-.foto-ileti{margin:0;min-height:2.8em;display:flex;align-items:flex-end;justify-content:center;text-align:center;color:var(--lamba);font-size:16px;max-width:760px}
+.foto-alt{pointer-events:none;display:flex;flex-direction:column;gap:5px;align-items:center;background:linear-gradient(to top,rgba(4,4,3,.83),rgba(4,4,3,0));padding:10px 4px 0;margin:0 -12px;padding-left:12px;padding-right:12px}
+.foto-ileti{margin:0;min-height:1.5em;display:flex;align-items:flex-end;justify-content:center;text-align:center;color:var(--lamba);font-size:16px;max-width:760px}
 .foto-bulunan{margin:0;text-align:center;font-size:14px;color:var(--soluk);max-width:760px;min-height:1.45em}
-.foto-alt>.foto-bulunan{min-height:2.9em}
+.foto-alt>.foto-bulunan{min-height:1.35em}.foto-alt>.foto-bulunan:empty{display:none}.foto-alt .dugme{pointer-events:auto}
 .foto-bulunan b{color:var(--yazi);font-weight:400}
 
 /* ---- çağırma ---- */
