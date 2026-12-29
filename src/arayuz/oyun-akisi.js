@@ -2,7 +2,7 @@ import {dosyayiKapat} from './koy-vakasi.js';
 // Oyunun akışı (sahneler üç boyutlu dünyada, src/masa3d): giriş kâğıtları → sabah telgrafı → olay yeri fotoğrafı → masa (çağırma, taşlar, hüküm) → sorgu odası
 // → gece → ... → son. Kural bilmez; her şeyi src/tek/motor.js'e sorar, köylü sözlerini src/diyalog/sozler.js kurar.
 import {tekBul,bulunanlar,tekBaslat,tekGercek,tekCagir,tekSor,tekHamle,tekTebesir,tekGece,tekHukum,tekBitir,supheliler,sonSahne,
-  canlilar,hamleOlur,tasAcikMi,dinleniyorMu,sonGunMu,oluMu,kurtulduMu,olumSiniri,cagrilabilir,sorulduMu,TEK_AYAR,TASLAR} from '../tek/motor.js';
+  canlilar,hamleOlur,tasAcikMi,dinleniyorMu,sonGunMu,oluMu,kurtulduMu,olumSiniri,cagriHakkiGuncelle,cagrilabilir,sorulduMu,TEK_AYAR,TASLAR} from '../tek/motor.js';
 import {sorguEkraniKur} from './sorgu-ekrani.js';
 import {defterKur,ifadeCumlesi} from './defter.js';
 import {el} from './yardim.js';
@@ -94,7 +94,7 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
   const birak=()=>{ekranTemizle(); if(ui) ui.sorguda=false; d=null; fotoBelge=null; sirada++;};
 
   function baslat(tohum,zorluk){ ui=yeniUi(); degistir(tekBaslat({tohum,zorluk},koy)); karart(()=>girisEkrani(0)); }
-  function devam(kayit){ ui=yeniUi(); degistir(kayit); return karart(masayaHazirla); }
+  function devam(kayit){ ui=yeniUi(); degistir(cagriHakkiGuncelle(kayit)); return karart(masayaHazirla); }
 
   /* ---------- giriş: telgraf, mektup, defter notu ---------- */
   function girisEkrani(i){

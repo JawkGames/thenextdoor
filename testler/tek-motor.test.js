@@ -3,7 +3,7 @@ import {describe,it,expect} from 'vitest';
 import {koy} from '../src/icerik/index.js';
 import {tekBul,bulunanlar,tekBaslat,tekGercek,tekHedef,tekCagir,tekSor,tekHamle,tekTebesir,tekGece,tekHukum,tekBitir,tekOzet,
   supheliler,sonSahne,canlilar,hamleOlur,tasAcikMi,nesneBilgisi,tanir,yakinMi,bilgiPuani,geceSonucu,gozlemSuz,olumSiniri,gunlukCagri,
-  cagrilabilir,sorulduMu,TEK_AYAR,TASLAR,ZORLUKLAR} from '../src/tek/motor.js';
+  cagriHakkiGuncelle,cagrilabilir,sorulduMu,TEK_AYAR,TASLAR,ZORLUKLAR} from '../src/tek/motor.js';
 import {ESYA} from '../src/tek/esyalar.js';
 import {rng} from '../src/cekirdek/rastgele.js';
 
@@ -92,6 +92,7 @@ describe('fotoğraf, çağırma ve sorular',()=>{
     expect(()=>tekBul(d,'yok')).toThrow();
     expect(sor(d,d.cagrilan[0],n.id).ifade.tur).toBe('kimin');
   });
+  it('Acemi günde 7, Dedektif günde 5 farklı kişiyi çağırabilir; eski kayıt kullanılmış hakları korur',()=>{for(const [z,tam] of [['acemi',7],['dedektif',5]]){let d=bas(3,z);expect(d.cagriKalan).toBe(tam);const ids=canlilar(d,koy);d=tekCagir(tekCagir(d,ids[0],koy),ids[1],koy);expect(cagriHakkiGuncelle({...d,cagriKalan:0}).cagriKalan).toBe(tam-2);}});
   it('çağırmak günlük hakkı yer; aynı kişiyi aynı gün yeniden çağırmak yemez; hak bitince çağrılmaz',()=>{
     let d=bas(3);
     const l=canlilar(d,koy);

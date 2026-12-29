@@ -23,9 +23,9 @@ export default {
   zorluk:{
     baslik:'Nasıl bir katil?',
     acemi:{ad:'Acemi',ozet:'Aceleci bir katil, konuşkan bir köy.',
-      metin:'Katil telaşlı: gittiği eve bıraktığı eşya çoğu zaman tek bir kişiyi gösterir. Köylü birbirinin malını iyi tanır, sorulunca söyler. Günde dört kişinin ifadesini alırsın. Köy beş ölüye dayanır.'},
+      metin:'Katil telaşlı: gittiği eve bıraktığı eşya çoğu zaman tek bir kişiyi gösterir. Köylü birbirinin malını iyi tanır, sorulunca söyler. Günde yedi kişinin ifadesini alırsın. Köy beş ölüye dayanır.'},
     dedektif:{ad:'Dedektif',ozet:'Kurnaz bir katil, ağzı sıkı bir köy.',
-      metin:'Katil hesaplı: geride bıraktığı şey çoğu zaman üç beş kişide bulunan sıradan bir şeydir, yanına da başkalarının eşyasını serpiştirir. Köylü az bilir, az söyler. Günde üç kişinin ifadesini alırsın. Üçüncü ölümde köy dağılır.'},
+      metin:'Katil hesaplı: geride bıraktığı şey çoğu zaman üç beş kişide bulunan sıradan bir şeydir, yanına da başkalarının eşyasını serpiştirir. Köylü az bilir, az söyler. Günde beş kişinin ifadesini alırsın. Üçüncü ölümde köy dağılır.'},
   },
 
   // Açılış: üç kâğıt

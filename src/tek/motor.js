@@ -32,8 +32,8 @@ export const TEK_AYAR=Object.freeze({
     // belirginImza: imzanın tek kişide bulunan bir eşya olma olasılığı · bilgi: köylülerin birbirinin malını tanıma çarpanı
     // olumSiniri: köyde bu kadar kişi ölünce (ilk kurban dahil) köy dağılır, oyun kaybedilir
     // bilen / yonlendiren: (varsa) köylünün bir eşyanın sahibini bilme ve "onu şu bilir" diye yönlendirme olasılığı
-    acemi:{cagri:4,sasirtma:1,belirginImza:.85,bilgi:.85,olumSiniri:5,bilen:.40,yonlendiren:.25},
-    dedektif:{cagri:3,sasirtma:2,belirginImza:.25,bilgi:.7,olumSiniri:3},
+    acemi:{cagri:7,sasirtma:1,belirginImza:.85,bilgi:.85,olumSiniri:5,bilen:.40,yonlendiren:.25},
+    dedektif:{cagri:5,sasirtma:2,belirginImza:.25,bilgi:.7,olumSiniri:3},
   },
   katilSasirtma:.25,    // şaşırtmaca eşyalardan biri katilin olabilir (o da oradan geçmiştir)
   // Kullanılınca dinlenen taşlar: kaç gün sonra yeniden kullanılır (nöbetçi, arama ve parmak izi 1 gün)
@@ -159,6 +159,8 @@ export const dinleniyorMu=(d,tas)=>(d.dinlenme?.[tas]??0)>d.gun;
 export const tasAcikMi=(d,tas)=>d.gun>=TEK_AYAR.taslar[tas]&&d.gun<TEK_AYAR.gunSayisi&&!dinleniyorMu(d,tas);
 export const sonGunMu=d=>d.gun>=TEK_AYAR.gunSayisi;
 export const gunlukCagri=d=>zorlukAyari(d.zorluk).cagri;
+/** Sürüm değiştiğinde kayıttaki günlük hakkı yeni sınıra getir; kullanılmış hakları geri verme. */
+export const cagriHakkiGuncelle=d=>({...d,cagriKalan:Math.max(0,gunlukCagri(d)-new Set(d.cagrilan).size)});
 export const olumSiniri=d=>zorlukAyari(d.zorluk).olumSiniri;
 function hata(m){throw new Error(m);}
 const bittiMi=d=>{if(d.bitti) hata('Oyun bitti');};
