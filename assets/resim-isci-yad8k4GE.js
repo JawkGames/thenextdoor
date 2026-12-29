@@ -1,0 +1,1 @@
+(function(){self.onmessage=async({data:{no:e,url:t,sec:n,yarim:r}})=>{try{let i=await(await fetch(t)).blob(),a=await createImageBitmap(i,n);if(r&&a.width>=512){let e=a.width>>1,t=a.height>>1;a.close(),a=await createImageBitmap(i,{...n,resizeWidth:e,resizeHeight:t,resizeQuality:`medium`})}self.postMessage({no:e,b:a},[a])}catch(t){self.postMessage({no:e,hata:String(t)})}}})();
