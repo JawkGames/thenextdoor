@@ -23,28 +23,60 @@ export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
   let D=null,iz=null,kapali=new Set(),yer={},etkin=false,ustunde=null,tut=null,cizim=null,cizgiHedef=0;
 
   // --- Kart: hafif kıvrık kâğıt; ön yüzü tuvale çizilir ---
-  const yukle=ad=>{if(!resim.has(ad))resim.set(ad,new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=gorselYolu(ad);}));return resim.get(ad);};
+  // Do not cache a failed download forever or leave a transparent card while
+  // portraits decode. An independent fallback is painted synchronously below.
+  const yukle=ad=>{
+    if(resim.has(ad))return resim.get(ad);
+    const url=gorselYolu(ad);if(!url)return Promise.resolve(null);
+    const dene=(adres)=>new Promise(ok=>{
+      const i=new Image();i.decoding='async';let bitti=false;
+      const bitir=v=>{if(bitti)return;bitti=true;clearTimeout(zaman);i.onload=i.onerror=null;ok(v);};
+      const zaman=setTimeout(()=>bitir(null),5000);
+      i.onload=()=>{const tamam=()=>bitir(i.naturalWidth>0?i:null);if(i.decode)i.decode().then(tamam,tamam);else tamam();};
+      i.onerror=()=>bitir(null);i.src=adres;
+    });
+    const p=(async()=>{const i=await dene(url);if(i)return i;
+      await new Promise(r=>setTimeout(r,400));return dene(url+(url.includes('?')?'&':'?')+'kart-tekrar=1');})();
+    resim.set(ad,p);p.then(i=>{if(!i&&resim.get(ad)===p)resim.delete(ad);});return p;
+  };
   const kartGeo=new T.PlaneGeometry(1,KH/KW,8,10);
   {const p=kartGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,.034*(x*x*2.2+y*y*.8)-.012*Math.sin(x*3+y*2));}kartGeo.computeVertexNormals();kartGeo.rotateX(-pi/2);}
   const arkaMat=registerMat(m.kagit.clone());arkaMat.side=T.BackSide;
   const govdeKart=()=>{
-    const c=document.createElement('canvas');c.width=KW*O;c.height=KH*O;const t=registerTex(new T.CanvasTexture(c),true);t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.anisotropy=16;
-    const mat=registerMat(new T.MeshBasicMaterial({map:t,alphaTest:.35,toneMapped:false})),g=new T.Group(),on=new T.Mesh(kartGeo,mat),ark=new T.Mesh(kartGeo,arkaMat);
+    const c=document.createElement('canvas');c.width=KW*O;c.height=KH*O;const t=registerTex(new T.CanvasTexture(c),true);t.wrapS=t.wrapT=T.ClampToEdgeWrapping;
+    // Use the same opaque photograph shader path as the crime-scene photo,
+    // avoiding alpha-test discard with some HDR/MSAA drivers. The canvas
+    // contains the worn physical card and its name, never a transparent sheet.
+    const mat=registerMat(new T.MeshBasicMaterial({map:t,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})),g=new T.Group(),on=new T.Mesh(kartGeo,mat),ark=new T.Mesh(kartGeo,arkaMat);
     on.castShadow=on.receiveShadow=true;g.add(on,ark);const rozet=new T.Group();g.add(rozet);grup.add(g);
-    return {g,on,c,t,mat,rozet,imza:'',p:new V(),hp:new V(),rx:0,rz:0,ry:0,boy:1,hBoy:1,kalk:0,parla:0,hParla:0,ilk:true};
+    return {g,on,c,t,mat,rozet,imza:'',hedefImza:'',rev:0,bekliyor:false,tamam:false,p:new V(),hp:new V(),rx:0,rz:0,ry:0,boy:1,hBoy:1,kalk:0,parla:0,hParla:0,ilk:true};
   };
-  async function kartCiz(K,k){
-    const imza=JSON.stringify([k.canli,k.ad,k.isaret,k.durum,k.soluk,k.sinif]);if(K.imza===imza)return;K.imza=imza;
-    const [yuz,cer]=await Promise.all([yukle('portre/'+k.id),yukle('masa/kisi-karti')]);if(K.imza!==imza)return;
-    const c=K.c.getContext('2d',{willReadFrequently:true});c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,K.c.width,K.c.height);c.scale(O,O);
+  function kartBoya(K,k,yuz,cer){
+    const c=K.c.getContext('2d',{willReadFrequently:true});c.setTransform(1,0,0,1,0,0);c.fillStyle='#d2bb91';c.fillRect(0,0,K.c.width,K.c.height);c.scale(O,O);
+    c.fillStyle='#ccb58d';c.fillRect(6,6,KW-12,KH-12);
     c.save();c.filter=!k.canli?'grayscale(1) contrast(1.12) brightness(.72)':k.sinif?.includes('temiz')?'saturate(.45) brightness(.92) hue-rotate(165deg)':k.geldi?'sepia(.55) brightness(.78)':'none';
-    if(yuz){const w=KW*.88,h=KH*.885,o=Math.max(w/yuz.width,h/yuz.height),sw=w/o,sh=h/o;c.drawImage(yuz,(yuz.width-sw)/2,(yuz.height-sh)*.2,sw,sh,KW*.06,KH*.05,w,h);}
-    c.restore();if(cer)c.drawImage(cer,0,0,KW,KH);
+    if(yuz?.naturalWidth&&yuz?.naturalHeight){const w=KW*.88,h=KH*.885,o=Math.max(w/yuz.naturalWidth,h/yuz.naturalHeight),sw=w/o,sh=h/o;c.drawImage(yuz,(yuz.naturalWidth-sw)/2,(yuz.naturalHeight-sh)*.2,sw,sh,KW*.06,KH*.05,w,h);}
+    else{c.fillStyle='#5f5241';c.fillRect(KW*.06,KH*.05,KW*.88,KH*.78);c.fillStyle='#bdad8e';c.font='italic 22px "Courier Prime",serif';c.textAlign='center';c.textBaseline='middle';c.fillText('FOTOĞRAF',KW/2,KH*.4);}
+    c.restore();if(cer?.naturalWidth)c.drawImage(cer,0,0,KW,KH);
     if(!k.canli){c.save();c.translate(KW/2,KH*.395);c.rotate(-.045);c.fillStyle='#0b0a09';c.fillRect(-KW*.32,-KH*.042,KW*.64,KH*.084);c.restore();}
     c.fillStyle='#e6d9b8';c.fillRect(KW*.045,KH*.835,KW*.91,KH*.115);c.fillStyle='#22170e';c.textAlign='center';c.textBaseline='middle';let b=31;do c.font=`700 ${b}px "Courier Prime","Courier New",monospace`;while(c.measureText(k.ad).width>KW*.87&&--b>15);c.fillText(k.ad,KW/2,KH*.895);
     if(k.durum){c.font='700 21px "Courier Prime",monospace';const w=c.measureText(k.durum).width+14;c.fillStyle='rgba(12,9,6,.80)';c.fillRect(KW*.075,KH*.065,w,29);c.fillStyle='#e2d2a6';c.textAlign='left';c.fillText(k.durum,KW*.075+7,KH*.065+16);}
     if(k.isaret){c.save();c.translate(KW*.70,KH*.72);c.rotate(-.20);c.font='700 31px "Courier Prime",monospace';const w=c.measureText(k.isaret.yazi).width+24,renk=k.isaret.sinif==='temiz'?'#1d4f63':'#9a1f16';c.globalAlpha=.94;c.fillStyle='rgba(232,220,190,.86)';c.fillRect(-w/2,-23,w,46);c.strokeStyle=c.fillStyle=renk;c.lineWidth=4;c.strokeRect(-w/2,-23,w,46);c.textAlign='center';c.fillText(k.isaret.yazi,0,2);c.restore();}
     K.t.needsUpdate=true;
+  }
+  async function kartCiz(K,k){
+    const imza=JSON.stringify([k.canli,k.ad,k.isaret,k.durum,k.soluk,k.sinif,k.geldi]);
+    if((K.bekliyor&&K.hedefImza===imza)||(!K.bekliyor&&K.imza===imza&&K.tamam))return;
+    K.hedefImza=imza;K.bekliyor=true;const rev=++K.rev;
+    // First frame has a correctly named physical card even with a slow CDN.
+    if(!K.imza){kartBoya(K,k,null,null);K.imza=imza;}
+    try{
+      const [yuz,cer]=await Promise.all([yukle('portre/'+k.id),yukle('masa/kisi-karti')]);
+      if(K.rev!==rev)return;
+      try{kartBoya(K,k,yuz,cer);K.tamam=Boolean(yuz&&cer);}
+      catch(e){console.warn('Kart resmi hazırlanamadı: '+k.id,e);kartBoya(K,k,null,null);K.tamam=false;}
+      K.imza=imza;
+    }finally{if(K.rev===rev)K.bekliyor=false;}
   }
   // --- Taş: üç boyutlu nesne, kilitliyken karanlıkta ---
   function tasAl(ad){
@@ -65,10 +97,10 @@ export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
   const cizgi=new T.Mesh(cGeo,registerMat(new T.MeshStandardMaterial({map:cizgiT,transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-3})));cizgi.position.set(cx,MY+.0014,cz0);cizgi.visible=false;cizgi.renderOrder=2;grup.add(cizgi);
   const cizgiCiz=f=>{cizgi.visible=f>.003;cizgi.scale.z=Math.max(.001,(cz1-cz0)*f);const u=cGeo.attributes.uv;u.setY(0,1);u.setY(1,1);u.setY(2,1-f);u.setY(3,1-f);u.needsUpdate=true;};
 
-  const kareye=(K,id)=>{const c=iz.kareler[yer[id]],[x,z]=masadan(c.x,c.y);K.hp.set(x,MY+.004,z);};
+  const kareye=(K,id)=>{const c=iz.kareler[yer[id]],[x,z]=masadan(c.x,c.y);K.hp.set(x,MY+.012,z);};
   const taraflar=()=>D.tarafBildir?.(Object.fromEntries(Object.entries(yer).map(([id,i])=>[id,kareTarafi(iz,i)])));
   function goster(o){
-    D=o;etkin=true;belgeler.goster(o.belgeler);const canli=o.kisiler.filter(k=>k.canli),olu=o.kisiler.filter(k=>!k.canli),n=Math.max(o.kisiler.length,1);
+    D=o;etkin=true;grup.visible=true;belgeler.goster(o.belgeler);const canli=o.kisiler.filter(k=>k.canli),olu=o.kisiler.filter(k=>!k.canli),n=Math.max(o.kisiler.length,1);
     ({iz,kapali}=o.cizgi?cizgiliIzgara(n):{iz:izgaraKur(n),kapali:new Set()});
     yer=yerlesimKur(canli.map(k=>k.id),iz.kareler.length,o.anahtar?yerlesimOku(o.anahtar):{},kapali);
     for(const [id,K] of kartlar)K.g.visible=o.kisiler.some(k=>k.id===id);
@@ -170,6 +202,8 @@ export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
     /** Sınama: karta tıklanmış gibi */
     dene:id=>D.tikla(id),
     async hazir(){await Promise.all([...resim.values()]);},
+    /** QA: actual loaded card artwork, not clickable DOM overlays. */
+    kartDurumlari(){return [...kartlar].map(([id,K])=>({id,tamam:K.tamam,bekliyor:K.bekliyor,gorunur:K.g.visible}));},
     onYukle(ids){return Promise.all(['masa/kisi-karti',...ids.map(i=>'portre/'+i)].map(yukle));},
     grup
   };

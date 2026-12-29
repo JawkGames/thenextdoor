@@ -145,7 +145,7 @@ export function tekBaslat({tohum,zorluk='acemi'},koy){
   const z=TEK_AYAR.zorluk[zorluk]?zorluk:'acemi';
   let d={surum:TEK_SURUM,tohum,zorluk:z,gun:1,bitti:null,
     olenler:[],kurtulanlar:[],sahneler:[],cagrilan:[],cagriKalan:zorlukAyari(z).cagri,hamleler:bosHamle(),
-    telgraflar:[],ifadeler:[],elenen:{},hedef:null,bulunan:[]};
+    telgraflar:[],ifadeler:[],elenen:{},hedef:null,bulunan:[],ortuAcilan:[]};
   const ilk=tekGercek(d,koy).sira[0];
   d={...d,olenler:[{kisi:ilk,gece:0}],elenen:{[ilk]:'oldu'}};
   d={...d,sahneler:[sahneKur(d,koy,ilk,1,true)]};
@@ -173,6 +173,15 @@ export function tekBul(d,id){
   if(!(sonSahne(d)?.nesneler||[]).some(n=>n.id===id)) hata('Bu fotoğrafta yok: '+id);
   if((d.bulunan||[]).includes(id)) return d;
   return {...d,bulunan:[...(d.bulunan||[]),id]};
+}
+
+// Body narration is a per-scene fact in the normal save, not an audio
+// flag which is lost whenever the photograph or web page is reopened.
+const ortuKimligi=s=>s?.olum?`${s.gun}:${s.kisi}:${s.mekan}`:null;
+export const ortuAcildiMi=(d,s=sonSahne(d))=>Boolean(ortuKimligi(s)&&(d.ortuAcilan||[]).includes(ortuKimligi(s)));
+export function tekOrtuAc(d){
+  bittiMi(d);const k=ortuKimligi(sonSahne(d));if(!k||ortuAcildiMi(d))return d;
+  return {...d,ortuAcilan:[...(d.ortuAcilan||[]),k]};
 }
 
 /* ---------------- gündüz: çağırma ve sorular ---------------- */

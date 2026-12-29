@@ -11,6 +11,7 @@ import {OX} from './olcu.js';
 import {yuzKur} from './yuz.js';
 import {ortuKur} from './ortu.js';
 import {delilleriYerlestir,delilGoz,delilBak} from './delil-yerlesimi.js';
+import {delilHalkasi,delilHalkalariGuncelle} from './delil-isareti.js';
 
 // Olay yeri: fotoğrafın içi üç boyutludur. Sürükleyince etrafa bakılır, tekerlek yakınlaştırır; yerdeki eşyaya ya da örtüye dokunulur.
 // Aynı mekân kayıp filminde gece hâliyle yeniden kullanılır: mum, geride kalan eşya, bekleyenler.
@@ -22,6 +23,7 @@ export function olayYeriKur(D){
   let S=null,P=null,sayac=0,durum='beklemede';const ciftler=new Map(),raycaster=new T.Raycaster(),fare=new T.Vector2();
   const cift=a=>{if(!ciftler.has(a)){const c=registerMat(a.clone());c.side=T.DoubleSide;ciftler.set(a,c);}return ciftler.get(a);};
   const gokMat=registerMat(new T.MeshBasicMaterial({color:0xffffff,fog:false}));
+  const halkaMat=registerMat(new T.MeshBasicMaterial({color:0xe0c4a0,transparent:true,opacity:.48,side:T.DoubleSide,depthWrite:false,depthTest:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,toneMapped:false}));
 
   /** Mekânı kurar; ışık ve kamera çağıranındır. gece: kayıp filmi */
   async function mekanKur(id,gece){
@@ -58,10 +60,10 @@ export function olayYeriKur(D){
   // --- Olay yeri ---
   async function ac(o){
     const no=++sayac;temizleSahne(true);D.butce(20);durum='mekan';let yarim=null;try{
-    if(P&&kimlik(P.o)===kimlik(o)){const s=P;P=null;s.o=o;s.ac=s.acHedef=0;s.ortu?.ac(0);s.odak=null;s.t=0;s.fov=s.hFov=56;D.butce();return etkinlestir(s);}
+    if(P&&kimlik(P.o)===kimlik(o)){const s=P;P=null;s.o=o;s.ac=s.acHedef=o.ortusuAcildi?1:0;s.ortu?.ac(s.ac);s.odak=null;s.t=0;s.fov=s.hFov=56;D.butce();return etkinlestir(s);}
     if(P){yokEt(P);P=null;}
     const M=await mekanKur(o.mekan,false),{kok,Y}=M;yarim=M;if(no!==sayac){yokEt(M);return null;}
-    const r=zar(karma(o.tohum+'|'+o.gun)%99991+3),[bx,bz,ba]=Y.beden,s={...M,o,hedefler:[],t:0,ac:0,acHedef:0,nesne:new Map(),yaw:0,pitch:-.36,fov:56,hFov:56,odak:null};
+    const r=zar(karma(o.tohum+'|'+o.gun)%99991+3),[bx,bz,ba]=Y.beden,s={...M,o,hedefler:[],t:0,ac:o.ortusuAcildi?1:0,acHedef:o.ortusuAcildi?1:0,nesne:new Map(),halkalar:new Map(),yaw:0,pitch:-.36,fov:56,hFov:56,odak:null};
     kok.updateMatrixWorld(true);const engeller=[];kok.traverse(a=>{if(a.isMesh)engeller.push(a);});
     let bedenKutu=null;
     if(o.olum){
@@ -69,12 +71,22 @@ export function olayYeriKur(D){
       const yat=new T.Group();yat.position.set(bx-boy*.5*Math.cos(ba),0,bz+boy*.5*Math.sin(ba));yat.rotation.y=pi/2+ba;kok.add(yat);
       const ic=new T.Group();ic.rotation.x=-pi/2;ic.position.set(0,.105,boy);yat.add(ic);ic.add(b.kok);b.pozla(b.p);b.guncelle();
       b.yuz.uygula(0,0,{kapali:1,agiz:.10});b.guncelle();s.beden=b;const mat=registerMat(m.cuval.clone());mat.color.set(0x9a8a70);mat.side=T.DoubleSide;const ortu=ortuKur(yat,b,mat);yat.add(ortu.ag);ortu.ag.userData.kurban=true;s.ortu=ortu;s.hedefler.push(ortu.ag);kok.updateMatrixWorld(true);bedenKutu=new T.Box3().setFromObject(ortu.ag);
+      // Stable invisible hit target also covers the body after the cloth folds;
+      // repeat clicks are harmless and cannot rediscover clues.
+      const hit=new T.Mesh(new T.BoxGeometry(...bedenKutu.getSize(new V()).toArray()),new T.MeshBasicMaterial({visible:false}));
+      hit.position.copy(bedenKutu.getCenter(new V()).sub(kok.position));hit.userData.kurban=true;kok.add(hit);s.hedefler.push(hit);s.kurbanHit=hit;ortu.ac(s.ac);
       if(o.yontem!=='bogma'){const l=nesneler.leke('kan',.85,.70,nesneler.damla('rgba(52,10,7,.90)',3,10),{puruz:.35});l.position.set(o.yontem==='darbe'?.10:.34,.002,o.yontem==='darbe'?.10:.55);yat.add(l);}
     }
     // Deliller örtünün dışında, kamera tarafında ve gerçek zemin üzerinde kalır.
     const esyalar=o.nesneler.map(n=>({n,g:nesneler.kur(n.anahtar)}));
     for(const {n,g,yer,merkez,boy} of delilleriYerlestir({Y,konum:kok.position,beden:bedenKutu,engeller,esyalar,r})){
       g.position.copy(yer);kok.add(g);
+      // Solid clues cast/receive real scene shadows, including small props.
+      // No light, outline or marker reveals an undiscovered location.
+      g.traverse(x=>{if(x.isMesh){x.receiveShadow=true;if(!x.material.transparent)x.castShadow=true;}});
+      g.updateMatrixWorld(true);const zemin=new T.Box3().setFromObject(g).min.y;
+      const halka=delilHalkasi({id:n.id,merkez,boy,taban:zemin,mat:halkaMat});
+      kok.add(halka);s.halkalar.set(n.id,halka);
       const is=new T.Mesh(new T.BoxGeometry(boy.x,boy.y,boy.z),new T.MeshBasicMaterial({visible:false}));is.position.copy(merkez);is.userData.iz=n.id;kok.add(is);s.hedefler.push(is);s.nesne.set(n.id,g);
     }
     durum='gpu';await hazirla(kok,{paralel:4,hizli:true,ilerle:v=>{if(no===sayac)durum='gpu:'+Math.round(v*100);}});if(no!==sayac){yokEt(s);return null;}
@@ -83,10 +95,14 @@ export function olayYeriKur(D){
   }
   function etkinlestir(s){
     durum='hazir';
-    const {Y}=s;S=s;gorun(s,false);s.goz=new V(...delilGoz(Y));const h=new V(...delilBak(Y));s.yaw0=Math.atan2(-(h.x-s.goz.x),-(h.z-s.goz.z));s.pitch0=Math.atan2(h.y-s.goz.y,Math.hypot(h.x-s.goz.x,h.z-s.goz.z));s.yaw=s.hYaw=s.yaw0;s.pitch=s.hPitch=s.pitch0;
+    const {Y}=s;S=s;delilHalkalariGuncelle(s.halkalar,s.o.isaretliDeliller);gorun(s,false);s.goz=new V(...delilGoz(Y));const h=new V(...delilBak(Y));s.yaw0=Math.atan2(-(h.x-s.goz.x),-(h.z-s.goz.z));s.pitch0=Math.atan2(h.y-s.goz.y,Math.hypot(h.x-s.goz.x,h.z-s.goz.z));s.yaw=s.hYaw=s.yaw0;s.pitch=s.hPitch=s.pitch0;
     canvas.style.filter='sepia(.28) saturate(.78) contrast(1.04)';canvas.style.cursor='crosshair';D.kamera(kameraOlay);D.dokunma(dokun);
-    return {ortununEkrani(){if(!s.ortu)return null;const g=s.ortu.ag,p=g.geometry.attributes.position,i=Math.floor(p.count/2),v=new V().fromBufferAttribute(p,i);g.localToWorld(v).project(camera);return {x:(v.x+1)/2,y:(1-v.y)/2};},ortuDurumu:()=>s.ac,yakinMi:()=>s.hFov<50,yakinlas(v){s.hFov=v?26:56;s.odak=null;if(!v){s.hYaw=s.yaw0;s.hPitch=s.pitch0;}},ortuAc(){if(s.acHedef||!s.ortu)return false;s.acHedef=1;const p=s.beden.basYeri(new V());odakla(s,p,30,3.2);return true;},
-      bulundu(id){const g=s.nesne.get(id);if(g)odakla(s,g.getWorldPosition(new V()),15,2.1);},ekranda(id){const g=s.hedefler.find(h=>h.userData.iz===id);if(!g)return null;const p=g.getWorldPosition(new V()).project(camera);return {x:(p.x+1)/2,y:(1-p.y)/2};},fotograf:()=>{const konum=new V(OX+s.goz.x,s.goz.y,OZ+s.goz.z),hedef=new V(OX+h.x,h.y,OZ+h.z);return D.fotografCek({konum,hedef,fov:56},960,720);}};
+    return {halkaDurumlari:()=>[...s.halkalar].map(([id,m])=>({id,gorunur:m.visible})),kurbanEkrani(){if(!s.kurbanHit)return null;const v=s.kurbanHit.getWorldPosition(new V()).project(camera);return {x:(v.x+1)/2,y:(1-v.y)/2};},ortununEkrani(){if(!s.ortu)return null;const g=s.ortu.ag,p=g.geometry.attributes.position,i=Math.floor(p.count/2),v=new V().fromBufferAttribute(p,i);g.localToWorld(v).project(camera);return {x:(v.x+1)/2,y:(1-v.y)/2};},ortuDurumu:()=>s.ac,yakinMi:()=>s.hFov<50,yakinlas(v){s.hFov=v?26:56;s.odak=null;if(!v){s.hYaw=s.yaw0;s.hPitch=s.pitch0;}},ortuAc(){if(s.acHedef||!s.ortu)return false;s.acHedef=1;const p=s.beden.basYeri(new V());odakla(s,p,30,3.2);return true;},
+      bulundu(id){const g=s.nesne.get(id);if(g){const halka=s.halkalar.get(id);if(halka)halka.visible=true;odakla(s,g.getWorldPosition(new V()),15,2.1);}},ekranda(id){const g=s.hedefler.find(h=>h.userData.iz===id);if(!g)return null;const p=g.getWorldPosition(new V()).project(camera);return {x:(p.x+1)/2,y:(1-p.y)/2};},fotograf:()=>{const konum=new V(OX+s.goz.x,s.goz.y,OZ+s.goz.z),hedef=new V(OX+h.x,h.y,OZ+h.z),isaret=[...s.halkalar.values()].filter(m=>m.visible);
+      // The physical photographic print always remains the original image,
+      // without the interactive confirmation rings or the later cloth reveal.
+      try{for(const m of isaret)m.visible=false;s.ortu?.ac(0);return D.fotografCek({konum,hedef,fov:56},960,720);}
+      finally{for(const m of isaret)m.visible=true;s.ortu?.ac(yum(0,1,s.ac));}}};
   }
   function odakla(s,p,fov,sure){const g=v1.copy(s.goz).add(v2.set(OX,0,OZ));s.odak={yaw:Math.atan2(-(p.x-g.x),-(p.z-g.z)),pitch:Math.atan2(p.y-g.y,Math.hypot(p.x-g.x,p.z-g.z)),fov,t:sure};}
   const v1=new V(),v2=new V(),v3=new V();

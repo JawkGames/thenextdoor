@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Character card rendering fixture</title>
+<body style="margin:0;background:#111"><script type="module">
+import * as T from 'three';
+import {masaUstuKur} from '/src/masa3d/masa.js';
+import {OX,MY,MDER,MGEN,MZ} from '/src/masa3d/olcu.js';
+import {GOVDE} from '/src/koy3d/kadro.js';
+import {renderSistemiKur} from '/src/koy3d/render.js';
+import {presetUygula} from '/src/koy3d/ayarlar.js';
+const scene=new T.Scene(),root=new T.Group();root.position.x=OX;scene.add(root);scene.background=new T.Color(0x20201a);
+const cam=new T.PerspectiveCamera(45,innerWidth/innerHeight,.04,90);cam.position.set(OX,MY+2.4,MZ+.20);cam.lookAt(OX,MY,MZ);
+const wood=new T.MeshStandardMaterial({color:0x554133,roughness:.95}),board=new T.Mesh(new T.BoxGeometry(MGEN,.07,MDER),wood);board.position.set(0,MY-.035,MZ);root.add(board);board.receiveShadow=true;
+const moon=new T.DirectionalLight(0xc9dfef,2);moon.position.set(OX-2,5,1);moon.target.position.set(OX,MY,MZ);moon.castShadow=true;scene.add(moon,moon.target,new T.HemisphereLight(0xf8e4c4,0x493223,2.0));
+const spot=new T.SpotLight(0xffcf99,8,7);spot.position.set(OX,3,MZ);spot.target.position.set(OX,MY,MZ);scene.add(spot,spot.target);
+const mats=new Proxy({}, {get:()=>wood});const lib={registerMat:m=>m,registerTex:(t,color)=>{t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;return t;},mats,anisotropyUygula(){},*anisotropyParca(){}};
+const p=renderSistemiKur({scene,camera:cam,lamp:{scene:new T.Scene(),camera:new T.PerspectiveCamera(),light:spot,golgeAcik:true},moon,dokuLib:lib,baslangicAyar:presetUygula('dusuk')});p.boyutlandir(innerWidth,innerHeight);document.body.append(p.canvas);
+const masa=masaUstuKur({kok:root,lib,nesneler:{kur:()=>new T.Mesh(new T.BoxGeometry(.1,.1,.1),wood)},ses:()=>{}});
+const config={kisiler:Object.keys(GOVDE).map(id=>({id,ad:id,canli:true,tiklanir:true})),taslar:[]};
+const D={canvas:p.canvas,camera:cam,masa,ciz:()=>p.renderFrame(0),durdur(){},istatistik:()=>p.getStats(),goster(){masa.goster(config);masa.update(0,.05);p.renderFrame(0);}};
+window.oyun={dunya:D};window.fixture=D;D.goster();
+</script></body>

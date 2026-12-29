@@ -98,14 +98,18 @@ export function kabukKur(){
   function dunyaKapat(){ D?.kapat(); D=null; }
   function onaySor(metin,evetYazi=T.evet,hayirYazi=T.hayir){
     return new Promise(res=>{
-      const kapa=v=>{kutu.remove(); res(v);};
-      const kutu=el('div',{sinif:'perde onay belir',ozellik:{role:'dialog','aria-modal':'true'}},
-        el('div',{sinif:'kagit'},el('p',{sinif:'onay-metin',yazi:metin}),
-          el('div',{sinif:'dugme-sira'},dugme(evetYazi,()=>kapa(true),'ana'),hayirYazi&&dugme(hayirYazi,()=>kapa(false)))));
-      kutu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation(); kapa(false);}});
-      kutu.addEventListener('click',e=>{if(e.target===kutu) kapa(false);});
-      kokEl.append(kutu);
-      kutu.querySelector('button')?.focus({preventScroll:true});
+      const onceki=document.activeElement;
+      const kapa=v=>{kutu.remove();if(onceki?.isConnected)onceki.focus({preventScroll:true});res(v);};
+      const kutu=el('div',{sinif:'perde onay sinema-onay belir',ozellik:{role:'dialog','aria-modal':'true','aria-label':metin}},
+        el('div',{sinif:'sinema-secim-kutu'},el('p',{sinif:'onay-metin sinema-secim-metin',yazi:metin}),
+          el('div',{sinif:'dugme-sira sinema-secim'},dugme(evetYazi,()=>kapa(true),'ana sinema-secim-satir'),hayirYazi&&dugme(hayirYazi,()=>kapa(false),'sinema-secim-satir'))));
+      kutu.addEventListener('keydown',e=>{
+        if(e.key==='Escape'){e.preventDefault();e.stopPropagation();kapa(false);return;}
+        if(e.key==='Tab'){const a=[...kutu.querySelectorAll('button:not(:disabled)')],i=a.indexOf(document.activeElement);if(!a.length)return;
+          if((e.shiftKey&&i<=0)||(!e.shiftKey&&i===a.length-1)){e.preventDefault();a[e.shiftKey?a.length-1:0].focus();}}
+      });
+      kutu.addEventListener('click',e=>{if(e.target===kutu)kapa(false);});
+      kokEl.append(kutu);kutu.querySelector('button')?.focus({preventScroll:true});
     });
   }
 
@@ -246,13 +250,13 @@ export function kabukKur(){
     const tohum=Number.isFinite(istenen)&&istenen>0?Math.floor(istenen):Math.floor(Math.random()*1e6)+1;
     const kart=z=>{
       const Z=T.zorluk[z];
-      return el('button',{sinif:'zorluk-kart',tik:()=>{ses('damga'); zorlukta=false; kayitSil(); koySil(); oyun.baslat(tohum,z);}},
+      return el('button',{sinif:'zorluk-kart sinema-secim-satir',tik:()=>{ses('damga'); zorlukta=false; kayitSil(); koySil(); oyun.baslat(tohum,z);}},
         el('b',{yazi:Z.ad}),el('em',{yazi:Z.ozet}),el('span',{yazi:Z.metin}));
     };
     katman.replaceChildren(el('div',{sinif:'zorluk belir gec'},
       el('h2',{yazi:T.zorluk.baslik}),
-      el('div',{sinif:'zorluk-kartlar'},...ZORLUKLAR.map(kart)),
-      dugme(T.geri,()=>menuEkrani(),'kucuk-dugme')));
+      el('div',{sinif:'zorluk-kartlar sinema-secim'},...ZORLUKLAR.map(kart)),
+      dugme(T.geri,()=>menuEkrani(),'kucuk-dugme sinema-secim-satir')));
     katman.querySelector('.zorluk-kart')?.focus({preventScroll:true});
   }
 

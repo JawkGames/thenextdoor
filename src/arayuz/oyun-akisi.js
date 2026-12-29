@@ -1,7 +1,7 @@
 import {dosyayiKapat} from './koy-vakasi.js';
 // Oyunun akışı (sahneler üç boyutlu dünyada, src/masa3d): giriş kâğıtları → sabah telgrafı → olay yeri fotoğrafı → masa (çağırma, taşlar, hüküm) → sorgu odası
 // → gece → ... → son. Kural bilmez; her şeyi src/tek/motor.js'e sorar, köylü sözlerini src/diyalog/sozler.js kurar.
-import {tekBul,bulunanlar,tekBaslat,tekGercek,tekCagir,tekSor,tekHamle,tekTebesir,tekGece,tekHukum,tekBitir,supheliler,sonSahne,
+import {tekBul,bulunanlar,tekOrtuAc,ortuAcildiMi,tekBaslat,tekGercek,tekCagir,tekSor,tekHamle,tekTebesir,tekGece,tekHukum,tekBitir,supheliler,sonSahne,
   canlilar,hamleOlur,tasAcikMi,dinleniyorMu,sonGunMu,oluMu,kurtulduMu,olumSiniri,cagriHakkiGuncelle,cagrilabilir,sorulduMu,TEK_AYAR,TASLAR} from '../tek/motor.js';
 import {sorguEkraniKur} from './sorgu-ekrani.js';
 import {defterKur,ifadeCumlesi} from './defter.js';
@@ -106,7 +106,7 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
       ...g.satirlar.map(s=>el('p',{yazi:doldur(s,{sinir:olumSiniri(d)})})),
       g.imza?el('p',{sinif:'imza',yazi:g.imza}):null);
     const ileri=dugme(T.devamEt,()=>{ses('sayfa'); karart(()=>girisEkrani(i+1));},'ana');
-    katman.replaceChildren(el('div',{sinif:'kagit-ekran belir'},kagit,el('div',{sinif:'dugme-sira'},ileri,
+    katman.replaceChildren(el('div',{sinif:'kagit-ekran belir'},kagit,el('div',{sinif:'dugme-sira sinema-secim-sira'},ileri,
       i<T.giris.length-1?dugme(T.gec,()=>karart(()=>telgrafEkrani())):null)));
     ses(g.tur==='telgraf'?'telgraf':'sayfa');
     ileri.focus({preventScroll:true});
@@ -130,7 +130,7 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
       el('p',{sinif:'telgraf-son',yazi:(kalanGun>0?doldur(T.telgraf.kalanGun.cok,{n:kalanGun}):T.telgraf.kalanGun.son)+' '+doldur(T.telgraf.sabir,{n:sabir})}));
     const s=sonSahne(d),yeniFoto=!!s&&s.gun===d.gun&&fotoBelge?.anahtar!==fotoAnahtari(s);
     const ileri=dugme(yeniFoto?'Olay yerine bak':T.foto.masaya,()=>karart(yeniFoto?()=>fotografEkrani(true):masayaHazirla),'ana');
-    katman.replaceChildren(el('div',{sinif:'kagit-ekran belir'},kagit,el('div',{sinif:'dugme-sira'},ileri)));
+    katman.replaceChildren(el('div',{sinif:'kagit-ekran belir'},kagit,el('div',{sinif:'dugme-sira sinema-secim-sira'},ileri)));
     ses('telgraf'); setTimeout(()=>ses('damga'),500);
     ileri.focus({preventScroll:true});
     okut([parcala(`Telgraf. ${tg.gun}. gün sabahı.`),...telgrafOkunusu(tg),...yeniTaslar().map(t=>parcala(T.tas.yeni[t])),
@@ -154,10 +154,13 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
     ekranTemizle();
     const s=sonSahne(d); if(!s) return masaEkrani();
     const bulSet=()=>new Set(bulunanlar(d).map(n=>n.id));
-    const sahne=await dunya().olayYeri.ac({...s,tohum:d.tohum,
+    const sahne=await dunya().olayYeri.ac({...s,tohum:d.tohum,isaretliDeliller:[...bulSet()],ortusuAcildi:ortuAcildiMi(d,s),
       dokunuldu:id=>{
         if(id==='kurban'){
-          if(sahne.ortuAc()){ ses('ortu'); ses('olum-'+s.yontem,{gecikme:.35}); }
+          // First successful reveal is saved before speaking. The same body
+          // never restarts narration, even after reopening the investigation.
+          if(!sahne.ortuAc()||ortuAcildiMi(d,s))return;
+          degistir(tekOrtuAc(d));ses('ortu');ses('olum-'+s.yontem,{gecikme:.35});
           const om=T.foto.olum[s.yontem]??T.foto.olum.bilinmez;
           ileti.textContent=doldur(om,{kim:ad(s.kisi)}); okut([parcala(om,{kim:{ad:s.kisi}})],{gecikme:1100});
         }else if(id) bul(id); else ileti.textContent=T.foto.bos;
@@ -170,7 +173,7 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
     const ileti=el('p',{sinif:'foto-ileti',ozellik:{'aria-live':'polite'},yazi:T.foto.ipucu});
     const bulunanP=el('p',{sinif:'foto-bulunan'});
     const damga=el('p',{sinif:'foto-damga',ozellik:{'aria-live':'polite'}});
-    const nav=el('div',{sinif:'dugme-sira'});
+    const nav=el('div',{sinif:'dugme-sira sinema-secim-sira'});
     katman.replaceChildren(el('div',{sinif:'foto-kenar',ozellik:{'aria-hidden':'true'}}),
       el('div',{sinif:'foto-ust'},el('p',{sinif:'foto-baslik',yazi:doldur(s.olum?T.foto.baslik.olum:T.foto.baslik.bos,{kim:ad(s.kisi)})}),damga),el('div',{sinif:'foto-alan'}),
       el('div',{sinif:'foto-alt'},ileti,bulunanP,nav));
@@ -187,9 +190,8 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
     function bul(id){
       const n=s.nesneler.find(x=>x.id===id); if(!n) return;
       const adi=nesneAdi(n.anahtar);
-      sahne.bulundu(id);
-      if(bulSet().has(id)){ ileti.textContent=doldur(T.foto.zaten,{nesne:adi}); return; }
-      ses('bulundu'); degistir(tekBul(d,id));
+      if(bulSet().has(id)){sahne.bulundu(id);ileti.textContent=doldur(T.foto.zaten,{nesne:adi});return;}
+      degistir(tekBul(d,id));if(bulSet().has(id))sahne.bulundu(id);ses('bulundu');
       ileti.textContent=doldur(T.foto.buldun,{nesne:adi})+(bulunanlar(d).length===s.nesneler.length?' '+T.foto.hepsi:'');
       panel();
     }
@@ -423,7 +425,7 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
       dunya().odada('kagit',{isik:1-kr*.7});
       const dug=son?[dugme(T.son.yeniden,()=>{d=null; menuyeDon(true);},'ana'),dugme(T.son.menu,()=>{d=null; menuyeDon(false);})]
         :[dugme(T.son.devam,()=>ilerle(),'ana')];
-      katman.replaceChildren(el('div',{sinif:'kagit-ekran belir'},el('div',{sinif:'giris-kagit son-kagit '+sinif},...icerik),el('div',{sinif:'dugme-sira'},...dug)));
+      katman.replaceChildren(el('div',{sinif:'kagit-ekran belir'},el('div',{sinif:'giris-kagit son-kagit '+sinif},...icerik),el('div',{sinif:'dugme-sira sinema-secim-sira'},...dug)));
       katman.querySelector('.dugme')?.focus({preventScroll:true});
       if(okuma) okut(okuma,{gecikme:800});
     }
@@ -434,7 +436,7 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
       const altyazi=el('p',{sinif:'altyazi'});
       const ileri=dugme(T.son.atla,()=>ilerle());
       katman.replaceChildren(el('div',{sinif:'son-ust'},el('p',{sinif:'kucuk',yazi:T.defter.olenler+` · ${j+1}/${d.olenler.length}`}),el('p',{sinif:'ad',yazi:ad(id)})),
-        el('div',{sinif:'sorgu-bosluk'}),el('div',{sinif:'son-alt'},altyazi,el('div',{sinif:'dugme-sira'},ileri)));
+        el('div',{sinif:'sorgu-bosluk'}),el('div',{sinif:'son-alt'},altyazi,el('div',{sinif:'dugme-sira sinema-secim-sira'},ileri)));
       if(K[id]?.kayip) setTimeout(()=>{ if(altyazi.isConnected){ altyazi.textContent=K[id].kayip; okut([parcala(K[id].kayip)]); } },1500);
       return dunya().olayYeri.kayip({kisi:id,mekan:kisi.kayip?.mekan??kisi.ev,esya:kisi.esyalar[0],
         bekleyenler:(kisi.kayip?.bekleyenler||[]).filter(x=>!oluMu(d,x)),bitti:()=>{ileri.textContent=T.son.devam; ileri.classList.add('ana');}});

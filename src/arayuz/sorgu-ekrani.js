@@ -14,8 +14,13 @@ export function sorguEkraniKur({katman,dunya,kokEl,ses,ortam}){
     const D=dunya();
     const altyazi=el('p',{sinif:'altyazi sorgu-altyazi',ozellik:{'aria-live':'polite'}});
     const soru=el('p',{sinif:'altyazi soru-yazi'});
-    const liste=el('div',{sinif:'sorgu-sorular'});
-    const atla=el('button',{sinif:'dugme sorgu-atla',yazi:T.sorgu.atla+' (Boşluk)',ozellik:{'aria-keyshortcuts':'Space'},tik:()=>D.kisi.atla()});
+    const liste=el('div',{sinif:'sorgu-sorular sinema-secim',ozellik:{role:'group','aria-label':K[kisi]?.lakap??K[kisi]?.ad??kisi}});
+    const atla=el('button',{sinif:'dugme sinema-secim-satir sorgu-atla',yazi:T.sorgu.atla+' (Boşluk)',ozellik:{'aria-keyshortcuts':'Space'},tik:()=>D.kisi.atla()});
+    liste.addEventListener('keydown',e=>{
+      const d={ArrowDown:1,ArrowUp:-1}[e.key];if(!d)return;
+      const a=[...liste.querySelectorAll('button:not(:disabled)')];if(!a.length)return;
+      e.preventDefault();e.stopPropagation();const i=a.indexOf(document.activeElement);a[(i+d+a.length)%a.length].focus();
+    });
     katman.replaceChildren(el('div',{sinif:'sorgu-ekran'},atla,el('div',{sinif:'sorgu-alt'},soru,altyazi),liste));
     kokEl.classList.add('ekran-sorgu');
     let kuyruk=[], konusuyor=false, bitince=null, hazir=false, zamanlayici=null;
@@ -38,10 +43,12 @@ export function sorguEkraniKur({katman,dunya,kokEl,ses,ortam}){
 
     function listeCiz(){
       if(!hazir){liste.replaceChildren(); return;}
-      const l=sorular().map(q=>el('button',{sinif:'dugme soru'+(q.soruldu?' soruldu':''),yazi:q.yazi,devre:konusuyor,
+      const l=sorular().map(q=>el('button',{sinif:'dugme sinema-secim-satir soru'+(q.soruldu?' soruldu':''),yazi:q.yazi,devre:konusuyor,
         tik:()=>{ ses('dugme'); soru.textContent=q.yazi; altyazi.textContent=''; soyle(q.sor()); }}));
-      liste.replaceChildren(el('header',{sinif:'sorgu-tutanak-baslik'},el('small',{yazi:'SARIKUYU • SORGU TUTANAĞI'}),el('b',{yazi:K[kisi]?.lakap??K[kisi]?.ad??kisi})),...l,...ekDugmeler(konusuyor),
-        el('button',{sinif:'dugme ana git',yazi:T.sorgu.git,devre:konusuyor,tik:()=>{
+      const ek=ekDugmeler(konusuyor);
+      for(const b of ek)b.classList.add('sinema-secim-satir');
+      liste.replaceChildren(el('header',{sinif:'sorgu-kisi-etiketi',yazi:K[kisi]?.lakap??K[kisi]?.ad??kisi}),...l,...ek,
+        el('button',{sinif:'dugme ana sinema-secim-satir git',yazi:T.sorgu.git,devre:konusuyor,tik:()=>{
           ses('dugme'); soru.textContent=T.sorgu.git; altyazi.textContent=''; hazir=false; listeCiz();
           soyle([veda],()=>{ altyazi.textContent=''; soru.textContent=''; D.kisi.cikis(null,()=>{ if(!durum.kapandi) kapat(); }); });
         }}));

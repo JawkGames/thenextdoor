@@ -131,3 +131,9 @@ Köy açılırken bu dünya kapanır, dönünce yeniden kurulur. Kâğıtlar, d�
 
 * Görüntü ayarlarında kalite seçimi önizlenir; **Uygula** demeden kayıt ve görüntü değişmez. Dört seviye korunur. Gölgeler, sis/yağmur, ortam örtmesi, parlama, renk tonlama, doku filtreleri ve çözünürlük ayrı karelere yayılarak değişir; sahne gölgelendiricileri tek biçimde korunur, düşük ayarda dinamik gölge ve efektler kapalıdır; ilerleme görünür. Büyük ekranlarda HDR çoklu örnekleme ve piksel sayısı GPU bellek bütçesine göre sınırlanır.
 * Sorgu sırasında köylüler mizacına ve kendi iskelet ölçülerine göre ellerini dizine veya kucağına yerleştirir. Kollar sabit destekli, yüz ve nefes hareketlidir. Kapıda bekleme ile oturma süresi kısaltıldı; kamera girişte yüze döner, oturunca normal sorgu çerçevesini korur. Boşluk ve O kısayolları korunur.
+
+## V0.26: sinematik seçimler ve masadaki kartlar
+
+* Sorgu, zorluk, hüküm onayları ve seçim düğmeleri karanlık, yarı saydam altyazı şeritlerini kullanır. Fotoğraf, telgraf ve delillerin fiziksel kâğıtları korunur.
+* Köylü kartlarına ilk karede isimli opak kâğıt çizilir. Portre yüklenince gerçek görsel yerleşir, geçici yükleme hataları tekrar denenir. Kartlar masanın üstünde güvenli bir mesafede durur; fotoğrafla aynı opak WebGL çizim yolu, alfa testi/HDR kaynaklı görünmezlik riskini önler.
+* Delillerin doğal temas gölgeleri ve ayak izinin iç dokusu geliştirildi. Halka yalnızca bulunan delilin çevresinde görünür; yeniden açıldığında kayıt korunur, masadaki asıl fotoğrafta işaret yoktur. Örtü kaldırma anlatımı her kurban için yalnızca ilk açılışta çalar; yeniden açılışta kayıtlıdır.
