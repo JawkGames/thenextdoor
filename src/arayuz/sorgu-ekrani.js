@@ -43,7 +43,7 @@ export function sorguEkraniKur({katman,dunya,kokEl,ses,ortam}){
       liste.replaceChildren(el('header',{sinif:'sorgu-tutanak-baslik'},el('small',{yazi:'SARIKUYU • SORGU TUTANAĞI'}),el('b',{yazi:K[kisi]?.lakap??K[kisi]?.ad??kisi})),...l,...ekDugmeler(konusuyor),
         el('button',{sinif:'dugme ana git',yazi:T.sorgu.git,devre:konusuyor,tik:()=>{
           ses('dugme'); soru.textContent=T.sorgu.git; altyazi.textContent=''; hazir=false; listeCiz();
-          soyle([veda],()=>{ altyazi.textContent=''; soru.textContent=''; D.kisi.cikis(()=>{ if(!durum.kapandi) kapat(); }); });
+          soyle([veda],()=>{ altyazi.textContent=''; soru.textContent=''; D.kisi.cikis(null,()=>{ if(!durum.kapandi) kapat(); }); });
         }}));
       liste.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
     }
@@ -55,13 +55,13 @@ export function sorguEkraniKur({katman,dunya,kokEl,ses,ortam}){
     ortam?.('sorgu-odasi',{gecis:1.5});
     return {yenile:listeCiz};
   }
-  // Veda bitip köylü kapıdan tamamen çıkınca masaya dön. Kesintide beden hemen temizlenir.
+  // Ayağa kalkınca masaya dön; köylü arka planda kapıdan çıkar. Kesintide beden temizlenir.
   function kapa(yumusak=false){
     if(!acik) return;
     acik.kapandi=true; acik.temizle(); acik=null; sozSustur();
     konusmaOlay.yaz=null; konusmaOlay.bit=null;
     kokEl.classList.remove('ekran-sorgu');
-    const D=dunya(); if(!yumusak||D?.kisi.acik) D?.kisi.kapat();
+    const D=dunya(); if(!yumusak) D?.kisi.kapat();
   }
   return {sorguAc,kapa};
 }

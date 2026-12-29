@@ -75,7 +75,6 @@ export async function odaKur({scene,lib,uniforms,havuz,spot,nefes,ilerle}){
     const [hx,hz]=masadan(1395,58);k.torna(m.murekkepCam,hx,MY,hz,[[0,0],[.034,0],[.038,.014],[.034,.048],[.019,.055],[.019,.065],[0,.065]]);k.torna(m.pirinc,hx,MY+.063,hz,[[0,0],[.021,0],[.021,.012],[.010,.020],[0,.020]]);
     const [kx2,kz2]=masadan(1215,45);k.alt(kx2,MY+.009,kz2,.06).cyl(m.masaMese,0,0,0,.0052,.0068,.19,12,0,0,pi/2);k.alt(kx2,MY+.009,kz2,.06).cyl(m.pirinc,.108,0,0,.0012,.0050,.030,10,0,0,-pi/2);
   }
-  {const [dx,dz]=masadan(1510,812),e=k.alt(dx,MY,dz,-.16);e.box(m.kitapKahve,0,.012,0,.25,.022,.18,0,0,0,{pah:.004});e.box(m.kagit,.004,.028,0,.238,.012,.168,0,0,0,{pah:0});e.box(m.kitapBordo,0,.038,0,.25,.009,.18,0,0,0,{pah:.003});e.box(m.kemer,.085,.0435,0,.020,.0035,.184,0,0,0,{pah:0});}
   masaSusu({k,kok,lib,r});
   await nefes();
   // --- Sandalyeler ---
@@ -114,28 +113,29 @@ export async function odaKur({scene,lib,uniforms,havuz,spot,nefes,ilerle}){
   const alevE=alev(kok,registerMat,m.akis,uniforms.uTime,lx,MY+.112,lz,.030,.075,.030);
   await modeller.kur(nefes,ilerle);
   // Tebeşir çizgisi
-  let isik=1,titre=1,kapiAc=0,kapiHedef=0,sal=0,yanV=0,yanH=0;
+  let isik=1,titre=1,masaH=0,masaV=0,kapiAc=0,kapiHedef=0,sal=0,yanV=0,yanH=0;
   const S={
     kok,kapi,asili,yan,
     /** Göz soldaki masaya mı bakıyor: gölgeli ışık o lambaya geçer. hemen: geçişsiz */
     yanda(v,hemen=false){yanH=v?1:0;if(hemen)yanV=yanH;},get isikDuzeyi(){return isik;},
     /** 0: karanlık, 1: normal */
-    isikAyar(v){isik=v;},titreme:true,
+    isikAyar(v){isik=v;},masaIsigi(v){masaH=v?1:0;},titreme:true,
     kapiyi(v){kapiHedef=v;},get kapiAcik(){return kapiAc;},
     salla(v=1){sal=Math.max(sal,v);},
     lambaYeri:new V(OX,H-.18+AY,LZ),
     update(t,dt){
+      masaV+=(masaH-masaV)*Math.min(1,dt*5);
       titre=S.titreme?1+.018*Math.sin(t*9.1)+.013*Math.sin(t*23.7)-(Math.sin(t*.61)>.985?.35*Math.abs(Math.sin(t*41)):0):1;
       sal=Math.max(0,sal-dt*.10);const a=(.006+.05*sal)*Math.sin(t*1.75),b=(.004+.03*sal)*Math.sin(t*1.41+1);asili.rotation.set(b,0,a);
       // Gölgeli ışık
       yanV+=T.MathUtils.clamp(yanH-yanV,-dt/1.1,dt/1.1);const g=isik*titre,gy=(.45+.55*Math.max(isik,yanV))*titre,u=yum(yanV),us=Math.abs(1-2*u); // us: gölgeli ışık yer değiştirirken söner, ışığını noktasal eşine bırakır
       spot.color.setHex(0xffd4a7);spot.distance=7.5;spot.penumbra=.62;spot.decay=1.55;
-      if(u<.5){spot.intensity=9.4*g*us;spot.angle=1.16;spot.position.set(OX-Math.sin(a)*AY*-1,H-.18+AY*Math.cos(a)-.02,LZ+Math.sin(b)*AY*-1);spot.target.position.set(OX+.9*a,.2,-.10-.9*b);}
+      if(u<.5){spot.intensity=(9.4-3.0*masaV)*g*us;spot.angle=1.16;spot.position.set(OX-Math.sin(a)*AY*-1,H-.18+AY*Math.cos(a)-.02,LZ+Math.sin(b)*AY*-1);spot.target.position.set(OX+.9*a,.2,-.10-.9*b);}
       else{spot.intensity=6.0*gy*us;spot.angle=1.12;spot.position.copy(yan.lambaYeri);spot.target.position.copy(yan.lambaHedef);}
       spot.target.updateMatrixWorld();asiliI.intensity=2.6*g*(u<.5?1-us:1);yanI.intensity=1.5*gy*(u<.5?1:1-us);ay2.intensity=1.6;soba.intensity=1.15*(1+.16*Math.sin(t*6.1)+.10*Math.sin(t*14.7));kor.color.setRGB(3.2,.85,.16).multiplyScalar(.9+.14*Math.sin(t*4.3));
       dolgu.position.set(.2-.05*u,2.2-.45*u,1.7+.1*u);dolgu.intensity=(2.4+.9*u)*g*(1-u)+2.8*gy*u;yan.update(t,dt,u,gy);
       asili.userData.amp.material.color.setRGB(5.2*g+.05,3.7*g+.04,1.9*g+.03);asili.userData.ic.material.emissiveIntensity=.9*g;
-      gaz.intensity=.62*(.35+.65*isik)*(1+.10*Math.sin(t*7.3)+.06*Math.sin(t*17));alevE.material.uniforms.power.value=.35+.65*isik;arka.intensity=2.1*g;yuzI.intensity=1.45*g;ay.intensity=2.65*(1+.6*(1-isik));
+      gaz.intensity=(.62-.43*masaV)*(.35+.65*isik)*(1+.10*Math.sin(t*7.3)+.06*Math.sin(t*17));alevE.material.uniforms.power.value=.35+.65*isik;arka.intensity=2.1*g;yuzI.intensity=(1.45-.85*masaV)*g;ay.intensity=2.65*(1+.6*(1-isik));
       kapiAc+=(kapiHedef-kapiAc)*Math.min(1,dt*(kapiHedef?2.6:3.6));kapi.rotation.y=-1.62*kapiAc;koridor.intensity=2.2*kapiAc;
     }
   };

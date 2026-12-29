@@ -32,7 +32,7 @@ export const TEK_AYAR=Object.freeze({
     // belirginImza: imzanın tek kişide bulunan bir eşya olma olasılığı · bilgi: köylülerin birbirinin malını tanıma çarpanı
     // olumSiniri: köyde bu kadar kişi ölünce (ilk kurban dahil) köy dağılır, oyun kaybedilir
     // bilen / yonlendiren: (varsa) köylünün bir eşyanın sahibini bilme ve "onu şu bilir" diye yönlendirme olasılığı
-    acemi:{cagri:4,sasirtma:1,belirginImza:.85,bilgi:.85,olumSiniri:5,bilen:.15,yonlendiren:.25},
+    acemi:{cagri:4,sasirtma:1,belirginImza:.85,bilgi:.85,olumSiniri:5,bilen:.40,yonlendiren:.25},
     dedektif:{cagri:3,sasirtma:2,belirginImza:.25,bilgi:.7,olumSiniri:3},
   },
   katilSasirtma:.25,    // şaşırtmaca eşyalardan biri katilin olabilir (o da oradan geçmiştir)
@@ -213,7 +213,7 @@ export function tekSor(d,kisi,soru,koy){
     else if(n.sahipler.includes(kisi)){cevap='yaninda'; kimler=n.sahipler.filter(o=>o!==kisi);}
     else if(yonlendirilen(d,kisi,n.id)){kimler=n.sahipler; cevap='sahip';}      // "o bilir" denen kişi gerçekten bilir
     else if(zorlukAyari(d.zorluk).bilen!=null){
-      // Az bilen köy: sahibi nadiren bilinir; bazen kimin bileceği söylenir
+      // Acemi: daha çok doğrudan bilgi, bazen kimin bileceği söylenir
       const A=zorlukAyari(d.zorluk), r=zar(d.tohum,'tek','kimin',d.gun,kisi,n.id)();
       const bilir=r<A.bilen?null:r<A.bilen+A.yonlendiren?bilenBul(d,kisi,n,koy):undefined;
       if(bilir===null){kimler=n.sahipler; cevap='sahip';}

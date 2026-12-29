@@ -327,7 +327,7 @@ export function oyunAkisiKur({koyGecesi=null,davaKazanildi=()=>{},dunya,dunyaHaz
         return [el('button',{sinif:'dugme kelepce-dugme',yazi:bu?T.sorgu.kelepceGeri:T.sorgu.kelepce,devre:konusuyor,tik:()=>{
           ses(bu?'tas-al':'kelepce'); degistir(tekHamle(d,'kelepce',bu?null:id,koy)); masaGuncelle(); ekran.yenile();}})];
       },
-      kapat:()=>{sorgu.kapa(true); ui.sorguda=false; ust(); masaEkrani();}, // kapı kapanınca göz masaya döner
+      kapat:()=>{sorgu.kapa(true); ui.sorguda=false; ust(); masaEkrani();}, // Ayağa kalkınca göz masaya döner; çıkış arkada sürer
     });
   }
 

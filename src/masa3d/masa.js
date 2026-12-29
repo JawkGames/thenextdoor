@@ -11,7 +11,7 @@ const V=T.Vector3,pi=Math.PI,KW=303,KH=366,O=1.34,yum=(a,b,u)=>a+(b-a)*u;
 
 export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
   const {registerMat,registerTex,mats:m}=lib,grup=new T.Group();kok.add(grup);
-  const belgeler=masaBelgeleriKur({grup,lib,az});
+  const belgeler=masaBelgeleriKur({grup,lib,az,nesneler});
   const kartlar=new Map(),taslar=new Map(),resim=new Map();
   let D=null,iz=null,kapali=new Set(),yer={},etkin=false,ustunde=null,tut=null,cizim=null,cizgiHedef=0;
 
@@ -22,7 +22,7 @@ export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
   const arkaMat=registerMat(m.kagit.clone());arkaMat.side=T.BackSide;
   const govdeKart=()=>{
     const c=document.createElement('canvas');c.width=KW*O;c.height=KH*O;const t=registerTex(new T.CanvasTexture(c),true);t.wrapS=t.wrapT=T.ClampToEdgeWrapping;t.anisotropy=16;
-    const mat=registerMat(new T.MeshStandardMaterial({map:t,alphaTest:.35,roughness:.62,envMapIntensity:.35,emissive:0x000000,emissiveMap:t})),g=new T.Group(),on=new T.Mesh(kartGeo,mat),ark=new T.Mesh(kartGeo,arkaMat);
+    const mat=registerMat(new T.MeshBasicMaterial({map:t,alphaTest:.35,toneMapped:false})),g=new T.Group(),on=new T.Mesh(kartGeo,mat),ark=new T.Mesh(kartGeo,arkaMat);
     on.castShadow=on.receiveShadow=true;g.add(on,ark);const rozet=new T.Group();g.add(rozet);grup.add(g);
     return {g,on,c,t,mat,rozet,imza:'',p:new V(),hp:new V(),rx:0,rz:0,ry:0,boy:1,hBoy:1,kalk:0,parla:0,hParla:0,ilk:true};
   };
@@ -143,7 +143,7 @@ export function masaUstuKur({kok,lib,nesneler,ses,az=false}){
       hedef.copy(K.hp);if(K.ilk){K.p.copy(hedef);K.ilk=false;}K.p.x+=(hedef.x-K.p.x)*(el?Math.min(1,u*1.8):uy);K.p.z+=(hedef.z-K.p.z)*(el?Math.min(1,u*1.8):uy);K.p.y+=(hedef.y-K.p.y)*uy;
       const uzak=Math.hypot(hedef.x-K.p.x,hedef.z-K.p.z);K.g.position.set(K.p.x,K.p.y+K.kalk+(el?0:Math.min(.05,uzak*.35)),K.p.z);
       K.rx+=((us?(K.fy??0)*.30:0)-K.rx)*u;K.rz+=((us?-(K.fx??0)*.34:el?-(tut.sav??0):0)-K.rz)*u;K.g.rotation.set(K.rx,-K.ry*(el||us?.3:1),K.rz,'YXZ');K.g.scale.setScalar(K.gen*K.boy);
-      K.parla+=((K.hParla??0)-K.parla)*u;const sol=K.kararsin||K.kapali?.42:1;K.mat.color.setScalar(.66*sol*(1+.16*(us||el?1:0)));K.mat.emissive.setRGB(1,.72,.36).multiplyScalar(K.parla*.20*(1+.25*Math.sin(t*4)));
+      K.parla+=((K.hParla??0)-K.parla)*u;const sol=K.kararsin||K.kapali?.42:1;K.mat.color.setScalar(Math.min(.94,(.78+.055*K.parla+.05*(us||el?1:0))*sol));
     }
     if(tut)tut.sav=(tut.sav??0)*Math.exp(-dt*6);
     for(const S of taslar.values()){

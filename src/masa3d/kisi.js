@@ -13,6 +13,8 @@ const V=T.Vector3,yum=(a,b,t)=>{const u=T.MathUtils.clamp((t-a)/(b-a),0,1);retur
 
 export function kisiSahnesi(o){
   const {kadro,scene,ses,hazirla,oda,her,camera}=o,bedenler=new Map();let S=null,donuk=false,sira=0,kapali=false;
+  const cikisBekleyen=new Set();const cikisBitti=()=>{for(const f of cikisBekleyen)f();cikisBekleyen.clear();};
+  const ayriliyor=()=>S&&['kalk','cikiyor','koridor'].includes(S.asama);
   async function hazir(id){
     if(!bedenler.has(id))bedenler.set(id,(async()=>{
       const [ad,ton]=GOVDE[id];await kadro.yukle([ad]);const b=kadro.kur(ad,{olcek:BOY[id]??1,ton});b.u.uKenar.value.setRGB(.10,.12,.15);b.u.uTon.value=.94;b.kok.visible=false;scene.add(b.kok);b.yuz=yuzKur(b);b.dizi=pozKur(kadro.h);b.dizi2=pozKur(kadro.h);
@@ -32,13 +34,13 @@ export function kisiSahnesi(o){
       if(s.t>s.varis){s.asama='otur';s.t=0;}
     }else if(s.asama==='otur'){s.t+=dt;if(!s.ses&&s.t>s.m.oturSure*.48){s.ses=true;ses('kart-birak',{siddet:.6});}if(s.t>s.m.oturSure){s.asama='oturuyor';s.t=0;s.hazir?.();}}
     else if(s.asama==='kalk'){
-      s.t+=dt;if(s.t>=KALK_SURE){s.asama='cikiyor';s.t=0;s.rt=0;s.adimNo=0;}
+      s.t+=dt;if(s.t>=KALK_SURE){s.asama='cikiyor';s.t=0;s.rt=0;s.adimNo=0;const f=s.masaya;s.masaya=null;f?.();}
     }else if(s.asama==='cikiyor'){
       s.t+=dt;s.rt+=dt;while(s.adimNo<s.cikisRol.izler.length&&s.cikisRol.izler[s.adimNo].t<s.rt){s.adimNo++;ses('adim',{siddet:.62});}
       if(!s.cikisAcildi&&s.cikisRol.oku(s.rt).z<-1.85){s.cikisAcildi=true;oda.kapiyi(1);ses('kapi-ac',{siddet:.6});}
       if(s.rt>=s.cikisRol.an){s.asama='koridor';s.t=0;b.kok.visible=false;oda.kapiyi(0);ses('kapi-ac',{siddet:.45});}
     }else if(s.asama==='koridor'){
-      s.t+=dt;if(s.t>.65){S=null;s.bitti?.();}return;
+      s.t+=dt;if(s.t>.65){S=null;s.bitti?.();cikisBitti();}return;
     }
     s.oturma=s.asama==='kapida'||s.asama==='yuru'||s.asama==='cikiyor'||s.asama==='koridor'?0:s.asama==='otur'?yum(0,s.m.oturSure,s.t):s.asama==='kalk'?1-yum(0,KALK_SURE,s.t):1;
     if(s.oturma>0&&s.asama!=='kalk')s.rt+=dt;
@@ -66,8 +68,9 @@ export function kisiSahnesi(o){
   return {
     onHazirla:id=>hazir(id).catch(()=>{}),beden:hazir,
     async ac({kisi,mizac='sakin',hazir:cb}){
-      const no=++sira;if(S)S.b.kok.visible=false;S=null;const m=sorguMizaci(kisi,mizac);
-      const b=await hazir(kisi);if(kapali||no!==sira)return false;
+      const no=++sira,onceki=ayriliyor()?new Promise(coz=>cikisBekleyen.add(coz)):Promise.resolve();
+      const [b]=await Promise.all([hazir(kisi),onceki]);if(kapali||no!==sira)return false;
+      if(S)S.b.kok.visible=false;S=null;const m=sorguMizaci(kisi,mizac);
       const h=kadro.h,rol=new Rol(h,kisi,{x:OX+KAPI.x,z:KAPI.z-.72,yon:0,klip:'dur',olcek:BOY[kisi]??1});
       rol.git([[OX+KAPI.x-.04,-2.15],[OX+.74,-.98],[OX+.40,-.36],[OX+SANDALYE_POZ.x,-.33]],'yuru',{yon:0,hiz:m.hiz});const varis=rol.an;rol.dur(600,'dur',{gir:.4});
       const cikisRol=new Rol(h,kisi,{x:OX+SANDALYE_POZ.x,z:-.33,yon:0,klip:'dur',olcek:BOY[kisi]??1});cikisRol.git(cikisNoktalari(OX,KAPI),'yuru',{hiz:m.hiz*.94,yon:Math.PI});
@@ -76,10 +79,10 @@ export function kisiSahnesi(o){
     /** Girişi geç: doğrudan sandalyede */
     atla(){if(!S||!['kapida','yuru','otur'].includes(S.asama))return;S.b.kok.visible=true;S.rt=S.varis+1;S.asama='oturuyor';S.t=0;oda.kapiyi(0);S.hazir?.();},
     kork(sure=5){if(S)S.gergin=sure;},
-    cikis(bitti){if(!S||S.asama!=='oturuyor'){bitti?.();return false;}S.asama='kalk';S.t=0;S.bitti=bitti;ses('kart-al',{siddet:.6});return true;},
+    cikis(bitti,masaya){if(!S||S.asama!=='oturuyor'){masaya?.();bitti?.();return false;}S.asama='kalk';S.t=0;S.bitti=bitti;S.masaya=masaya;ses('kart-al',{siddet:.6});return true;},
     /** Menü açıkken köylü olduğu yerde bekler */
     dondur(v){donuk=v;},
-    kapat(){sira++;donuk=false;if(S)S.b.kok.visible=false;S=null;oda.kapiyi(0);},
+    kapat(){sira++;donuk=false;if(S)S.b.kok.visible=false;S=null;oda.kapiyi(0);cikisBitti();},
     temizle(){kapali=true;this.kapat();her.delete(guncelle);},
     get acik(){return Boolean(S);},get asama(){return S?.asama;}
   };

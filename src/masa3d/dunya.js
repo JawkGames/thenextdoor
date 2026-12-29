@@ -44,7 +44,7 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
   const moon=new T.DirectionalLight(0x9ac6f5,0);moon.position.set(OX-6,14,-20);moon.target.position.set(OX,0,0);moon.castShadow=true;Object.assign(moon.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:50});moon.shadow.normalBias=.03;scene.add(moon,moon.target);
   const hemi=new T.HemisphereLight(0x8a94a0,0x3a2c20,.62);scene.add(hemi);
   const lamp={scene:new T.Scene(),camera:new T.PerspectiveCamera(),light:spot,golgeAcik:true},havuz=isikHavuzu(scene,9);
-  const pipeline=renderSistemiKur({scene,camera,lamp,moon,dokuLib:lib,baslangicAyar:cfg}),{renderer,canvas}=pipeline;canvas.className='masa3d';kap.append(canvas);
+  const pipeline=renderSistemiKur({scene,camera,lamp,moon,dokuLib:lib,baslangicAyar:cfg}),{renderer,canvas}=pipeline;renderer.localClippingEnabled=true;canvas.className='masa3d';kap.append(canvas);
   scene.environment=ortamHaritasiUret(renderer,.55);scene.environmentIntensity=.42;
   const golgeli=()=>{spot.castShadow=cfg.kalite!=='dusuk'||cfg.fenerGolge;spot.shadow.autoUpdate=true;moon.shadow.autoUpdate=false;if(spot.shadow.mapSize.x<1024){spot.shadow.mapSize.set(1024,1024);spot.shadow.map?.dispose();spot.shadow.map=null;}};golgeli();
   const hazirlayici=hazirlayiciKur({renderer,scene,camera,hedef:pipeline.hedef,kademe,dokular:loader}),{hazirla}=hazirlayici;
@@ -55,7 +55,7 @@ export async function dunyaKur({kap,ses,vitrin,ilerle=()=>{}}){
   const yon0=new T.Quaternion(),yon1=new T.Quaternion(),yon=new T.Quaternion(),aim=new T.Matrix4(),up=new V(0,1,0),geciciGoz=new V();
   const sigdir=d=>{const u=Math.hypot(d.p[0]-d.h[0],d.p[1]-d.h[1],d.p[2]-d.h[2]);return Math.max(d.fov,2*Math.atan(d.en/u/camera.aspect)*180/Math.PI);};
   function git(ad,sure=1.25,o=null){
-    const d=o??DURAK[ad];durak=ad;ozelKamera=null;g0.copy(goz);b0.copy(bak);if(camera.position.distanceTo(goz)>8)yon0.setFromRotationMatrix(aim.lookAt(g0,b0,up));else yon0.copy(camera.quaternion);f0=fov;g1.set(OX+d.p[0],d.p[1],d.p[2]);b1.set(OX+d.h[0],d.h[1],d.h[2]);f1=sigdir(d);yon1.setFromRotationMatrix(aim.lookAt(g1,b1,up));oyna0=d.oyna??0;gecisSure=azHareket?0:sure;gecis=gecisSure?0:1;etkinDurak=d;ilgiH.set(0,0,0);ilgi.set(0,0,0);fare.x=fare.X=0;fare.y=fare.Y=0;oda?.yanda(ad in YAN_DURAK,!gecisSure);
+    const d=o??DURAK[ad];durak=ad;ozelKamera=null;g0.copy(goz);b0.copy(bak);if(camera.position.distanceTo(goz)>8)yon0.setFromRotationMatrix(aim.lookAt(g0,b0,up));else yon0.copy(camera.quaternion);f0=fov;g1.set(OX+d.p[0],d.p[1],d.p[2]);b1.set(OX+d.h[0],d.h[1],d.h[2]);f1=sigdir(d);yon1.setFromRotationMatrix(aim.lookAt(g1,b1,up));oyna0=d.oyna??0;gecisSure=azHareket?0:sure;gecis=gecisSure?0:1;etkinDurak=d;ilgiH.set(0,0,0);ilgi.set(0,0,0);fare.x=fare.X=0;fare.y=fare.Y=0;oda?.yanda(ad in YAN_DURAK,!gecisSure);oda?.masaIsigi(ad==='masa');
     if(gecis===1){goz.copy(g1);bak.copy(b1);fov=f1;}
   }
   let etkinDurak=null;

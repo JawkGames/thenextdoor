@@ -53,6 +53,13 @@ describe('kurulum',()=>{
   });
 });
 
+describe('acemi ipucu dengesi',()=>{
+  it('yabancı eşyalar için yaklaşık %40 doğrudan bilgi, %25 yönlendirme; dedektif ayarı aynı',()=>{
+    let n=0,bilen=0,yon=0;for(let t=1;t<=150;t++){const d=hepsiniBul(bas(t));for(const o of sonSahne(d).nesneler)for(const k of canlilar(d,koy)){if(o.sahipler.includes(k))continue;const a=sor(tekCagir(d,k,koy),k,o.id).ifade;n++;if(a.cevap==='sahip'){bilen++;expect(a.kimler).toEqual(o.sahipler);}else if(a.cevap==='yonlendir')yon++;}}
+    expect(bilen/n).toBeGreaterThan(.37);expect(bilen/n).toBeLessThan(.43);expect(yon/n).toBeGreaterThan(.20);expect(yon/n).toBeLessThan(.28);expect(TEK_AYAR.zorluk.dedektif.bilen).toBeUndefined();
+  });
+});
+
 describe('köylü kimin malını tanır',()=>{
   const ids=Object.keys(koy.kisiler);
   it('yakınlar (aynı ev, ilişki, iş yeri) birbirinin malını her zorlukta tanır',()=>{

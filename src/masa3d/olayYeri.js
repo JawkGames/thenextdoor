@@ -9,6 +9,7 @@ import {esyaIzi} from '../tek/esyalar.js';
 import {MEKAN3D} from './mekanlar.js';
 import {OX} from './olcu.js';
 import {yuzKur} from './yuz.js';
+import {ortuKur} from './ortu.js';
 
 // Olay yeri: fotoğrafın içi üç boyutludur. Sürükleyince etrafa bakılır, tekerlek yakınlaştırır; yerdeki eşyaya ya da örtüye dokunulur.
 // Aynı mekân kayıp filminde gece hâliyle yeniden kullanılır: mum, geride kalan eşya, bekleyenler.
@@ -39,19 +40,6 @@ export function olayYeriKur(D){
   }
   async function kisiKoy(kok,id,ton=.9){const [ad,renk]=GOVDE[id];await kadro.yukle([ad]);const b=kadro.kur(ad,{olcek:BOY[id]??1,ton:renk});b.u.uKenar.value.setScalar(.02);b.u.uTon.value=ton;kok.add(b.kok);b.p=pozKur(kadro.h);b.yuz=yuzKur(b);return b;}
 
-  // --- Örtü: yatan bedenin üstüne dökülen çul; dokununca yüzü açılır ---
-  function ortuKur(boy){
-    const L=boy+.34,W=1.42,nx=50,nz=78,g=new T.PlaneGeometry(W,L,nx,nz);g.rotateX(-pi/2);const p=g.attributes.position,n=p.count,A=new Float32Array(n*3),B=new Float32Array(n*3);
-    // s: baştan ayağa uzaklık (m). Yarı genişlik ve yükseklik
-    const kes=(s,l)=>{let i=0;while(i<l.length-2&&s>l[i+1][0])i++;const [a,x]=l[i],[b,y]=l[i+1],u=kis((s-a)/(b-a),0,1);return x+(y-x)*u*u*(3-2*u);},o=boy/1.75;
-    const G=s=>kes(s/o,[[-.1,.05],[0,.13],[.14,.16],[.25,.20],[.36,.33],[.60,.37],[.92,.36],[1.1,.24],[1.5,.19],[1.72,.18],[1.84,.06]]),Y=s=>kes(s/o,[[-.1,.02],[0,.20],[.11,.285],[.24,.24],[.38,.27],[.60,.285],[.92,.275],[1.15,.225],[1.5,.20],[1.66,.30],[1.75,.28],[1.84,.02]]);
-    const yuk=(x,s)=>{const w=G(s),h=Y(s),u=Math.max(0,Math.abs(x)-w*.72)/.12,k=.010*Math.sin(x*23+s*5)*Math.sin(s*11-x*6)+.007*Math.sin(x*47+s*19)+.005*Math.sin(s*61+x*31);return Math.max(.006,h*Math.exp(-u*u)+k*(1+.6*Math.min(1,u))+.008);};
-    for(let i=0;i<n;i++){const x=p.getX(i),z=p.getZ(i),s=z+L/2-.14;A.set([x+.025*Math.sin(s*7+x*3),yuk(x,s),s],i*3);
-      const f=s<.56?.60+(.56-s)*.16:s;B.set([x*(s<.56?.96:1),yuk(x,Math.max(f,.45))+(s<.56?.016+.03*(.56-s)*(1+.6*Math.sin(x*19+s*40)):0),f],i*3);}
-    p.array.set(A);g.computeVertexNormals();const mat=registerMat(m.cuval.clone());mat.color.set(0x9a8a70);mat.side=T.DoubleSide;const u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setXY(i,u.getX(i)*W*1.4,u.getY(i)*L*1.4);
-    const o2=new T.Mesh(g,mat);o2.castShadow=o2.receiveShadow=true;o2.frustumCulled=false;
-    return {ag:o2,ac(v){for(let i=0;i<n*3;i++)p.array[i]=A[i]+(B[i]-A[i])*v;p.needsUpdate=true;g.computeVertexNormals();}};
-  }
   const kimlik=o=>o?`${o.tohum}:${o.gun}:${o.mekan}`:null;
   function yokEt(s){if(!s)return;s.kok.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isSkinnedMesh)o.skeleton.dispose();else o.geometry?.dispose?.();});s.kok.removeFromParent();for(const i of s.isiklar??[])havuz.cikar(i.l);}
   function temizleSahne(sakla=false){
@@ -77,7 +65,7 @@ export function olayYeriKur(D){
       durum='kisi';const b=await kisiKoy(kok,o.kisi,.42),boy=1.75*(BOY[o.kisi]??1);ornekle(kadro.h,kadro.h.klip.get('dur'),0,b.p);b.p.yon=0;
       const yat=new T.Group();yat.position.set(bx-boy*.5*Math.cos(ba),0,bz+boy*.5*Math.sin(ba));yat.rotation.y=pi/2+ba;kok.add(yat);
       const ic=new T.Group();ic.rotation.x=-pi/2;ic.position.set(0,.105,boy);yat.add(ic);ic.add(b.kok);b.pozla(b.p);b.guncelle();
-      b.yuz.uygula(0,0,{kapali:1,agiz:.10});b.guncelle();s.beden=b;const ortu=ortuKur(boy);yat.add(ortu.ag);ortu.ag.userData.kurban=true;s.ortu=ortu;s.hedefler.push(ortu.ag);
+      b.yuz.uygula(0,0,{kapali:1,agiz:.10});b.guncelle();s.beden=b;const mat=registerMat(m.cuval.clone());mat.color.set(0x9a8a70);mat.side=T.DoubleSide;const ortu=ortuKur(yat,b,mat);yat.add(ortu.ag);ortu.ag.userData.kurban=true;s.ortu=ortu;s.hedefler.push(ortu.ag);
       if(o.yontem!=='bogma'){const l=nesneler.leke('kan',.85,.70,nesneler.damla('rgba(52,10,7,.90)',3,10),{puruz:.35});l.position.set(o.yontem==='darbe'?.10:.34,.002,o.yontem==='darbe'?.10:.55);yat.add(l);}
     }
     // Eşyalar: tohumla karışan yuvalara; göz hizasından seçilir ama ortada durmaz
@@ -94,7 +82,7 @@ export function olayYeriKur(D){
     durum='hazir';
     const {Y}=s;S=s;gorun(s,false);s.goz=new V(...(Y.goz??[0,1.62,Y.dis?3.4:3.15]));const h=new V(...(Y.bak??[0,.30,.0]));s.yaw0=Math.atan2(-(h.x-s.goz.x),-(h.z-s.goz.z));s.pitch0=Math.atan2(h.y-s.goz.y,Math.hypot(h.x-s.goz.x,h.z-s.goz.z));s.yaw=s.hYaw=s.yaw0;s.pitch=s.hPitch=s.pitch0;
     canvas.style.filter='sepia(.28) saturate(.78) contrast(1.04)';canvas.style.cursor='crosshair';D.kamera(kameraOlay);D.dokunma(dokun);
-    return {yakinMi:()=>s.hFov<50,yakinlas(v){s.hFov=v?26:56;s.odak=null;if(!v){s.hYaw=s.yaw0;s.hPitch=s.pitch0;}},ortuAc(){if(s.acHedef||!s.ortu)return false;s.acHedef=1;const p=s.beden.basYeri(new V());odakla(s,p,30,3.2);return true;},
+    return {ortununEkrani(){if(!s.ortu)return null;const g=s.ortu.ag,p=g.geometry.attributes.position,i=Math.floor(p.count/2),v=new V().fromBufferAttribute(p,i);g.localToWorld(v).project(camera);return {x:(v.x+1)/2,y:(1-v.y)/2};},ortuDurumu:()=>s.ac,yakinMi:()=>s.hFov<50,yakinlas(v){s.hFov=v?26:56;s.odak=null;if(!v){s.hYaw=s.yaw0;s.hPitch=s.pitch0;}},ortuAc(){if(s.acHedef||!s.ortu)return false;s.acHedef=1;const p=s.beden.basYeri(new V());odakla(s,p,30,3.2);return true;},
       bulundu(id){const g=s.nesne.get(id);if(g)odakla(s,g.getWorldPosition(new V()),15,2.1);},ekranda(id){const g=s.nesne.get(id);if(!g)return null;const p=g.getWorldPosition(new V()).project(camera);return {x:(p.x+1)/2,y:(1-p.y)/2};},fotograf:()=>{const konum=new V(OX+s.goz.x,s.goz.y,OZ+s.goz.z),hedef=new V(OX+h.x,h.y,OZ+h.z);return D.fotografCek({konum,hedef,fov:56},640,480);}};
   }
   function odakla(s,p,fov,sure){const g=v1.copy(s.goz).add(v2.set(OX,0,OZ));s.odak={yaw:Math.atan2(-(p.x-g.x),-(p.z-g.z)),pitch:Math.atan2(p.y-g.y,Math.hypot(p.x-g.x,p.z-g.z)),fov,t:sure};}

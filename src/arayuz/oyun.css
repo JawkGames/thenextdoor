@@ -211,20 +211,16 @@ button{font:inherit}
 @media (prefers-reduced-motion:reduce){.dusunuyor i{animation:none;opacity:.7}}
 /* yapay zekâ ayarı */
 
-/* ahşap düğmeler: masadan oyulmuş tahta parçası. Uçları bozulmadan ortası uzar (border-image); üstüne gelince
-   aynı tahtanın mum ışığı vurmuş hâli birebir üstüne biner, düğme yerinden oynamaz. */
-.dugme{position:relative;isolation:isolate;border:1px solid transparent!important;background:none!important;
-  border-image:url('../../varliklar/gorsel/arayuz/tahta/uzun.webp') 60 90 fill/16px 30px/0 stretch!important;padding:11px 30px;
-  color:#ecd9b0;text-shadow:0 2px 0 rgba(0,0,0,.85),0 0 10px rgba(0,0,0,.6);filter:drop-shadow(0 4px 7px rgba(0,0,0,.55))}
-.dugme::before{content:'';position:absolute;inset:-1px;z-index:-1;border:1px solid transparent;border-image:url('../../varliklar/gorsel/arayuz/tahta/uzun-isik.webp') 60 90 fill/16px 30px/0 stretch;opacity:0;transition:opacity .25s;pointer-events:none}
-.dugme:not(:disabled):hover::before,.dugme:focus-visible::before{opacity:1}
-:has(>.dugme:not(:disabled):hover)>.dugme:not(:hover)::before{opacity:0}
-.dugme:not(:disabled):hover,.dugme:focus-visible{color:#fff3d6;outline:none}
-.dugme.ana{color:#f3dfae}
-.dugme.kucuk-dugme,.dugme.tahta.kucuk-dugme{border-image-source:url('../../varliklar/gorsel/arayuz/tahta/kisa.webp')!important}
-.dugme.kucuk-dugme::before{border-image-source:url('../../varliklar/gorsel/arayuz/tahta/kisa-isik.webp')}
-.dugme-sira .dugme{min-width:130px;min-height:48px}
-@media (prefers-reduced-motion:reduce){.dugme::before{transition:none}}
+/* 1943: eskitilmiş pirinç etiketler, koyu oksitli yüzey ve basılı krem yazı.
+   Odadaki gerçek nesnelerin saydam hedefleri ve tutanak kâğıtları ayrı kalır. */
+.dugme{position:relative;isolation:isolate;border:1px solid #8c7449!important;border-radius:3px;background:linear-gradient(180deg,#3c3226,#211d17 49%,#151410)!important;padding:10px 19px;min-height:44px;color:#e9dbbc;text-shadow:0 1px 2px #0b0804;box-shadow:inset 0 0 0 2px #17120d,inset 0 0 0 3px #b5965a36,0 3px 6px #0007;transition:background .15s,color .15s,box-shadow .15s;}
+.dugme:not(:disabled):hover,.dugme:focus-visible{background:linear-gradient(180deg,#665037,#36291b 48%,#231b13)!important;color:#fff0ca;border-color:#cbab67!important;box-shadow:inset 0 0 0 2px #36271a,inset 0 0 0 3px #cfb27865,0 2px 8px #0007;}
+.dugme:not(:disabled):active{box-shadow:inset 0 2px 6px #090805,0 1px 1px #0007;}
+.dugme.ana{background:linear-gradient(180deg,#665133,#44321d 50%,#2e2013)!important;border-color:#ad8e55!important;color:#f7e4b4;font-weight:700;}
+.dugme.kucuk-dugme{padding:8px 18px;min-width:92px;text-align:center;}
+.dugme-sira .dugme{min-width:118px;min-height:44px;text-align:center;}
+.dugme.tam-ekran-dugme{padding:0;min-width:40px;}
+@media (prefers-reduced-motion:reduce){.dugme{transition:none}}
 
 .gizli{visibility:hidden}
 .sorular.gizli{display:none}
@@ -492,10 +488,10 @@ button.defter-satir.secili{background:rgba(226,194,122,.35)}
 /* 1943: bilgi masadaki nesnenin yanında, yazı gerçek kâğıtta. Klavye/dokunma hedefi de nesneye bağlıdır. */
 .masa-nesne{position:absolute;padding:0;border:0;background:transparent;pointer-events:auto;cursor:pointer;min-width:34px;min-height:28px;border-radius:3px;color:#ead8ac;outline:none;touch-action:manipulation;z-index:4}
 .masa-nesne[hidden]{display:none}
-.masa-nesne span{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-5px);background:#261d13f2;border:1px solid #967b51;padding:6px 12px;box-shadow:0 4px 14px #0009;white-space:nowrap;font:700 clamp(11px,1vw,16px)/1.2 'Courier Prime',monospace;opacity:0;pointer-events:none;transition:opacity .18s}
-.masa-nesne:hover,.masa-nesne:focus-visible{box-shadow:0 0 0 1px #d9ba7aa0,0 0 20px #d8ab5940}
+.masa-nesne span{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-5px);background:#261d13e8;border:1px solid #967b51;padding:3px 7px;box-shadow:0 4px 14px #0009;white-space:nowrap;font:600 clamp(10px,.8vw,12px)/1.2 'Courier Prime',monospace;opacity:0;pointer-events:none;transition:opacity .18s}
+.masa-nesne:focus-visible{outline:1px dashed #d9ba7aa0;outline-offset:3px}
 .masa-nesne:hover span,.masa-nesne:focus-visible span{opacity:1}
-@media(hover:none){.masa-nesne span{font-size:10px;padding:3px 5px;opacity:.88}.masa-nesne{min-width:40px;min-height:36px}}
+@media(hover:none){.masa-nesne span{font-size:10px;padding:3px 5px;opacity:0}.masa-nesne:focus-visible span{opacity:1}.masa-nesne{min-width:40px;min-height:36px}}
 /* Tipografi ve ışık: karanlığı ezmeden sıcak pirinç, ceviz ve yağlıboya paleti. */
 .dugme:focus-visible{outline:2px solid #c5a875;outline-offset:3px}
 .sorgu-sorular{padding:12px 9px 12px 12px;background:linear-gradient(90deg,#0c0d0b08,#0c0d0be8);border-left:1px solid #ad8a514d;scrollbar-color:#90754c #252018}
@@ -515,7 +511,7 @@ button.defter-satir.secili{background:rgba(226,194,122,.35)}
 .sorgu-sorular:not(:empty){background:linear-gradient(115deg,#eee2c8f8,#c7b58ff5);color:#30271a;border:1px solid #8b7350;box-shadow:0 8px 32px #0009,inset 0 0 22px #77582b38;border-radius:2px;gap:3px;padding:14px 12px}
 .sorgu-tutanak-baslik{display:grid;gap:4px;border-bottom:2px double #6e5231;padding:0 4px 10px;margin-bottom:3px;pointer-events:none}
 .sorgu-tutanak-baslik small{font-size:10px;letter-spacing:.11em;color:#745332}.sorgu-tutanak-baslik b{font-size:clamp(14px,1.3vw,20px);color:#3e2a1b;line-height:1.15}
-.sorgu-sorular .dugme{border:0!important;border-image:none!important;border-bottom:1px solid #8a725565!important;color:#34291b;text-shadow:none;box-shadow:none;padding:8px 9px;font-weight:600;min-height:42px;line-height:1.25}
+.sorgu-sorular .dugme{border:0!important;border-image:none!important;background:none!important;border-radius:0;border-bottom:1px solid #8a725565!important;color:#34291b;text-shadow:none;box-shadow:none;padding:8px 9px;font-weight:600;min-height:42px;line-height:1.25}
 .sorgu-sorular .dugme::before{display:none}.sorgu-sorular .dugme:hover:not(:disabled),.sorgu-sorular .dugme:focus-visible{color:#682b1f!important;background:#bca46d55!important;text-decoration:underline;outline:1px solid #785f37;outline-offset:-2px}
 .sorgu-sorular .dugme.soruldu{color:#746b5b;text-decoration:line-through}.sorgu-sorular .dugme.git{font-weight:700;color:#793c2a;border-top:1px solid #947451!important;margin-top:6px}
 .sorgu-sorular .kelepce-dugme{color:#7b3825}
